@@ -1,6 +1,6 @@
 {
-  "version": "2026.11.29-1038",
-  "generated": "2026-11-29T02:38:59Z",
+  "version": "2026.11.29-1639",
+  "generated": "2026-11-29T08:39:12Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -15,9 +15,9 @@
     },
     {
       "path": "Eole/ts_update.ps1",
-      "mtime": 1795915465,
-      "md5": "8a8df12d90e36cbb8ee6cffe03789c4b",
-      "md5lf": "8a8df12d90e36cbb8ee6cffe03789c4b"
+      "mtime": 1795941118,
+      "md5": "6303887c8f935a06d99434d612e457d6",
+      "md5lf": "6303887c8f935a06d99434d612e457d6"
     },
     {
       "path": "Eole/Biography/LICENSE.txt",
