@@ -12576,10 +12576,30 @@ function bridgePortFor(prof) {
   return BRIDGE_PORT_BASE + (bridgeHash32(String(prof).toLowerCase()) % BRIDGE_PORT_SPAN);
 }
 
-function bridgeNewKey() {
-  var hex = '0123456789abcdef', s = '';
-  for (var i = 0; i < 32; i++) s += hex.charAt(Math.floor(Math.random() * 16));
+/* key 按 profile 确定性派生（FNV-1a 四段拼成 32 位 hex）。
+   原来是 Math.random()：install.json 一删就换 key，而旧桥进程还用旧 key 占着端口，
+   新实例绑不上、ping 也通不过，桥就彻底起不来（播放全部退化成逐首取直链）。
+   改成派生后 install.json 只是缓存，删掉重建结果一致。 */
+function bridgeNewKey(prof) {
+  var src = String(prof || '').toLowerCase();
+  var s = '';
+  for (var i = 0; i < 4; i++) {
+    var h = bridgeHash32(src + '|lxkey|' + i) >>> 0;
+    s += ('00000000' + h.toString(16)).slice(-8);
+  }
   return s;
+}
+
+/* 结束占用指定端口的 node 进程：配置重建后旧桥用的是旧 key，永远通不过，必须先让位。
+   只认 ProcessName = node，避免误杀同端口的其他服务。 */
+function bridgeKillPort(port) {
+  try {
+    var ps = "Get-NetTCPConnection -LocalPort " + port + " -State Listen -ErrorAction SilentlyContinue | " +
+             "ForEach-Object { $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue; " +
+             "if ($p -and $p.ProcessName -eq 'node') { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } }";
+    utils.RunCmdAsync('powershell.exe',
+      '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "' + ps + '"', '', 0, 4000);
+  } catch (e) { }
 }
 
 function bridgeKeyOk(k) {
@@ -12637,6 +12657,14 @@ function bridgeInfo() {
 
   var node = bridgeNodeProbe(old && old.node);
   if (!node) {
+    /* bridgeNodeProbe 只认 install.json 里记的路径和两个固定目录，不看面板的 lx.nodePath。
+       install.json 被删、node 又装在别处时，这里必须回退到面板指定的路径。 */
+    try {
+      var ovNode = nodePathOverride();
+      if (ovNode && utils.FileExists(ovNode)) node = ovNode;
+    } catch (eOv) { }
+  }
+  if (!node) {
     try { NM.lx.pushLog('warn', '桥：找不到 node.exe，本 profile 桥起不来'); } catch (eN) { }
     return null;
   }
@@ -12645,14 +12673,15 @@ function bridgeInfo() {
   if (own) {
     port = parseInt(old.port, 10);
     if (!(port >= 1024 && port <= 65535)) port = bridgePortFor(prof);
-    key = bridgeKeyOk(old.key) ? old.key : bridgeNewKey();
+    key = bridgeKeyOk(old.key) ? old.key : bridgeNewKey(prof);
   } else {
     port = bridgePortFor(prof);          /* 按 profile 派生，不再跟别人共用一个端口 */
-    key = bridgeNewKey();                /* key 也独立，不沿用别人的 */
+    key = bridgeNewKey(prof);            /* key 也按 profile 派生，不沿用别人的 */
   }
 
   BRIDGE_INFO = { state: 'ready', owner: prof, app: pth.app, data: pth.data,
-                  sources: pth.sources, node: node, port: port, key: key };
+                  sources: pth.sources, node: node, port: port, key: key,
+                  rebuilt: !own };
 
   var need = !own || !old.owner || !bridgeSamePath(old.owner, prof) ||
              old.port !== port || old.key !== key ||
@@ -12779,7 +12808,15 @@ function bridgeEnsureStarted() {
   var ok = false;
   try {
     var sh = new ActiveXObject('WScript.Shell');
-    sh.Run(cmdline, 0, false);
+    /* 配置刚重建（install.json 被删 / 换了机器）：旧桥还用旧 key 占着端口，
+       新实例会因端口占用自行退出。先把该端口的 node 结束，再延迟拉新的。 */
+    if (info.rebuilt) { bridgeKillPort(info.port); }
+    var startDelay = info.rebuilt ? 900 : 0;
+    if (startDelay > 0) {
+      setTimeout(function () { try { sh.Run(cmdline, 0, false); } catch (eDly) { } }, startDelay);
+    } else {
+      sh.Run(cmdline, 0, false);
+    }
     ok = true;
   } catch (eSH) {
     try { console.log('[LX-UI] WScript.Shell 拉桥失败：' + ((eSH && eSH.message) || eSH)); } catch (eC) {}
