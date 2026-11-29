@@ -1,13 +1,15 @@
 ﻿# Eole 主题在线更新执行器（由主题设置面板「维护→在线更新」调用）
 # 覆盖两个目录：profile\Eole 与 profile\Lxbox（清单里的路径均为“仓库相对路径”）
-# 流程：拉清单 → 比对(MD5) → 下载到临时目录并校验 → 等待 foobar2000 退出 → 整份备份 → 重试替换 → 处理 removed → 写日志 + 弹窗报告
+# 流程：进度窗 → 拉清单 → 比对(MD5) → 下载到临时目录并校验 → 等待 foobar2000 退出
+#       → 整份备份 → 重试替换 → 处理 removed → 写日志 + 窗内报告
 param(
     [Parameter(Mandatory = $true)][string]$Profile,
     [string]$ManifestUrl  = 'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
     [string]$ManifestUrl2 = 'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/update_manifest.json',
     [string]$ManifestUrl3 = 'https://gitee.com/zjp_m/Eole-foobar-theme-x64-chs/raw/main/update_manifest.json',
     [string]$Log = '',
-    [int]$AutoRestart = 0
+    [int]$AutoRestart = 0,
+    [switch]$UiSelfTest
 )
 
 $ErrorActionPreference = 'Stop'
@@ -108,6 +110,167 @@ function Start-FoobarAfterUpdate {
     }
 }
 
+# ---------- 进度窗 ----------
+# 面板用 sh.Run(cmd, 0, false) 隐藏启动本脚本，因此控制台永远看不到。
+# 这里在独立的 STA 线程里跑一个 WinForms 窗（隐藏启动不影响它），主线程只往
+# 共享的同步哈希表里写状态。这样即使主线程被 Invoke-WebRequest 阻塞，窗口也不会僵住。
+$script:UI = $null
+$script:UIPS = $null
+$script:UIRS = $null
+$script:UIStarted = $false
+
+function Start-UpdUI {
+    if ($script:UIStarted) { return }
+    try {
+        $state = [hashtable]::Synchronized(@{
+            Stage = '准备中'; Detail = '正在初始化…'; Cur = 0; Total = 0
+            Done = $false; Ok = $true; KeepOpen = $false; Exit = $false; Ready = $false
+        })
+        $uiScript = @'
+param($S)
+Add-Type -AssemblyName System.Windows.Forms | Out-Null
+Add-Type -AssemblyName System.Drawing | Out-Null
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = 'Eole 主题更新'
+$form.ClientSize = New-Object System.Drawing.Size(470, 168)
+$form.StartPosition = 'CenterScreen'
+$form.FormBorderStyle = 'FixedDialog'
+$form.MaximizeBox = $false
+$form.MinimizeBox = $false
+$form.ControlBox = $false
+$form.ShowInTaskbar = $true
+$form.TopMost = $true
+$form.BackColor = [System.Drawing.Color]::White
+$form.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 9)
+
+$lblStage = New-Object System.Windows.Forms.Label
+$lblStage.SetBounds(18, 14, 434, 24)
+$lblStage.Font = New-Object System.Drawing.Font('Microsoft YaHei UI', 10, [System.Drawing.FontStyle]::Bold)
+$lblStage.Text = '准备中'
+$form.Controls.Add($lblStage)
+
+$bar = New-Object System.Windows.Forms.ProgressBar
+$bar.SetBounds(18, 44, 434, 18)
+$bar.Minimum = 0
+$bar.Maximum = 100
+$bar.Style = 'Marquee'
+$bar.MarqueeAnimationSpeed = 40
+$form.Controls.Add($bar)
+
+$lblCount = New-Object System.Windows.Forms.Label
+$lblCount.SetBounds(18, 66, 434, 18)
+$lblCount.TextAlign = 'MiddleRight'
+$lblCount.Text = ''
+$form.Controls.Add($lblCount)
+
+$lblDetail = New-Object System.Windows.Forms.Label
+$lblDetail.SetBounds(18, 88, 434, 42)
+$lblDetail.Text = ''
+$form.Controls.Add($lblDetail)
+
+$btn = New-Object System.Windows.Forms.Button
+$btn.SetBounds(366, 132, 86, 26)
+$btn.Text = '关闭'
+$btn.Visible = $false
+$btn.Add_Click({ $S.KeepOpen = $false }.GetNewClosure())
+$form.Controls.Add($btn)
+
+# 更新没结束时不许关（挡 Alt+F4 和任务栏关闭）；
+# 已结束（Done）时允许关，同时把 KeepOpen 归位，避免主线程继续空等。
+$form.Add_FormClosing({
+    param($sender, $e)
+    if (-not $S.Done) { $e.Cancel = $true } else { $S.KeepOpen = $false }
+}.GetNewClosure())
+
+$form.Show()
+$form.Activate()
+$S.Ready = $true
+
+$lastStyle = 'Marquee'
+while (-not $S.Exit) {
+    try {
+        $lblStage.Text = [string]$S.Stage
+        $lblDetail.Text = [string]$S.Detail
+        if ([int]$S.Total -gt 0) {
+            if ($lastStyle -ne 'Continuous') { $bar.Style = 'Continuous'; $lastStyle = 'Continuous' }
+            $pct = [int](100.0 * [double]$S.Cur / [double]$S.Total)
+            if ($pct -lt 0) { $pct = 0 }
+            if ($pct -gt 100) { $pct = 100 }
+            try { $bar.Value = $pct } catch { }
+            $lblCount.Text = ([string]$S.Cur + ' / ' + [string]$S.Total + '    ' + $pct + '%')
+        } else {
+            if ($lastStyle -ne 'Marquee') { $bar.Style = 'Marquee'; $bar.MarqueeAnimationSpeed = 40; $lastStyle = 'Marquee' }
+            $lblCount.Text = ''
+        }
+        if ($S.Done) {
+            if ($S.Ok) { $lblStage.ForeColor = [System.Drawing.Color]::FromArgb(0, 120, 0) }
+            else { $lblStage.ForeColor = [System.Drawing.Color]::FromArgb(190, 0, 0) }
+            $btn.Visible = [bool]$S.KeepOpen
+            if ($S.KeepOpen) { $form.ControlBox = $true }
+        }
+        [System.Windows.Forms.Application]::DoEvents()
+    } catch { }
+    Start-Sleep -Milliseconds 60
+}
+try { $form.Close(); $form.Dispose() } catch { }
+'@
+        $rs = [runspacefactory]::CreateRunspace()
+        $rs.ApartmentState = 'STA'
+        $rs.ThreadOptions = 'ReuseThread'
+        $rs.Open()
+        $ps = [powershell]::Create()
+        $ps.Runspace = $rs
+        $ps.AddScript($uiScript) | Out-Null
+        $ps.AddArgument($state) | Out-Null
+        $null = $ps.BeginInvoke()
+        $script:UI = $state
+        $script:UIPS = $ps
+        $script:UIRS = $rs
+        $script:UIStarted = $true
+        $w = 0
+        while (-not $state.Ready -and $w -lt 80) { Start-Sleep -Milliseconds 50; $w++ }
+    } catch {
+        $script:UIStarted = $false
+        $script:UI = $null
+    }
+}
+
+function Update-UpdUI([string]$stage, [string]$detail, [int]$cur = -1, [int]$total = -1) {
+    if (-not $script:UIStarted) { return }
+    try {
+        if ($stage) { $script:UI.Stage = $stage }
+        $script:UI.Detail = $detail
+        if ($cur -ge 0) { $script:UI.Cur = $cur }
+        if ($total -ge 0) { $script:UI.Total = $total }
+    } catch { }
+}
+
+function Stop-UpdUI {
+    if (-not $script:UIStarted) { return }
+    try { $script:UI.Exit = $true } catch { }
+    try { Start-Sleep -Milliseconds 300 } catch { }
+    try { if ($script:UIPS) { $null = $script:UIPS.Stop() } } catch { }
+    try { if ($script:UIPS) { $script:UIPS.Dispose() } } catch { }
+    try { if ($script:UIRS) { $script:UIRS.Close(); $script:UIRS.Dispose() } } catch { }
+    $script:UIStarted = $false
+}
+
+# 结束态：写最终文字，若还需要用户确认就让窗口留着，直到点「关闭」。
+function Wait-UpdUI([string]$title, [string]$msg, [bool]$ok) {
+    if (-not $script:UIStarted) { return }
+    try {
+        $script:UI.Stage = $title
+        $script:UI.Detail = $msg
+        $script:UI.Done = $true
+        $script:UI.Ok = $ok
+        $script:UI.KeepOpen = $true
+        $n = 0
+        while ($script:UI.KeepOpen -and $n -lt 6000) { Start-Sleep -Milliseconds 100; $n++ }
+    } catch { }
+}
+
+# 窗口没起来时的退路：老版本用的原生 MessageBox。
 function Show-UpdPopup([string]$msg) {
     try {
         Add-Type -AssemblyName System.Windows.Forms | Out-Null
@@ -117,10 +280,37 @@ function Show-UpdPopup([string]$msg) {
 
 function ExitFail([string]$msg) {
     WriteLog ('FAIL ' + $msg)
-    Show-UpdPopup ('主题更新失败：' + $msg + [Environment]::NewLine + '详细日志见 _update_backup\last_update.log')
+    $full = $msg + [Environment]::NewLine + [Environment]::NewLine + '详细日志见 _update_backup\last_update.log'
+    if ($script:UIStarted) {
+        Wait-UpdUI '更新失败' $full $false
+        Stop-UpdUI
+    } else {
+        Show-UpdPopup ('主题更新失败：' + $full)
+    }
     if ($tmpDir -and (Test-Path -LiteralPath $tmpDir)) { Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue }
     exit 1
 }
+
+# 仅供人工自检进度窗：不动任何文件，跑一遍假进度后自动关闭。
+if ($UiSelfTest) {
+    Start-UpdUI
+    Update-UpdUI '获取更新清单' '自检：正在连接来源 1 / 3…' 0 0
+    Start-Sleep -Milliseconds 1400
+    Update-UpdUI '比对本地文件' '自检：已检查 210 / 785 个文件' 210 785
+    Start-Sleep -Milliseconds 1400
+    Update-UpdUI '下载更新文件' '自检：正在下载 Eole/js/library_tree.js' 12 35
+    Start-Sleep -Milliseconds 1400
+    Update-UpdUI '等待 foobar2000 退出' '自检：最多等待 20 秒…' 0 0
+    Start-Sleep -Milliseconds 1200
+    Update-UpdUI '写入新文件' '自检：第 1 轮重试' 30 35
+    Start-Sleep -Milliseconds 1400
+    Update-UpdUI '更新完成' '自检结束：进度窗工作正常，窗口将在 2 秒后自动关闭。' 35 35
+    Start-Sleep -Milliseconds 2000
+    Stop-UpdUI
+    exit 0
+}
+
+Start-UpdUI
 
 WriteLog ('START ' + (Get-Date).ToString('s'))
 
@@ -130,8 +320,11 @@ $tmpDir = Join-Path $Profile '_update_tmp'
 # ---------- 1. 拉清单 ----------
 # 三个来源依次尝试：GitHub raw → jsDelivr → Gitee raw（国内直连更快，作为异地兜底）。
 $manifestText = $null
+$srcIdx = 0
 foreach ($u in @($ManifestUrl, $ManifestUrl2, $ManifestUrl3)) {
     if (-not $u) { continue }
+    $srcIdx++
+    Update-UpdUI '获取更新清单' ('正在连接更新源 ' + $srcIdx + ' / 3…') 0 0
     try {
         $resp = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 40 -Headers @{ 'User-Agent' = 'Eole-Theme-Updater' }
         if ($resp.StatusCode -eq 200 -and $resp.Content) { $manifestText = $resp.Content; WriteLog ('MANIFEST from ' + $u); break }
@@ -145,8 +338,12 @@ $base = @($manifest.base)
 if (-not $base.Count) { ExitFail '清单缺少下载源(base)' }
 
 # ---------- 2. 比对 ----------
+$totalFiles = @($manifest.files).Count
+Update-UpdUI '比对本地文件' ('正在检查已安装的 ' + $totalFiles + ' 个文件…') 0 $totalFiles
 $need = @()
+$k = 0
 foreach ($f in $manifest.files) {
+    $k++
     $rel = [string]$f.path
     $target = Join-Path $Profile ($rel.Replace('/', '\'))
     $same = $false
@@ -154,7 +351,9 @@ foreach ($f in $manifest.files) {
         try { $same = ((Get-FileHash -LiteralPath $target -Algorithm MD5).Hash.ToLower() -eq ([string]$f.md5).ToLower()) } catch { $same = $false }
     }
     if (-not $same) { $need += $f }
+    if (($k % 25) -eq 0) { Update-UpdUI '比对本地文件' ('正在检查已安装的文件（' + $k + ' / ' + $totalFiles + '）…') $k $totalFiles }
 }
+Update-UpdUI '比对本地文件' ('比对完成：' + $need.Count + ' 个文件需要更新') $totalFiles $totalFiles
 WriteLog ('PLAN 版本 ' + $version + ' 需处理 ' + $need.Count + ' 个文件')
 $iNeed = 0
 foreach ($f in $need) {
@@ -175,7 +374,8 @@ if ($need.Count -eq 0 -and $removed.Count -eq 0) {
         }
     }
     WriteLog ('OK 已是最新：' + $version)
-    Show-UpdPopup ('已是最新版本（' + $version + '），无需更新。')
+    Wait-UpdUI '已是最新' ('当前版本 ' + $version + '，无需更新。') $true
+    Stop-UpdUI
     exit 0
 }
 
@@ -183,8 +383,11 @@ if ($need.Count -eq 0 -and $removed.Count -eq 0) {
 if (Test-Path -LiteralPath $tmpDir) { Remove-Item -LiteralPath $tmpDir -Recurse -Force }
 New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 $downloaded = @()
+$dn = 0
 foreach ($f in $need) {
+    $dn++
     $rel = [string]$f.path
+    Update-UpdUI '下载更新文件' ('正在下载：' + $rel) ($dn - 1) $need.Count
     $tmpFile = Join-Path $tmpDir ($rel.Replace('/', '\'))
     $tmpParent = Split-Path -Parent $tmpFile
     if (-not (Test-Path -LiteralPath $tmpParent)) { New-Item -ItemType Directory -Path $tmpParent -Force | Out-Null }
@@ -215,7 +418,8 @@ foreach ($f in $need) {
     if (-not $ok) { $ok = Get-BlobFromApi $rel $want $tmpFile }
     if (-not $ok) { ExitFail ('下载或校验失败：' + $rel + ' / ' + $lastErr) }
     $downloaded += $f
-    WriteLog ('GET ' + $rel)
+    WriteLog ('GET ' + $dn + '/' + $need.Count + ' ' + $rel)
+    Update-UpdUI '下载更新文件' ('已完成：' + $rel) $dn $need.Count
 }
 
 # ---------- 4. 备份 ----------
@@ -232,9 +436,17 @@ function Backup-Rel([string]$rel) {
         Copy-Item -LiteralPath $target -Destination $bakFile -Force
     }
 }
-foreach ($f in $downloaded) { Backup-Rel ([string]$f.path) }
+$bkTotal = $downloaded.Count + $removed.Count
+$bk = 0
+foreach ($f in $downloaded) {
+    $bk++
+    Update-UpdUI '备份原文件' ([string]$f.path) $bk $bkTotal
+    Backup-Rel ([string]$f.path)
+}
 foreach ($r in $removed) {
+    $bk++
     $rel = if ($r -is [string]) { [string]$r } else { [string]$r.path }
+    Update-UpdUI '备份原文件' $rel $bk $bkTotal
     Backup-Rel $rel
 }
 WriteLog ('BACKUP ' + $bakDir)
@@ -248,6 +460,7 @@ $waited = 0
 while ($waited -lt 40) {
     $alive = @(Get-Process -Name 'foobar2000' -ErrorAction SilentlyContinue | Where-Object { $startPids -contains $_.Id })
     if ($alive.Count -eq 0) { break }
+    Update-UpdUI '等待 foobar2000 退出' ('文件正被占用，最多再等 ' + [Math]::Ceiling((40 - $waited) / 2) + ' 秒…') $waited 40
     Start-Sleep -Milliseconds 500
     $waited++
 }
@@ -261,12 +474,15 @@ foreach ($f in $downloaded) {
 $maxRetry = 60; $tried = 0; $fails = @()
 while ($true) {
     $fails = @()
+    $wr = 0
     foreach ($f in $downloaded) {
+        $wr++
         $rel = [string]$f.path
         $target = Join-Path $Profile ($rel.Replace('/', '\'))
         $tmpFile = Join-Path $tmpDir ($rel.Replace('/', '\'))
         $tParent = Split-Path -Parent $target
         if (-not (Test-Path -LiteralPath $tParent)) { New-Item -ItemType Directory -Path $tParent -Force | Out-Null }
+        Update-UpdUI ('写入新文件' + $(if ($tried -gt 0) { '（第 ' + ($tried + 1) + ' 轮重试）' } else { '' })) ('正在写入：' + $rel) ($wr - 1) $downloaded.Count
         try {
             if ($f.md5lf -and ([string]$f.md5 -ne [string]$f.md5lf)) {
                 # 文本文件：本地是 CRLF，下载来的是 LF，写回时补 CR，保持字节与清单 md5 一致
@@ -285,8 +501,11 @@ while ($true) {
 
 # ---------- 7. removed / 移动遗留 ----------
 $del = 0
+$rm = 0
 foreach ($r in $removed) {
+    $rm++
     $rel = if ($r -is [string]) { [string]$r } else { [string]$r.path }
+    Update-UpdUI '删除废弃文件' $rel $rm $removed.Count
     $target = Join-Path $Profile ($rel.Replace('/', '\'))
     if (Test-Path -LiteralPath $target) {
         try { Remove-Item -LiteralPath $target -Force -ErrorAction Stop; $del++ }
@@ -321,7 +540,9 @@ if ($fails.Count -gt 0) {
         $i++
         if ($i -ge 10) { WriteLog ('  … 等共 ' + $fails.Count + ' 个'); break }
     }
-    Show-UpdPopup ('主题更新未完成：' + $fails.Count + ' 个文件替换失败。' + [Environment]::NewLine + '详细列表见 _update_backup\last_update.log' + [Environment]::NewLine + [Environment]::NewLine + '可启动 foobar2000 后重新执行一次更新。')
+    Update-UpdUI '更新未完成' ($fails.Count + ' 个文件处理失败') -1 -1
+    Wait-UpdUI '更新未完成' ($fails.Count + ' 个文件替换失败。' + [Environment]::NewLine + '详细列表见 _update_backup\last_update.log' + [Environment]::NewLine + [Environment]::NewLine + '可启动 foobar2000 后重新执行一次更新。') $false
+    Stop-UpdUI
     exit 2
 }
 
@@ -330,6 +551,7 @@ WriteLog ('OK 完成：更新 ' + $upd + ' / 新增 ' + $add + ' / 删除 ' + $d
 # ---------- 8. 自动重启（可选，面板开关 AUTORESTART） ----------
 $tail = ''
 if ($AutoRestart -ne 0) {
+    Update-UpdUI '重启 foobar2000' '正在启动…' 0 0
     switch (Start-FoobarAfterUpdate) {
         'ok'      { $tail = [Environment]::NewLine + [Environment]::NewLine + 'foobar2000 已自动重启。' }
         'running' { $tail = [Environment]::NewLine + [Environment]::NewLine + '检测到 foobar2000 已在运行，未重复启动。' }
@@ -340,5 +562,7 @@ if ($AutoRestart -ne 0) {
     $tail = [Environment]::NewLine + [Environment]::NewLine + '可启动 foobar2000 体验新的版本。'
 }
 
-Show-UpdPopup ('主题更新完成：更新 ' + $upd + ' / 新增 ' + $add + ' / 删除 ' + $del + [Environment]::NewLine + '版本 ' + $version + $tail)
+$doneMsg = '更新 ' + $upd + ' / 新增 ' + $add + ' / 删除 ' + $del + [Environment]::NewLine + '版本 ' + $version + $tail
+Wait-UpdUI '更新完成' $doneMsg $true
+Stop-UpdUI
 exit 0
