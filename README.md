@@ -27,17 +27,12 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 
 ## 🔤 字体
 
-图标全部改用系统字形与文字（浮层关闭按钮走 Segoe Fluent Icons，简介/评论源切换直接显示“网易云 / 腾讯 / 苹果”），不再需要第三方图标字体。
-
-| 字体 | 用在哪里 | 组件名 | 默认状态 |
-|---|---|---|---|
-| Segoe Fluent Icons | Win10 缺字时补位（关闭按钮等系统字形） | `fontsfluent` | 不勾选 |
-
+Eole与Lxbox的部分图标靠字形字体绘制，安装包已内置，释放到 `C:\Windows\Fonts`，因此安装程序需要管理员权限（会弹一次 UAC）：
 - 勾选后安装程序会先查系统里是否已装（注册表值或 `C:\Windows\Fonts` 里的常见文件名），**已装就跳过**：不复制、不覆盖、不重复登记。
 - 安装时同时写 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 并调用 `AddFontResource`，装完立即生效，不用重启。
-- **卸载不删除字体**：字体文件和注册值都会保留，重装或继续用主题都不受影响。要彻底清掉请手动删除。
+- 卸载不删除字体：字体文件和注册值都会保留，重装或继续用主题都不受影响。要彻底清掉请手动删除。
 - Win10 没有 Segoe Fluent Icons，建议勾选 `fontsfluent`；Win11 自带，勾选也会被自动跳过。
-- 跳过勾选后图标显示成方块的话，手动补装：右键 `assets/fonts` 下的 ttf →“安装”，或复制到 `C:\Windows\Fonts`。
+- 跳过勾选后图标显示成方块的话，手动补装到 `C:\Windows\Fonts`。
 
 ## 🚀 安装说明
 
