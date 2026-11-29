@@ -158,11 +158,6 @@ function getPanel(names) {
 
 var previousLayout = "";
 
-/* 视频面板就是 caption 固定为 "video" 的那一个 foo_ui_webview2 面板。
-   不做候选名、不遍历子面板兜底；找不到就什么也不摆。 */
-function videoPanelName() {
-    try { return window.GetPanel('video') ? 'video' : ''; } catch (e0) { return ''; }
-}
 
 /* 模式 5 内部再分一层：正在播 Chromium 能解的视频 → video 面板；
    音频 / 未播放 → ESLyric 的 Lyrics 面板（caption "Lyrics"），两者互为兜底。

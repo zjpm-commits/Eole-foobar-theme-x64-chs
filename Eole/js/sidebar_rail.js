@@ -94,6 +94,9 @@ function railVisibleItems() {
 
 var g_rail_glyphOk = true;
 try { g_rail_glyphOk = !!utils.CheckFont('Segoe Fluent Icons'); } catch (eGlyph) { g_rail_glyphOk = true; }
+/* 图标字体缓存：on_paint 每帧 new 一个 gdi.Font 开销太大，只在字号变化时重建 */
+var g_rail_iconFont = null;
+var g_rail_iconFontSize = -1;
 
 function get_colors() {
     get_colors_global();
@@ -226,7 +229,12 @@ function on_paint(gr) {
     var labelFont = (typeof g_font !== 'undefined' && g_font.plus1) ? g_font.plus1 : null;
     var iconFont = null;
     if (g_rail_glyphOk && labelFont) {
-        try { iconFont = gdi.Font('Segoe Fluent Icons', labelFont.Size + 5); } catch (eIF) { iconFont = null; }
+        var iconSize = labelFont.Size + 5;
+        if (!g_rail_iconFont || g_rail_iconFontSize !== iconSize) {
+            try { g_rail_iconFont = gdi.Font('Segoe Fluent Icons', iconSize); g_rail_iconFontSize = iconSize; }
+            catch (eIF) { g_rail_iconFont = null; g_rail_iconFontSize = -1; }
+        }
+        iconFont = g_rail_iconFont;
     }
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
@@ -374,6 +382,8 @@ function on_size(w, h) {
 }
 
 function on_font_changed() {
+    g_rail_iconFont = null;
+    g_rail_iconFontSize = -1;
     try { get_font(); } catch (eF) {}
     window.Repaint();
 }

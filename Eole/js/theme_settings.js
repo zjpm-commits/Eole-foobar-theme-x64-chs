@@ -3067,10 +3067,6 @@ function on_notify_data(name, info) {
             window.SetProperty('封面·磁盘缓存', globalProperties.enableDiskCache);
             window.Repaint();
             break;
-        case 'set_font':
-            try { get_font(); } catch (e5) {}
-            window.Repaint();
-            break;
         case 'eole_layout':
             window.Repaint();
             break;

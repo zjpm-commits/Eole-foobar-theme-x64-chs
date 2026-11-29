@@ -884,15 +884,6 @@ function on_notify_data(name, info) {
 		case "hereIsGenreList":
 			g_genre_cache=JSON_parse(info);
 		break;
-		case "MainPanelState":
-			panelstate.MainPanel=info;
-		break;
-		case "FilterPanelState":
-			panelstate.FilterPanel=info;
-		break;
-		case "NowplayingPanelState":
-			panelstate.NowplayingPanel=info;
-		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
 				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));

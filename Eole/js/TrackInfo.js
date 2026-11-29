@@ -1246,15 +1246,6 @@ function on_notify_data(name, info) {
 		case "hereIsGenreList":
 			g_genre_cache=JSON_parse(info);
 		break;
-		case "MainPanelState":
-			panelstate.MainPanel=info;
-		break;
-		case "FilterPanelState":
-			panelstate.FilterPanel=info;
-		break;
-		case "NowplayingPanelState":
-			panelstate.NowplayingPanel=info;
-		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
 				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
@@ -1648,22 +1639,6 @@ function on_mouse_rbtn_up(x, y){
 		case (idx == 2):
 			runContextCommand("Properties", fb.GetNowPlaying());
 		break;
-		case (idx == 11):
-			properties.circleMode = !properties.circleMode;
-			window.SetProperty("显示·圆形模式", properties.circleMode);
-			get_images();
-			g_cover.refreshCurrent();
-			adaptButtons();
-			positionButtons();
-			window.Repaint();
-			break;
-		case (idx == 12):
-			setGlobalParameter("keepProportion",!globalProperties.keepProportion, true);
-			get_images();
-			adaptButtons();
-			g_cover.refreshCurrent(undefined,true);
-			window.Repaint();
-			break;
 		case (idx == 100):
 			window.ShowProperties();
 			break;
@@ -1675,42 +1650,6 @@ function on_mouse_rbtn_up(x, y){
 			break;
 		case (idx == 1):
 			if(!g_cover.isFiller()) openCoverFullscreen(g_cover.metadb, g_cover.artwork);
-			break;
-		case (idx == 2):
-			properties.random_function = '20_albums';
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(properties.random_function);
-			break;
-		case (idx == 3):
-			properties.random_function = '200_tracks';
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(properties.random_function);
-			break;
-		case (idx == 4):
-			properties.random_function = '1_genre';
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(properties.random_function);
-			break;
-		case (idx == 5):
-			properties.random_function = '1_artist';
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(properties.random_function);
-			break;
-		case (idx >= 1000 && idx < 2001):
-			properties.random_function = idx;
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(idx);
-			break;
-		case (idx == 7):
-			properties.random_function = 'default';
-			window.SetProperty("随机函数", properties.random_function);
-			window.NotifyOthers("SetRandom", properties.random_function);
-			play_random(properties.random_function);
 			break;
 		case (idx == 6):
 			runContextCommand("Open containing folder", now_playing_track, 8);
@@ -1739,9 +1678,6 @@ function on_mouse_rbtn_up(x, y){
 			break;
 		case (idx == 35):
 			draw_settings_menu(x,y);
-			break;
-		case (idx == 10000):
-			g_genre_cache.build_from_library();
 			break;
 		default:
 			return true;

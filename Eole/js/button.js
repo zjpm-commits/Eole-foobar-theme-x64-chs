@@ -253,7 +253,7 @@ function JSButtonGroup(alignment, x, y, name, adaptCursor){
 	this.adaptCursor = adaptCursor;
 	this.tooltip_activated = false;
 	this.addButton = function(btn_object, btn_margins){
-		this.buttons[button_object.name] = {
+		this.buttons[btn_object.name] = {
 			obj : btn_object,
 			margins : btn_margins
 		};

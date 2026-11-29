@@ -1991,7 +1991,6 @@ function draw_settings_menu(x,y){
 				chromeApply(_cs26);
 				window.Repaint();
 				break;
-			case (idx == 1809):
 			case (idx == 1900):
 				properties.Remember_previous_state = !properties.Remember_previous_state;
 				window.SetProperty("启动时恢复面板状态(可视效果页除外)", properties.Remember_previous_state);

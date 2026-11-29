@@ -406,7 +406,6 @@ var TF = {
 	genre: fb.TitleFormat('%genre%'),
 	albumartist: fb.TitleFormat("%album artist%"),
 	album: fb.TitleFormat("%album%"),
-	genre: fb.TitleFormat("%genre%"),
 	date: fb.TitleFormat("%date%"),
 	play_count: fb.TitleFormat("%play_count%"),
 	playback_time_seconds: fb.TitleFormat("%playback_time_seconds%"),
@@ -3040,7 +3039,6 @@ oBrowser = function(name) {
 
 										if(properties.doubleRowShowCover) {
 											if(arr_t[0]!="?") track_title_part = track_num+". "+track_title_part;
-											else track_title_part = track_title_part;
 										}
 
 										if(!g_var_cache.isdefined("track_num_part")) g_var_cache.set("track_num_part",gr.CalcTextWidth("000", g_font.normal));

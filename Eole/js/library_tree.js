@@ -77,195 +77,6 @@ String.prototype.trim = function() {
     return this.replace(/^\s+|[\n\s]+$/g, "");
 }
 
-oTagSwitcherBar_old = function() {
-    this.setItems_infos = function(){
-		this.items_functions = new Array(
-			function() {}
-		,
-			function() {
-				window.NotifyOthers("libraryFilter_tagMode",1);
-				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","album");
-			}
-		,
-			function() {
-				window.NotifyOthers("libraryFilter_tagMode",2);
-				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","artist");
-			}
-		,
-			function() {
-				window.NotifyOthers("libraryFilter_tagMode",3);
-				librarytree.setValue(0);
-				window.NotifyOthers("left_filter_state","genre");
-			}
-		);
-		this.items_width = new Array(0, 0, 0, 0);
-		this.items_x = new Array(0, 0, 0, 0);
-		this.items_txt = new Array("T","专辑", "艺术家", "流派");
-		this.items_tooltips = new Array("媒体库树","专辑筛选", "艺术家筛选", "流派筛选");
-		properties.album_label = this.items_txt[1];
-		properties.artist_label = this.items_txt[2];
-		properties.genre_label = this.items_txt[3];		
-		if(properties.album_customGroup_label != this.items_txt[1] && properties.album_customGroup_label!=""){
-			properties.album_label = properties.album_customGroup_label;			
-			this.items_txt[1] = properties.album_customGroup_label.toUpperCase();
-			this.items_tooltips[1] = properties.album_customGroup_label+" 筛选";
-		}
-		if(properties.artist_customGroup_label != this.items_txt[2] && properties.artist_customGroup_label!=""){
-			properties.artist_label = properties.artist_customGroup_label;			
-			this.items_txt[2] = properties.artist_customGroup_label.toUpperCase();
-			this.items_tooltips[2] = properties.artist_customGroup_label+" 筛选";
-		}
-		if(properties.genre_customGroup_label != this.items_txt[3] && properties.genre_customGroup_label!=""){
-			properties.genre_label = properties.genre_customGroup_label;			
-			this.items_txt[3] = properties.genre_customGroup_label.toUpperCase();
-			this.items_tooltips[3] = properties.genre_customGroup_label+" 筛选";
-		}
-
-		if(!properties.showLibraryTreeSwitch){
-			this.items_txt.shift();
-			this.items_width.shift();
-			this.items_x.shift();
-			this.items_functions.shift();
-		}
-	}
-
-	this.setItems_infos();
-	this.hoverItem = -1;
-	this.txt_top_margin = 0;
-	this.margin_right = 2;
-	this.margin_left = 6;
-	this.images = {};
-	this.hide_bt = false;
-	this.default_height = properties.TagSwitcherBarHeight_old;
-	
-    this.setHideButton = function(){
-		this.hscr_btn_w = 18
-		var xpts_mtop = Math.ceil((this.h-9)/2);
-		var xpts_mright_prev = Math.floor((this.hscr_btn_w-5)/2);
-		this.hide_bt_off = gdi.CreateImage(this.hscr_btn_w, this.h);
-		gb = this.hide_bt_off.GetGraphics();
-			gb.FillSolidRect(0, 0, 1, this.h-1, colors.sidesline);
-			var xpts3 = Array(4+xpts_mright_prev,xpts_mtop, xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,8+xpts_mtop, 5+xpts_mright_prev,7+xpts_mtop, 2+xpts_mright_prev,4+xpts_mtop, 5+xpts_mright_prev,1+xpts_mtop);
-			var xpts4 = Array(4+xpts_mright_prev,1+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,7+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop);
-			gb.FillPolygon(colors.inactive_txt, 0, xpts3);
-			gb.FillPolygon(colors.inactive_txt, 0, xpts4);
-		this.hide_bt_off.ReleaseGraphics(gb);
-		this.hide_bt_ov = gdi.CreateImage(this.hscr_btn_w, this.h);
-		gb = this.hide_bt_ov.GetGraphics();
-			gb.FillSolidRect(0, 0, 1, this.h-1, colors.sidesline);
-			var xpts3 = Array(4+xpts_mright_prev,xpts_mtop, xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,8+xpts_mtop, 5+xpts_mright_prev,7+xpts_mtop, 2+xpts_mright_prev,4+xpts_mtop, 5+xpts_mright_prev,1+xpts_mtop);
-			var xpts4 = Array(4+xpts_mright_prev,1+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop, 4+xpts_mright_prev,7+xpts_mtop, 1+xpts_mright_prev,4+xpts_mtop);
-			gb.FillPolygon(colors.normal_txt, 0, xpts3);
-			gb.FillPolygon(colors.normal_txt, 0, xpts4);
-		this.hide_bt_ov.ReleaseGraphics(gb);
-		this.hide_bt = new button(this.hide_bt_off, this.hide_bt_ov, this.hide_bt_ov,"hide_filters", "隐藏此菜单");
-	}
-    this.getImages = function() {
-		if(properties.darklayout) icon_theme_subfolder = "\\white";
-		else icon_theme_subfolder = "";
-		this.images.library_tree = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
-		if(this.hide_bt) this.setHideButton();
-	};
-	this.getImages();
-	this.on_init = function() {
-		this.setItems_infos();
-		this.activeItem = 0;
-    };
-	this.on_init();
-
-    this.setSize = function(w, h, font_size) {
-        this.w = w;
-		this.h = h;
-		this.font_size = font_size;
-		if(!this.hide_bt) this.setHideButton();
-    };
-	this.draw = function(gr, x, y) {
-		this.x = x;
-		this.y = y;
-		var prev_text_width=0;
-
-		// draw background part above playlist (headerbar)
-		if((colors.headerbar_bg >>> 24) > 0) gr.FillSolidRect(this.x, this.y, this.w, this.h-1, colors.headerbar_bg);
-
-
-		//Calculate text size
-		total_txt_size = 0
-		for(i = this.items_txt.length-1; i >= 0; i--) {
-			this.items_width[i] = gr.CalcTextWidth(this.items_txt[i],g_font.min1);
-			total_txt_size += this.items_width[i];
-		}
-		var txt_padding_sides = Math.round(((this.w-(this.margin_left)*2-this.margin_right-((draw_right_line)?1:0)-((p.showFiltersTogglerBtn)?this.hide_bt.w:0))-total_txt_size)/(this.items_txt.length));
-		var tx = this.x + this.margin_left;
-
-		//Draw texts
-		for(i = this.items_txt.length-1; i >= 0; i--) {
-			this.items_width[i] += txt_padding_sides;
-			if(i<this.items_txt.length-1) tx = tx + this.items_width[i+1];
-			this.items_x[i] = tx;
-
-			if(this.items_txt[i].length==1){
-				gr.DrawImage(this.images.library_tree, this.items_x[i]+Math.round(txt_padding_sides/2)-4, this.txt_top_margin+Math.floor((this.h-this.images.library_tree.Height)/2)-1, this.images.library_tree.Width, this.images.library_tree.Height, 0, 0, this.images.library_tree.Width, this.images.library_tree.Height, 0, (i==this.activeItem || i==this.hoverItem)?255:colors.btn_inactive_opacity);
-			} else {
-				gr.GdiDrawText(this.items_txt[i], g_font.min1, (i==this.activeItem || i==this.hoverItem)?colors.full_txt:colors.inactive_txt, this.items_x[i], this.txt_top_margin, this.items_width[i], this.h, DT_CENTER | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
-			}
-			if(i==this.activeItem || i==this.hoverItem) gr.FillSolidRect(this.items_x[i]+Math.round(txt_padding_sides/2)-9, this.y+this.h-1,  this.items_width[i]-Math.round(txt_padding_sides/2)*2+16, 1, colors.normal_txt);
-		}
-		if(p.showFiltersTogglerBtn) this.hide_bt.draw(gr, this.x+this.w-(this.hide_bt.w), this.y, 255);
-    };
-    this.setHoverStates = function(x, y){
-		var prev_hover_item = this.hoverItem;
-		this.hoverItem = -1;
-		for(i = 0; i < this.items_txt.length; i++) {
-			if (x > this.items_x[i] && x < this.items_x[i]+this.items_width[i] && y > this.y && y < this.y + this.h) this.hoverItem = i;
-		}
-		if(prev_hover_item!=this.hoverItem){
-			if(this.hoverItem==-1) g_cursor.setCursor(IDC_ARROW);
-			else g_cursor.setCursor(IDC_HAND,this.items_txt[this.hoverItem]);
-		}
-		return (prev_hover_item!=this.hoverItem);
-	}
-    this.on_mouse = function(event, x, y, delta) {
-        switch(event) {
-            case "lbtn_down":
-				if(this.hoverItem != properties.tagMode-((properties.showLibraryTreeSwitch)?0:1) && this.hoverItem>-1) {
-					this.items_functions[this.hoverItem]();
-					if(p.s_txt.length>0) sL.clear();
-				}
-				if(p.showFiltersTogglerBtn && this.hide_bt.checkstate("hover", x, y)){
-					this.hide_bt.checkstate("up", -1, -1);
-					this.hide_bt.checkstate("leave", -1, -1);
-					libraryfilter_state.toggleValue();
-				}
-				g_tooltip.Deactivate();
-				break;
-            case "lbtn_up":
-                break;
-            case "lbtn_dblclk":
-                break;
-            case "rbtn_down":
-                break;
-            case "move":
-				changed_state = this.setHoverStates(x,y);
-				if(changed_state) {
-					if(this.hoverItem>-1){
-						g_tooltip.Deactivate();
-						g_tooltip.ActivateDelay( this.items_tooltips[this.hoverItem], x+10, y+20, globalProperties.tooltip_button_delay, 1200, false, this.items_tooltips[this.hoverItem]);
-					} else
-						g_tooltip.Deactivate();
-					window.Repaint();
-				}
-				if(p.showFiltersTogglerBtn) this.hide_bt.checkstate("move", x, y);
-                break;
-            case "leave":
-				changed_state = this.setHoverStates(-1,-1);
-				if(changed_state) window.Repaint();
-				if(p.showFiltersTogglerBtn) this.hide_bt.checkstate("leave", x, y);
-                break;
-        };
-    };
-};
 oTagSwitcherBar = function() {
     this.setItems_infos = function(){
 		this.items_functions = new Array(
@@ -432,9 +243,6 @@ oTagSwitcherBar = function() {
 					if(p.s_txt.length>0) sL.clear();
 				}			
 			break;
-			case (idx == properties.searchHistory_max_items+10):
-				g_searchHistory.reset();
-			break;
 		}
 		basemenu = undefined;
 	}	
@@ -445,7 +253,7 @@ oTagSwitcherBar = function() {
 				
 				if(this.hoverItem != properties.tagMode-((properties.showLibraryTreeSwitch)?0:1) && this.hoverItem>-1) {
 					this.items_functions[this.hoverItem]();
-					if(g_filterbox.inputbox.text.length > 0) {
+					if(typeof g_filterbox !== 'undefined' && g_filterbox.inputbox.text.length > 0) {
 						g_filterbox.inputbox.text = "";
 						g_filterbox.inputbox.offset = 0;
 						filter_text = "";
@@ -3937,7 +3745,7 @@ function menu_object() {
             OptionsMenu = window.CreatePopupMenu(),
             PlaylistMenu = window.CreatePopupMenu(),
             show_context = false,
-			show_open_folder = false;
+			show_open_folder = false,
             ix = Math.round((y + sbar.delta - p.s_h - ui.row_h * 0.5) / ui.row_h);
         if (y > p.s_h && pop.tree.length > ix && ix >= 0 && pop.check_ix(pop.tree[ix], x, y, false)) {
             menu.AppendMenuItem(MF_STRING, 7004, "设置...");
@@ -4472,22 +4280,6 @@ function showOptionsMenu(x,y,reduced){
 	} else if (idx >= 1 && idx <= Index) {
 		i = men.MenuMap[idx].value;
 		switch (men.MenuMap[idx].type) {
-			case "Playlist":
-				switch (i) {
-					case 1:
-						if (new_sel)
-							pop.clearSelectedItem();
-						pop.tree[ix].sel = true;
-						pop.load(pop.sel_items, true, false, true, false, false);
-						p.tree_paint();
-						break;
-					default:
-						pop.tree[ix].sel = true;
-						pop.load(pop.sel_items, true, true, false, false, i == 2 ? true : false);
-						pop.get_sel_items();
-						break;
-				}
-				break;
 			case "Options":
 				var mtt = i == p.menu.length - 2 && p.syncType ? 1 : i == p.menu.length - 1 ? 2 : i == p.menu.length ? 3 : 4;
 				switch (mtt) {
