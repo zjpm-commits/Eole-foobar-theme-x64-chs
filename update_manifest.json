@@ -1,6 +1,6 @@
 {
-  "version": "2026.11.29-1758",
-  "generated": "2026-11-29T09:58:46Z",
+  "version": "2026.11.29-1833",
+  "generated": "2026-11-29T10:33:12Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -4665,9 +4665,9 @@
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1795945082,
-      "md5": "829a92cfbf840ab02dfc30726c5acc40",
-      "md5lf": "829a92cfbf840ab02dfc30726c5acc40"
+      "mtime": 1795948350,
+      "md5": "782dda171ed7e441d20066a27996c117",
+      "md5lf": "782dda171ed7e441d20066a27996c117"
     },
     {
       "path": "Lxbox/providers.js",

@@ -29,7 +29,7 @@
      鼠标中键       展开 / 收起左栏（设置、浮层等无左栏界面不适用）
      Shift + 点击   在曲目多选框中连续选择
    ========================================================================== */
-var APP_VERSION = '2.2.1';
+var APP_VERSION = '2.2.2';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {
