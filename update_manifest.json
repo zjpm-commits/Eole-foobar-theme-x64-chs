@@ -1,6 +1,6 @@
 {
-  "version": "2026.11.29-0924",
-  "generated": "2026-11-29T01:24:50Z",
+  "version": "2026.11.29-1038",
+  "generated": "2026-11-29T02:38:59Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -4515,27 +4515,27 @@
     },
     {
       "path": "Eole/js/button.js",
-      "mtime": 1795833027,
-      "md5": "8cb8faeb764d292a8eaae299ec8d96cc",
-      "md5lf": "44e534fbcbf965767212cb7bdb357fec"
+      "mtime": 1795919315,
+      "md5": "1462b5ae9659759982f4dcb5fa5bbe75",
+      "md5lf": "1462b5ae9659759982f4dcb5fa5bbe75"
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1795833027,
-      "md5": "542e3d51d63542636cc007b348aa9d3f",
-      "md5lf": "9f2080e62897bfc5175fde8ef2fec48a"
+      "mtime": 1795919298,
+      "md5": "49f18de5864fa5970b6fad9e464bb4a7",
+      "md5lf": "8e46c4f6b84f0eba61b92540b8d008ad"
     },
     {
       "path": "Eole/js/coverpanel.js",
-      "mtime": 1795833027,
-      "md5": "e5ce96ab7ba5f34f9a0754130e9fe710",
-      "md5lf": "60a7fe3fab87ec105087fcf762540b1c"
+      "mtime": 1795919298,
+      "md5": "2210563d918a4f5c528e11d951bad3ce",
+      "md5lf": "aa86b3e83b03c77f28a5bdbe97b6c397"
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1795833027,
-      "md5": "8e1925bc0a9fbf1bc1f13fbe81828a75",
-      "md5lf": "4f86b74224a4ec7cf9c2a9aa3dfecfb1"
+      "mtime": 1795919298,
+      "md5": "24e40286dac9d5b3362078bd2e517891",
+      "md5lf": "6567019f50c44684273f5d24f921ff57"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
@@ -4551,9 +4551,9 @@
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1795833027,
-      "md5": "dedfbe7b2740fc7d2959b4ad00545f49",
-      "md5lf": "86e65aa73d48264c1650132bf862b45c"
+      "mtime": 1795919432,
+      "md5": "704de815858c20bc5eab7e8d9be74522",
+      "md5lf": "491e090e77dfecd33d18b1d0bce46626"
     },
     {
       "path": "Eole/js/lyrics_title.js",
@@ -4581,21 +4581,21 @@
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1795833027,
-      "md5": "c7297cd7acbfc2127d9d2a309cc37620",
-      "md5lf": "4fc4d9e283ac99b373f9a590a130092c"
+      "mtime": 1795919298,
+      "md5": "9f97e50f07c86efe271309ee924c0459",
+      "md5lf": "d4d945547aa0839cf0986c1283a9a0c7"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1795833027,
-      "md5": "d904ccd9ce8069ecd0c95569fa3b1807",
-      "md5lf": "c7bcf815f3efd4152760c16d2e43d8b2"
+      "mtime": 1795919331,
+      "md5": "13ddb7628b4adcfbb46eda37757e04a9",
+      "md5lf": "678e8ceb69f2b556b279fd0d77d886e8"
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1795833027,
-      "md5": "4b99c9e76403c8616607f918cc4f7e56",
-      "md5lf": "acad61928a61b2757eb3a409ae5e2d72"
+      "mtime": 1795919298,
+      "md5": "a78abcc2abd8c9dfdd2602c2840a0bad",
+      "md5lf": "74e8f9b6e6ff46a62fe77f77b75faaaa"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
@@ -4611,21 +4611,21 @@
     },
     {
       "path": "Eole/js/theme_settings.js",
-      "mtime": 1795858046,
-      "md5": "046128f8b41c31936d24cdf7b3a2f9f8",
-      "md5lf": "7e03edd8269b5be64942508c73bd4b62"
+      "mtime": 1795919298,
+      "md5": "c79599b4d3f10db30e0acf48f5963aea",
+      "md5lf": "5e192483c126c9d67a7b833c64346a24"
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1795833027,
-      "md5": "78fbbdbd3bc8548352b1394b822fe4d5",
-      "md5lf": "495d282c11a502f62e2949f3a0d36164"
+      "mtime": 1795919298,
+      "md5": "061537971d62032aef1d1b7921085338",
+      "md5lf": "7f4664c985ef296e5e0a677a14049520"
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1795833027,
-      "md5": "511f716fa8bd705926d3cb498701b5c4",
-      "md5lf": "f02713dce42ab5ef88007c300077cbed"
+      "mtime": 1795919298,
+      "md5": "8403ff50ca6997d0a8fe81d552d514ee",
+      "md5lf": "016aa6b8737a825d1f793255e27f8300"
     },
     {
       "path": "Lxbox/放到profile文件夹下然后用jsplitter面板加载.js",
