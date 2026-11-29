@@ -27,8 +27,8 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 
 ## 🔤 字体
 
-Eole与Lxbox的部分图标靠字形字体绘制，安装包已内置，释放到 `C:\Windows\Fonts`，因此安装程序需要管理员权限（会弹一次 UAC）：
-- 勾选后安装程序会先查系统里是否已装（注册表值或 `C:\Windows\Fonts` 里的常见文件名），**已装就跳过**：不复制、不覆盖、不重复登记。
+Eole与Lxbox的部分图标靠字形字体绘制，安装包已内置，释放到 `C:\Windows\Fonts`，因此安装程序需可能会弹一次 UAC：
+- 勾选后安装程序会先查系统里是否已装（注册表值或 `C:\Windows\Fonts` 里的常见文件名），已安装就会跳过。
 - 安装时同时写 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 并调用 `AddFontResource`，装完立即生效，不用重启。
 - 卸载不删除字体：字体文件和注册值都会保留，重装或继续用主题都不受影响。要彻底清掉请手动删除。
 - Win10 没有 Segoe Fluent Icons，建议勾选 `fontsfluent`；Win11 自带，勾选也会被自动跳过。
