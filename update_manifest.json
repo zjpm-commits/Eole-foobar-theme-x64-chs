@@ -1,6 +1,6 @@
 {
-  "version": "2026.11.29-1639",
-  "generated": "2026-11-29T08:39:12Z",
+  "version": "2026.11.29-1758",
+  "generated": "2026-11-29T09:58:46Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -4665,9 +4665,9 @@
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1795913762,
-      "md5": "0982fcdc696ad48bee0e5804ece7ead9",
-      "md5lf": "0982fcdc696ad48bee0e5804ece7ead9"
+      "mtime": 1795945082,
+      "md5": "829a92cfbf840ab02dfc30726c5acc40",
+      "md5lf": "829a92cfbf840ab02dfc30726c5acc40"
     },
     {
       "path": "Lxbox/providers.js",
@@ -4692,12 +4692,6 @@
       "mtime": 1795139064,
       "md5": "06e4904f6f7359a2869bb385d6833b19",
       "md5lf": "06e4904f6f7359a2869bb385d6833b19"
-    },
-    {
-      "path": "Lxbox/online/install.json",
-      "mtime": 1795139075,
-      "md5": "e6a808184004f707d3e60c9cd77cf326",
-      "md5lf": "6023d18c4e81d7cba50f5bb68ee6e8df"
     },
     {
       "path": "Lxbox/resources/洛雪音源脚本文件夹(自动加载).txt",
