@@ -912,12 +912,9 @@ function scaledGraphics(g) {
   return p;
 }
 
-/* RemixIcon 码点（官方 glyph.json，字体已含全部字形）：
-   close-line EB99 / netease-cloud-music-line EF8B / qq-line F03B / apple-line EA40 */
-var RI_CLOSE = '\uEB99';
-var RI_SRC_WY = '\uEF8B';
-var RI_SRC_QQ = '\uF03B';
-var RI_SRC_AP = '\uEA40';
+/* 浮层按钮：关闭用系统 Segoe Fluent Icons 的 ChromeClose（E8BB）；
+   简介 / 评论源切换改用文字（网易云 / 腾讯 / 苹果），不再依赖 RemixIcon 字体 */
+var IC_CLOSE = '\uE8BB';
 
 function initTheme() {
   var name = uiFontName();
@@ -944,10 +941,6 @@ function initTheme() {
   /* 顶栏播放控制按钮用的符号字体（Win11 自带 Fluent Icons，码点与 MDL2 兼容） */
   try { F.mdl2 = gdi.Font('Segoe Fluent Icons', Math.max(10, Math.round((FONT_BASE || 12) * 1.25)), 0); }
   catch (eM) { F.mdl2 = F.hdr; }
-
-  /* RemixIcon 图标字体（用户级安装，家族名 remixicon）：浮层关闭 / 简介评论源切换按钮 */
-  try { F.rx = gdi.Font('remixicon', Math.max(11, Math.round((FONT_BASE || 12) * 1.5)), 0); }
-  catch (eRx) { F.rx = F.hdr; }
 
   /* 双行列表的第二行 / 时长比标题小一档即可。 */
   try { F.rowSub = gdi.Font(name, Math.max(9, px - 1), 0); }
@@ -10062,15 +10055,16 @@ function overlaySrcRect() {
   if (overlay !== 'bio' && overlay !== 'comments') return null;
   var cb = overlayCloseRect();
   if (!cb) return null;
-  var w = overlayHeadH(r) > 0 ? 28 : 24;
+  /* 文字按钮（网易云 / 腾讯 / 苹果），宽度要放得下最长的“网易云”三字 */
+  var w = 56;
   return { x: cb.x - 6 - w, y: cb.y, w: w, h: cb.h };
 }
 
-/* 按钮图标随当前源：评论 wy⇄tx，简介 wy⇄apple；默认链首选源显示在按钮上 */
+/* 按钮文字随当前源：评论 wy⇄tx，简介 wy⇄apple；默认链首选源显示在按钮上 */
 function overlaySrcIcon() {
   var src = overlaySrc || 'wy';
-  if (overlay === 'comments') return src === 'tx' ? RI_SRC_QQ : RI_SRC_WY;
-  return src === 'apple' ? RI_SRC_AP : RI_SRC_WY;
+  if (overlay === 'comments') return src === 'tx' ? '腾讯' : '网易云';
+  return src === 'apple' ? '苹果' : '网易云';
 }
 
 function commentSrcName(src) { return src === 'tx' ? 'QQ音乐' : '网易云'; }
@@ -13744,7 +13738,7 @@ function drawProbeOverlay(gr, r) {
   var cb = overlayCloseRect();
   if (cb) {
     var chot = hoverOn(cb);
-    gr.GdiDrawText(RI_CLOSE, F.rx, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
+    gr.GdiDrawText(IC_CLOSE, F.mdl2, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
   }
 }
 
@@ -13782,7 +13776,7 @@ function drawOverlay(gr) {
   var bar = overlay === 'bio' ? bioIconBar() : null;
   if (bar) {
     gr.GdiDrawText(overlaySubject || overlayBioName || '', F.small, C.text,
-                   bar.x, bar.y, Math.max(40, bar.w - 64), bar.h, FLAG_LEFT);
+                   bar.x, bar.y, Math.max(40, bar.w - 96), bar.h, FLAG_LEFT);
     top = bar.y + bar.h + 6;
   }
 
@@ -13831,12 +13825,12 @@ function drawOverlay(gr) {
   var cb = overlayCloseRect();
   if (cb) {
     var chot = hoverOn(cb);
-    gr.GdiDrawText(RI_CLOSE, F.rx, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
+    gr.GdiDrawText(IC_CLOSE, F.mdl2, chot ? C.err : C.dim, cb.x, cb.y, cb.w, cb.h, FLAG_CENTER);
   }
   var sb = overlaySrcRect();
   if (sb) {
     var shot = hoverOn(sb);
-    gr.GdiDrawText(overlaySrcIcon(), F.rx, shot ? C.accent : C.dim, sb.x, sb.y, sb.w, sb.h, FLAG_CENTER);
+    gr.GdiDrawText(overlaySrcIcon(), F.small, shot ? C.accent : C.dim, sb.x, sb.y, sb.w, sb.h, FLAG_CENTER);
   }
 }
 
