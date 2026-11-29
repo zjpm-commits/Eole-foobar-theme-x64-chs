@@ -3,8 +3,9 @@
 # 流程：拉清单 → 比对(MD5) → 下载到临时目录并校验 → 等待 foobar2000 退出 → 整份备份 → 重试替换 → 处理 removed → 写日志 + 弹窗报告
 param(
     [Parameter(Mandatory = $true)][string]$Profile,
-    [string]$ManifestUrl = 'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
+    [string]$ManifestUrl  = 'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
     [string]$ManifestUrl2 = 'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/update_manifest.json',
+    [string]$ManifestUrl3 = 'https://gitee.com/zjp_m/Eole-foobar-theme-x64-chs/raw/main/update_manifest.json',
     [string]$Log = '',
     [int]$AutoRestart = 0
 )
@@ -27,11 +28,17 @@ function WriteLog([string]$msg) {
 
 # ---------- 换行归一 ----------
 # 清单 md5 = 本地磁盘字节（Windows 下 CRLF）；md5lf = CRLF→LF 归一后的 MD5，
-# 与 GitHub raw / jsDelivr 下发的 LF 版内容一致。校验用 md5lf，写盘时按需补回 CR。
+# 与 GitHub raw / Gitee raw / jsDelivr 下发的 LF 版内容一致。校验用 md5lf，写盘时按需补回 CR。
 $textExt = @('.js', '.css', '.html', '.htm', '.json', '.md', '.txt', '.ps1', '.xml', '.svg',
              '.fth', '.ini', '.cfg', '.vbs')
 
+# 文本文件才做 CRLF→LF 归一；二进制（png / jpg / ttf / exe / ico）必须按原始字节算，
+# 否则内容里偶然出现的 0D0A 会被误删，md5 与清单 md5lf 对不上（load.png 就是这种情况）。
 function Get-LfMd5([string]$path) {
+    $ext = [System.IO.Path]::GetExtension($path).ToLower()
+    if (-not ($textExt -contains $ext)) {
+        return (Get-FileHash -LiteralPath $path -Algorithm MD5).Hash.ToLower()
+    }
     $bytes = [System.IO.File]::ReadAllBytes($path)
     $buf = New-Object System.Collections.Generic.List[byte]
     for ($i = 0; $i -lt $bytes.Length; $i++) {
@@ -59,7 +66,7 @@ function Add-CrlfBytes([string]$path) {
 }
 
 # 兜底：GitHub contents API 不走 CDN，返回的是 LF 版 blob(base64)，与 md5lf 同源。
-# 只在 raw / jsDelivr 都校验不过时用（未认证限流 60 次/小时，正常更新触发不到）。
+# 只在 raw / Gitee / jsDelivr 都校验不过时用（未认证限流 60 次/小时，正常更新触发不到）。
 function Get-BlobFromApi([string]$rel, [string]$want, [string]$outFile) {
     try {
         $segs = $rel.Split('/')
@@ -121,8 +128,9 @@ $Profile = (Resolve-Path -LiteralPath $Profile).Path.TrimEnd('\')
 $tmpDir = Join-Path $Profile '_update_tmp'
 
 # ---------- 1. 拉清单 ----------
+# 三个来源依次尝试：GitHub raw → jsDelivr → Gitee raw（国内直连更快，作为异地兜底）。
 $manifestText = $null
-foreach ($u in @($ManifestUrl, $ManifestUrl2)) {
+foreach ($u in @($ManifestUrl, $ManifestUrl2, $ManifestUrl3)) {
     if (-not $u) { continue }
     try {
         $resp = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 40 -Headers @{ 'User-Agent' = 'Eole-Theme-Updater' }
@@ -186,8 +194,8 @@ foreach ($f in $need) {
     foreach ($b in $base) {
         if (-not $b) { continue }
         for ($try = 0; $try -lt 2 -and -not $ok; $try++) {
-            # 加时间戳 query 绕开 raw.githubusercontent / jsDelivr 的 CDN 缓存：
-            # 两者都按路径缓存，push 完立刻更新会拿到旧文件，校验不过就换源/重试。
+            # 加时间戳 query 绕开 raw.githubusercontent / Gitee / jsDelivr 的 CDN 缓存：
+            # 三者都按路径缓存，push 完立刻更新会拿到旧文件，校验不过就换源/重试。
             $stamp = [int][Math]::Floor(([datetime]::UtcNow - $epochUtc).TotalSeconds) + $try
             $url = ([string]$b).TrimEnd('/') + '/' + $rel + '?t=' + $stamp
             try {

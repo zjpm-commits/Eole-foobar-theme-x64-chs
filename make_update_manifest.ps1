@@ -36,7 +36,7 @@ function Test-Excluded([string]$rel) {
 
 # ---------- 文本文件与换行归一 ----------
 # .gitattributes 是 * text=auto：仓库里存 LF，Windows 工作区是 CRLF，
-# 于是 GitHub raw / jsDelivr 下发的是 LF 版，而本地磁盘是 CRLF 版。
+# 于是 GitHub raw / Gitee raw / jsDelivr 下发的是 LF 版，而本地磁盘是 CRLF 版。
 # 清单的 md5 继续记录“本地磁盘字节”（面板与 need 判断直接比它），
 # 另加 md5lf = CRLF→LF 归一后的 MD5，等于远端 blob 的 MD5，供更新器下载后校验。
 $textExt = @('.js', '.css', '.html', '.htm', '.json', '.md', '.txt', '.ps1', '.xml', '.svg',
@@ -112,7 +112,8 @@ $manifest = [ordered]@{
     generated = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     base      = @(
         'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/',
-        'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/'
+        'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/',
+        'https://gitee.com/zjp_m/Eole-foobar-theme-x64-chs/raw/main/'
     )
     files     = $files
     removed   = $removed
