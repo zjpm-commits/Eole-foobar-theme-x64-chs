@@ -509,7 +509,7 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
   一起放进 `...\foo_uie_jsplitter\net\`，面板会在 `net\` 下自动找到它们。
 
 1. 按上面任一方式放好。
-   目录里自带 `resources\` 与示例音源；想换音源就替换 `resources\` 里的 `.js`，不要放回根目录。
+   目录里 `resources\` 只有一个占位 txt，音源脚本要自己放；想换音源就替换 `resources\` 里的 `.js`，不要放回根目录。
 2. 面板右键 → **Configure** → **Script** → 选 `main.js` → **Apply**。
    也可以加载随包的 `放到profile文件夹下然后用jsplitter面板加载.js`：它先找
    `<profile>\Lxbox\main.js`，找不到就按同目录解析，因此放哪都能用。
@@ -537,8 +537,7 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 ├─ main.js  crypto.js  tagwriter.js  lx.js  providers.js    ← 不用动
 ├─ lxbox-logo.png  tools\lx_tag.ps1
 └─ resources\
-    ├─ Hei+Music.js        ← 随包示例音源
-    └─ 其它音源.js
+    └─ 音源脚本.js         ← 自行放入
 ```
 
 查找顺序（找到第一个含 `.js` 的目录就用它）：
@@ -555,8 +554,8 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 新增音源：把洛雪音源 `.js` 丢进 `resources\` 重载面板即可；
 也可以走 **设置 → 维护 → 导入音源…**，它会直接写进 `resources\` 并立刻重载。
 
-> 仓库里**只带 `Hei+Music.js` 一个示例音源**，不是全量音源包。想要更多平台支持，
-> 把对应的洛雪音源脚本丢进 `resources\` 即可，面板代码不用改。
+> 仓库**不带任何音源脚本**。装好后需要自己把洛雪音源 `.js` 放进 `resources\`，
+> 否则面板会提示「没有可用的音源脚本」。面板代码不用改。
 
 ### 给某个平台指定脚本
 
@@ -668,7 +667,7 @@ LXbox   排行榜   搜索   歌单   播客   歌手        (人物)(气泡)[�
 | `online\bridge.js` | 在线桥：音源脚本宿主、排队取链、播放时 ID3 注入代理（系统 Node 跑，无第三方依赖） |
 | `online\install-node.ps1` | 检测 / 安装系统 Node |
 | `tools\lx_tag.ps1` | 备用写入器（foobar2000 写不了时的回退） |
-| `resources\*.js` | 音源脚本（洛雪协议），换 / 加音源只动这个文件夹；随包带 `Hei+Music.js` |
+| `resources\*.js` | 音源脚本（洛雪协议），换 / 加音源只动这个文件夹（随包不带，需自行放入） |
 | `README.md` | 本说明 |
 
 `tools\lx_tag.ps1` 必须和 `main.js` 放在同一目录的 `tools\` 下（或与 `main.js` 同级）。
