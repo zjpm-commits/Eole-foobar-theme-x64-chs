@@ -382,7 +382,6 @@ async function id3Tag(key) {
         h.write('APIC', 0, 'latin1')
         h.writeUInt32BE(body.length, 4)
         frames.push(Buffer.concat([h, body]))
-        try { fs.mkdirSync(path.join(DATA, 'art'), { recursive: true }); fs.writeFileSync(path.join(DATA, 'art', key.replace(/[^\w.-]/g, '_') + '.jpg'), jpg) } catch (e) {}
       }
     } catch (e) { /* 无封面 */ }
   }
