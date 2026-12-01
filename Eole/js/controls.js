@@ -192,96 +192,177 @@ function calculate_progress_ellipse_vars(hover_state){
 	else progress_vars.ellipse_diameter=progress_vars.ellipse_diameter_start;
 	progress_vars.ellipse_margin_top=-Math.ceil(progress_vars.ellipse_diameter/2);
 }
+/* ---------------------------------------------------------------- 控制栏 PNG 倍率
+   适配倍率（100/125/150/175/200，自动时按 window.DPI）只改字号，位图图标原来不跟。
+   这里按同一倍率把控制栏 PNG 统一 Resize，并让按钮框、边距、滑块一起按比例走。
+   控制栏高度固定（普通 72 / 紧凑 54 / 迷你 43-51），所以倍率还要受“当前栏高能放下
+   41px 主按钮”约束，避免图标被面板裁掉。 */
+var g_ctl_scale = 1;
+var g_ctl_scale_forced = 0;
+try { g_ctl_scale_forced = Number(window.GetProperty("屏幕显示·控制栏倍率", 0)) || 0; } catch(eF0) { g_ctl_scale_forced = 0; }
+var g_ctl_img_cache = {};
+function ctl_ui_scale(){
+	var s = 1;
+	try {
+		if(g_ctl_scale_forced > 0) {
+			/* 设置页「屏幕显示」广播过倍率，本面板按存档值走（手动 200% 在 96 DPI 下也生效） */
+			s = g_ctl_scale_forced;
+		} else {
+			/* 没有广播过倍率时，优先按当前字号相对基准字号的比值反推：
+			   手动 200% / Ctrl+滚轮放大都能让图标跟着走，不依赖设置页再点一次。 */
+			var baseF = 0;
+			try { baseF = g_fsize - globalProperties.fontAdjustement - properties.panelFontAdjustement; } catch(eFB) { baseF = 0; }
+			if(baseF > 8 && g_fsize > baseF) {
+				s = g_fsize / baseF;
+			} else {
+				var idx = Number(window.GetProperty("屏幕显示·适配倍率", 0)) || 0;
+				var preset = [0, 1, 1.25, 1.5, 1.75, 2];
+				if(idx > 0 && idx < preset.length) s = preset[idx];
+				else {
+					var d = (typeof window.DPI !== "undefined" && window.DPI) ? Number(window.DPI) : 96;
+					s = (d > 0) ? d / 96 : 1;
+				}
+			}
+		}
+	} catch(eS) { s = 1; }
+	if(!(s > 1)) s = 1;
+	/* 主按钮 41px，栏高减去上下各 3px 的呼吸位就是上限 */
+	var h = 72;
+	try { h = Number(window.Height) || 72; } catch(eH) {}
+	var limit = (h - 6) / 41;
+	if(limit < 1) limit = 1;
+	if(s > limit) s = limit;
+	/* 横向也要留出进度条：右侧按钮组、左侧播放组、时长文本都按 s 增长，
+	   窗口不够宽时宁可少放大，也不要把进度条挤没（至少留 140px）。 */
+	var w = 1000;
+	try { w = Number(window.Width) || 1000; } catch(eW) {}
+	var rightConst = 60 + (32 + 14) * 6 + (properties.volumeA1waysVisible ? (80 + 14 + 10) : 0);   /* 右边距 + 6 个图标步进 + 音量条 */
+	var leftConst  = 28 + 53 * 2 + 41 + 10 + 60 + 15;       /* 播放组 + 左时长 + 间距 */
+	var wLimit = (w - 140) / (rightConst + leftConst);
+	if(wLimit < 1) wLimit = 1;
+	if(s > wLimit) s = wLimit;
+	/* 量化到 5% 一档，拖动窗口改宽度时不会每个像素都重建 80 张图 */
+	return Math.max(1, Math.round(s * 20) / 20);
+}
+function ctl_px(n){ return Math.round(n * g_ctl_scale); }
+function ctl_img(path){
+	var key = path + "|" + g_ctl_scale;
+	if(g_ctl_img_cache[key]) return g_ctl_img_cache[key];
+	var im = gdi.Image(path);
+	if(im && g_ctl_scale !== 1){
+		var w = Math.max(1, Math.round(im.Width * g_ctl_scale));
+		var h = Math.max(1, Math.round(im.Height * g_ctl_scale));
+		try {
+			var rs = im.Resize(w, h, 1);
+			if(rs) im = rs;
+		} catch(eR) {}
+	}
+	g_ctl_img_cache[key] = im;
+	return im;
+}
+
 function build_images(){
+	g_ctl_scale = ctl_ui_scale();
+	g_ctl_img_cache = {};
+	/* 滑块圆点/轨道厚度也跟着倍率走，否则大图标配细线 */
+	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(10);
+	progress_vars.ellipse_diameter_hover = ctl_px(15);
+	progress_vars.height = progress_vars.height_start = Math.max(2, ctl_px(2));
+	volume_vars.ellipse_diameter_start = volume_vars.ellipse_diameter = ctl_px(10);
+	volume_vars.ellipse_diameter_hover = ctl_px(15);
+	volume_vars.height = volume_vars.height_start = Math.max(2, ctl_px(2));
+	progress_vars.ellipse_line_width = volume_vars.ellipse_line_width = Math.max(1, 1.55 * g_ctl_scale);
+	progress_vars.ellipse_margin_top = -Math.ceil(progress_vars.ellipse_diameter / 2);
+	volume_vars.ellipse_margin_top = -Math.ceil(volume_vars.ellipse_diameter / 2);
 	if(properties.darklayout) var theme_path = "controls_Dark"; else var theme_path = "controls_Light";
-	play_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\play_hover.png");
-	play_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\play.png");
-	pause_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\pause_hover.png");
-	pause_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\pause.png");
-	prev_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\prev_hover.png");
-	prev_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\prev.png");
-	next_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\next_hover.png");
-	next_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\next.png");
-	stop_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\stop_hover.png");
-	stop_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\stop.png");
+	play_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\play_hover.png");
+	play_img = ctl_img(theme_img_path + "\\" + theme_path + "\\play.png");
+	pause_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_hover.png");
+	pause_img = ctl_img(theme_img_path + "\\" + theme_path + "\\pause.png");
+	prev_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\prev_hover.png");
+	prev_img = ctl_img(theme_img_path + "\\" + theme_path + "\\prev.png");
+	next_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\next_hover.png");
+	next_img = ctl_img(theme_img_path + "\\" + theme_path + "\\next.png");
+	stop_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\stop_hover.png");
+	stop_img = ctl_img(theme_img_path + "\\" + theme_path + "\\stop.png");
 
-	mini_play_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\play_mini_hover.png");
-	mini_play_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\play_mini.png");
-	mini_pause_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\pause_mini_hover.png");
-	mini_pause_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\pause_mini.png");
+	mini_play_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\play_mini_hover.png");
+	mini_play_img = ctl_img(theme_img_path + "\\" + theme_path + "\\play_mini.png");
+	mini_pause_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_mini_hover.png");
+	mini_pause_img = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_mini.png");
 
-	mini_prev_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_prev_hover.png");
-	mini_prev_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_prev.png");
-	mini_next_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_next_hover.png");
-	mini_next_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_next.png");
-	mini_volume_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_volume_hover.png");
-	mini_volume_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\mini_volume.png");
+	mini_prev_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_prev_hover.png");
+	mini_prev_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_prev.png");
+	mini_next_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_next_hover.png");
+	mini_next_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_next.png");
+	mini_volume_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_volume_hover.png");
+	mini_volume_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_volume.png");
 
-	repeat_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_hover.png");
-	repeat_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat.png");
-	repeat_img_active = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_active.png");
-	repeat_all_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_all_hover.png");
-	repeat_all = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_all.png");
-	repeat_random_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeatandrandom_hover.png");
-	repeat_random = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeatandrandom.png");
-	repeat_track_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_track_hover.png");
-	repeat_track = gdi.Image(theme_img_path + "\\" + theme_path + "\\repeat_track.png");
-	menu_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\settings_hover.png");
-	menu_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\settings.png");
-	equalizer_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\equalizer_hover.png");
-	equalizer_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\equalizer.png");
-	device_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\output_hover.png");
-	device_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\output.png");	
-	shuffle_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\shuffle_hover.png");
-	shuffle_img_active = gdi.Image(theme_img_path + "\\" + theme_path + "\\shuffle_active.png");
-	shuffle_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\shuffle.png");
-	shuffle_off = gdi.Image(theme_img_path + "\\" + theme_path + "\\shuffle_off.png");
-	shuffle_off_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\shuffle_off_hover.png");
+	repeat_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_hover.png");
+	repeat_img = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat.png");
+	repeat_img_active = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_active.png");
+	repeat_all_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_all_hover.png");
+	repeat_all = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_all.png");
+	repeat_random_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeatandrandom_hover.png");
+	repeat_random = ctl_img(theme_img_path + "\\" + theme_path + "\\repeatandrandom.png");
+	repeat_track_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_track_hover.png");
+	repeat_track = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_track.png");
+	menu_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\settings_hover.png");
+	menu_img = ctl_img(theme_img_path + "\\" + theme_path + "\\settings.png");
+	equalizer_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\equalizer_hover.png");
+	equalizer_img = ctl_img(theme_img_path + "\\" + theme_path + "\\equalizer.png");
+	device_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\output_hover.png");
+	device_img = ctl_img(theme_img_path + "\\" + theme_path + "\\output.png");
+	shuffle_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_hover.png");
+	shuffle_img_active = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_active.png");
+	shuffle_img = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle.png");
+	shuffle_off = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_off.png");
+	shuffle_off_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_off_hover.png");
 	
-	volume1_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume1.png");
-	volume1_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume1_hover.png");
-	volume2_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume2.png");
-	volume2_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume2_hover.png");
-	volume3_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume3.png");
-	volume3_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume3_hover.png");
-	volume4_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume4.png");
-	volume4_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume4_hover.png");
-	mute_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\mute_hover.png");
-	mute_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\mute.png");
+	volume1_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume1.png");
+	volume1_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume1_hover.png");
+	volume2_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume2.png");
+	volume2_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume2_hover.png");
+	volume3_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume3.png");
+	volume3_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume3_hover.png");
+	volume4_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume4.png");
+	volume4_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume4_hover.png");
+	mute_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_hover.png");
+	mute_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mute.png");
 
-	volume_img_mini = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume_mini.png");
-	volume_img_hover_mini = gdi.Image(theme_img_path + "\\" + theme_path + "\\volume_mini_hover.png");
-	mute_img_hover_mini = gdi.Image(theme_img_path + "\\" + theme_path + "\\mute_mini_hover.png");
-	mute_img_mini = gdi.Image(theme_img_path + "\\" + theme_path + "\\mute_mini.png");
+	volume_img_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\volume_mini.png");
+	volume_img_hover_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\volume_mini_hover.png");
+	mute_img_hover_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_mini_hover.png");
+	mute_img_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_mini.png");
 
-	random_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\random_hover.png");
-	random_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\random.png");
-	shutdown_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\shutdown_hover.png");
-	shutdown_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\shutdown.png");
-	hibernate_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate_hover.png");
-	hibernate_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate.png");
-	scheduler_stop_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_stop_hover.png");
-	scheduler_stop_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_stop.png");
-	scheduler_donothing_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_donothing_hover.png");
-	scheduler_donothing_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\scheduler_donothing.png");
-	open_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\open_hover.png");
-	open_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\open.png");
+	random_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\random_hover.png");
+	random_img = ctl_img(theme_img_path + "\\" + theme_path + "\\random.png");
+	shutdown_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shutdown_hover.png");
+	shutdown_img = ctl_img(theme_img_path + "\\" + theme_path + "\\shutdown.png");
+	hibernate_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate_hover.png");
+	hibernate_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate.png");
+	scheduler_stop_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_stop_hover.png");
+	scheduler_stop_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_stop.png");
+	scheduler_donothing_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_donothing_hover.png");
+	scheduler_donothing_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_donothing.png");
+	open_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\open_hover.png");
+	open_img = ctl_img(theme_img_path + "\\" + theme_path + "\\open.png");
 
-	more_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\more_vert_hover.png");
-	more_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\more_vert.png");
+	more_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\more_vert_hover.png");
+	more_img = ctl_img(theme_img_path + "\\" + theme_path + "\\more_vert.png");
 
-	rating0_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
-	rating0_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_0.png");
-	rating1_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
-	rating1_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_1.png");
-	rating2_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
-	rating2_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_2.png");
-	rating3_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
-	rating3_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_3.png");
-	rating4_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
-	rating4_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_4.png");
-	rating5_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
-	rating5_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_5.png");
+	rating0_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
+	rating0_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_0.png");
+	rating1_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
+	rating1_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_1.png");
+	rating2_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
+	rating2_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_2.png");
+	rating3_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
+	rating3_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_3.png");
+	rating4_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
+	rating4_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_4.png");
+	rating5_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
+	rating5_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_5.png");
 
 	slider_cursor = gdi.CreateImage(volume_vars.ellipse_diameter_start+3, volume_vars.ellipse_diameter_start+3);
 	gb = slider_cursor.GetGraphics();
@@ -381,15 +462,15 @@ function adapt_display_to_layout(new_track){
 		buttons.Stop.changeState(ButtonStates.hide);
 		if(properties.showTrackInfo) {
 			global_top_m=2;
-			buttons.Pause.y = global_top_m+2;
+			buttons.Pause.y = global_top_m+ctl_px(2);
 			title_margin_top = -20;
 			artist_margin_top = title_margin_top;
 			time_margin_top = title_margin_top;
-			progress_margin_top = global_top_m+32;
-			progress_margin_left = 22;
+			progress_margin_top = global_top_m+ctl_px(32);
+			progress_margin_left = ctl_px(22);
 			progress_margin_right = button_right_m;
-			volume_vars.margin_top = global_top_m+22;
-			volume_vars.margin_right = progress_margin_right+10;
+			volume_vars.margin_top = global_top_m+ctl_px(22);
+			volume_vars.margin_right = progress_margin_right+ctl_px(10);
 			volume_vars.margin_left = progress_margin_left+volume3_img.Width;
 			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
 			buttons_mini.Prev.y = mini_btns.button_top_m;
@@ -398,19 +479,19 @@ function adapt_display_to_layout(new_track){
 			global_top_m=0;
 			buttons.Pause.y = global_top_m;
 			time_margin_top = 2;
-			progress_margin_top = global_top_m+20;
-			progress_margin_left = 60;
-			progress_margin_right = button_right_m + 38;
-			volume_vars.margin_top = global_top_m+20;
-			volume_vars.margin_right = button_right_m + 10;
-			volume_vars.margin_left = 36+volume3_img.Width;
+			progress_margin_top = global_top_m+ctl_px(20);
+			progress_margin_left = ctl_px(60);
+			progress_margin_right = button_right_m + ctl_px(38);
+			volume_vars.margin_top = global_top_m+ctl_px(20);
+			volume_vars.margin_right = button_right_m + ctl_px(10);
+			volume_vars.margin_left = ctl_px(36)+volume3_img.Width;
 			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
-			buttons_mini.Prev.y = global_top_m+11;
-			buttons_mini.Next.y = global_top_m+11;
-			buttons_mini.Prev.x = 27;
-			buttons_mini.Next.x = -77;
+			buttons_mini.Prev.y = global_top_m+ctl_px(11);
+			buttons_mini.Next.y = global_top_m+ctl_px(11);
+			buttons_mini.Prev.x = ctl_px(27);
+			buttons_mini.Next.x = -ctl_px(77);
 		}
-		buttons.Pause.x = -button_right_m+7;
+		buttons.Pause.x = -button_right_m+ctl_px(7);
 		font_adjusted = g_font.normal;
 		font_adjusted_italic = g_font.normal;
 		time_font = g_font.normal;
@@ -424,6 +505,8 @@ function adapt_display_to_layout(new_track){
 		}
 
 		hideProgressWhenVolumeChange = false;
+		/* 先按当前右边距/显隐重排按钮，后面的进度条与音量条都以重排后的坐标为准 */
+		layout_right_buttons();
 		if(mini_controlbar.isActive()) {
 			font_adjusted = g_font.plus1;
 			font_adjusted_italic = g_font.plus1;
@@ -442,50 +525,50 @@ function adapt_display_to_layout(new_track){
 			if(mini_controlbar.isActive()) {
 				title_margin_top = -19;
 				global_top_m=5;
-				progress_margin_top = global_top_m+31;
+				progress_margin_top = global_top_m+ctl_px(31);
 
 			} else {
 				title_margin_top = -24;
-				global_top_m=14;
-				progress_margin_top = global_top_m+32;
+				global_top_m = Math.max(2, Math.round(((wh>0?wh:window.Height) - ctl_px(41))/2) - 2);
+				progress_margin_top = global_top_m+ctl_px(32);
 			}
 			time_margin_top = title_margin_top;
 			artist_margin_top = title_margin_top;
 			button_top_m=global_top_m;
-			buttons_right_top_m=global_top_m+4;
+			buttons_right_top_m=global_top_m+ctl_px(4);
 			for (var i in buttons) {
 				buttons[i].y = button_top_m;
 			}
 			for (var i in buttons_right) {
 				buttons_right[i].y = buttons_right_top_m;
 			}
-			volume_vars.margin_top = global_top_m+20;
+			volume_vars.margin_top = global_top_m+ctl_px(20);
 			if(!properties.volumeA1waysVisible){
-				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+5;
+				volume_vars.margin_right = ctl_px(40);
+				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+ctl_px(5);
 				volume_vars.margin_left = window.Width-volume_vars.width-volume_vars.margin_right;
-				volume_vars.margin_right = 40;
 			} else {
-				volume_vars.width = 80;
-				if(!new_track) buttons_right.Volume.x = buttons_right.Volume.x - volume_vars.width	- button_padding - 5;
-				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding-5;				
+				volume_vars.width = ctl_px(80);
+				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding-ctl_px(5);
 			}
-			progress_margin_left = button_left_m + 180 + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+4:0);
-			progress_margin_right = button_right_m + nb_of_buttons_right*(button_width+button_padding)-5+(properties.volumeA1waysVisible?volume_vars.width+button_padding:0);			
+			progress_margin_left = button_left_m + ctl_px(180) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0);
+			/* 进度条右端（含总时长文本）停在音量按钮左侧，留 6px 间距 */
+			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(6);
 		} else {
 			if(mini_controlbar.isActive()) {
 				title_margin_top = -19;
 				global_top_m=2;
-				progress_margin_top = global_top_m+20;
+				progress_margin_top = global_top_m+ctl_px(20);
 				time_margin_top = 1;
 			} else {
 				title_margin_top = -24;
-				global_top_m=15;
-				progress_margin_top = global_top_m+20;
+				global_top_m = Math.max(2, Math.round(((wh>0?wh:window.Height) - ctl_px(41))/2) - 1);
+				progress_margin_top = global_top_m+ctl_px(20);
 				time_margin_top = 0;
 			}
 			artist_margin_top = title_margin_top;
 			button_top_m=global_top_m;
-			buttons_right_top_m=global_top_m+4;
+			buttons_right_top_m=global_top_m+ctl_px(4);
 			for (var i in buttons) {
 				buttons[i].y = button_top_m;
 			}
@@ -493,20 +576,23 @@ function adapt_display_to_layout(new_track){
 				buttons_right[i].y = buttons_right_top_m;
 			}
 
-			progress_margin_left = button_left_m + 201 + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+4:0)+(!mini_controlbar.isActive()?12:0);
-			progress_margin_right =  button_right_m + nb_of_buttons_right*(button_width+button_padding)+20;
+			progress_margin_left = button_left_m + ctl_px(201) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0)+(!mini_controlbar.isActive()?ctl_px(12):0);
+			/* 左侧时长文本按实际字号占位：不够宽就把进度条整体右推，别压到下一首/停止按钮 */
+			var left_btns_right = button_left_m + button_sep_value*((properties.displayStop && fb.IsPlaying)?3:2) + buttons.Next.w;
+			var need_left = left_btns_right + ctl_px(10) + get_time_elapsed_width() + ctl_px(15);
+			if(progress_margin_left < need_left) progress_margin_left = need_left;
 
-			volume_vars.margin_top = global_top_m+20;
-			volume_vars.margin_right = 40;
+			volume_vars.margin_top = global_top_m+ctl_px(20);
+			volume_vars.margin_right = ctl_px(40);
 			if(!properties.volumeA1waysVisible){
-				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+5;
+				volume_vars.width = -1*buttons_right.Volume.x-button_width*3+ctl_px(5);
 				volume_vars.margin_left = window.Width-volume_vars.width-volume_vars.margin_right;
 			} else {
-				volume_vars.width = 80;
-				if(!new_track) buttons_right.Volume.x = buttons_right.Volume.x - volume_vars.width	- button_padding - 10;
-				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding;	
-				progress_margin_right = progress_margin_right + volume_vars.width + button_padding+5;
-			}			
+				volume_vars.width = ctl_px(80);
+				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding;
+			}
+			/* 单行信息时总时长文本画在进度条右端 +15，文本尾距音量图标留 4px */
+			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(19) + get_time_total_width();
 
 		}
 	}
@@ -515,18 +601,24 @@ function on_font_changed() {
 	g_panel.on_font_changed()
 }
 function build_buttons(){
+	/* 先按当前倍率把公共尺寸定下来，下面所有按钮都用这套值 */
+	mini_btns.button_width = ctl_px(20);
+	mini_btns.button_left_m = ctl_px(20);
+	mini_btns.button_top_m = ctl_px(8);
+	button_width = ctl_px(32);
+	button_padding = ctl_px(14);
 	if(mini_controlbar.isActive() && !properties.showTrackInfo) {
-		button_right_m=55;
-		button_left_m=22;
-		button_sep_value=49;
+		button_right_m=ctl_px(55);
+		button_left_m=ctl_px(22);
+		button_sep_value=ctl_px(49);
 	} else if(mini_controlbar.isActive()) {
-		button_right_m=55;
-		button_left_m=28;
-		button_sep_value=53;
+		button_right_m=ctl_px(55);
+		button_left_m=ctl_px(28);
+		button_sep_value=ctl_px(53);
 	} else {
-		button_right_m=60;
-		button_left_m=28;
-		button_sep_value=53;
+		button_right_m=ctl_px(60);
+		button_left_m=ctl_px(28);
+		button_sep_value=ctl_px(53);
 	}
 	nb_of_buttons_right = 1;
 	properties.displayMore = (!properties.displayScheduler || !properties.displayDevice || !properties.displayEqualizer || !properties.displayRating || !properties.displayPlayRandom || !properties.displayShuffle || !properties.displayRepeat || !properties.displayOpen);
@@ -542,30 +634,30 @@ function build_buttons(){
 	nb_of_buttons_right+= (properties.displayOpen)?1:0;
 
 	buttons = {
-		Prev: new SimpleButton(button_left_m, button_top_m, 41, 41, "Prev", "上一首" ,false, function () {
+		Prev: new SimpleButton(button_left_m, button_top_m, ctl_px(41), ctl_px(41), "Prev", "上一首" ,false, function () {
 			fb_play_from_playing(-1) //fb.Prev();
 			g_tooltip.Deactivate();
 		},false,prev_img,prev_img_hover),
-		Pause: new SimpleButton(button_sep_value+button_left_m, button_top_m, 41, 41, "播放", "播放/暂停",false, function () {
+		Pause: new SimpleButton(button_sep_value+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "播放", "播放/暂停",false, function () {
 			if(!fb.IsPlaying) fb.Play();
 			else fb.Pause();
 			g_tooltip.Deactivate();
 		},false,play_img,play_img_hover),
-		Next: new SimpleButton(button_sep_value*2+button_left_m, button_top_m, 41, 41, "下一首", "下一首",false, function () {
+		Next: new SimpleButton(button_sep_value*2+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "下一首", "下一首",false, function () {
 			fb_play_from_playing(1) //fb.Next();
 			g_tooltip.Deactivate();
 		},false,next_img,next_img_hover),
-		Stop: new SimpleButton(button_sep_value*3+button_left_m, button_top_m, 41, 41, "停止", "停止播放",false, function () {
+		Stop: new SimpleButton(button_sep_value*3+button_left_m, button_top_m, ctl_px(41), ctl_px(41), "停止", "停止播放",false, function () {
 			fb.Stop();
 			g_tooltip.Deactivate();
 		},false,stop_img,stop_img_hover)
 	}
 	buttons_mini = {
-		Prev: new SimpleButton(-75-mini_btns.button_width-2, mini_btns.button_top_m, 21, 21, "Prev", "上一首",false, function () {
+		Prev: new SimpleButton(-ctl_px(75)-mini_btns.button_width-2, mini_btns.button_top_m, ctl_px(21), ctl_px(21), "Prev", "上一首",false, function () {
 			fb_play_from_playing(-1) //fb.Prev();
 			g_tooltip.Deactivate();
 		},false,mini_prev_img,mini_prev_img_hover),
-		Next: new SimpleButton(-75, mini_btns.button_top_m, 21, 21, "下一首", "下一首",false, function () {
+		Next: new SimpleButton(-ctl_px(75), mini_btns.button_top_m, ctl_px(21), ctl_px(21), "下一首", "下一首",false, function () {
 			fb_play_from_playing(1) //fb.Next();
 			g_tooltip.Deactivate();
 		},false,mini_next_img,mini_next_img_hover)
@@ -575,15 +667,15 @@ function build_buttons(){
 	else schedulerPosition = 2;
 	displayed_button = 0;
 	buttons_right = {
-		More: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "更多", "其他控制...", function () {
+		More: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "更多", "其他控制...", function () {
 				moreMenu(window.Width, 15);
 				g_tooltip.Deactivate();
 		},false,false,more_img,more_img_hover),
-		Scheduler: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "电源计划", "停止/关机电源计划...", function () {
+		Scheduler: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "电源计划", "停止/关机电源计划...", function () {
 				schedulerMenu(window.Width-button_right_m-(button_width+button_padding)*(nb_of_buttons_right-schedulerPosition)-152, 15);
 				g_tooltip.Deactivate();
 		},false,false,shutdown_img,shutdown_img_hover),
-		Rating: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "评级", "为当前歌曲评级", false, function () {
+		Rating: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "评级", "为当前歌曲评级", false, function () {
 			g_tooltip.Deactivate();
 			if(fb.IsPlaying) {
 				g_rating = Number(g_rating);
@@ -619,23 +711,23 @@ function build_buttons(){
 				}, 300);
 			}
 		},rating0_img,rating0_img_hover),
-		Equalizer: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "均衡器", "显示均衡器",false, function () {
+		Equalizer: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "均衡器", "显示均衡器",false, function () {
 			g_tooltip.Deactivate();
 			runMainMenuCommand("视图/DSP/均衡器");
 		},false,equalizer_img,equalizer_img_hover),
-		Device: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "设备", "输出设备和 DSP 预设", function () {
+		Device: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "设备", "输出设备和 DSP 预设", function () {
 			g_tooltip.Deactivate();
 			menuOutputAndDSP(window.Width-button_right_m-(button_width+button_padding)*1-130, 15);
 		},false,false,device_img,device_img_hover),		
-		Open: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "打开", "打开文件...",false, function () {
+		Open: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "打开", "打开文件...",false, function () {
 			g_tooltip.Deactivate();
 			fb.AddFiles()
 		},false,open_img,open_img_hover),
-		playRandom: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "playRandom", "随机播放曲目...", function () {
+		playRandom: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "playRandom", "随机播放曲目...", function () {
 			g_tooltip.Deactivate();
 			randomPlayMenu(window.Width-button_right_m-(button_width+button_padding)*1-130, 15);
 		},false,false,random_img,random_img_hover),
-		Shuffle: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "乱序", "乱序开/关"+"\n"+"（双击随机化当前播放列表）",false, function () {
+		Shuffle: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "乱序", "乱序开/关"+"\n"+"（双击随机化当前播放列表）",false, function () {
 			g_tooltip.Deactivate();
 			old_playback_order = plman.PlaybackOrder;
 			if(plman.PlaybackOrder!=4 && plman.PlaybackOrder!=3 && plman.PlaybackOrder!=5 && plman.PlaybackOrder!=6) plman.PlaybackOrder=4;
@@ -654,7 +746,7 @@ function build_buttons(){
 			else plman.SortByFormat(plman.PlayingPlaylist,sort_by_album_artist);
 			Randomize=!Randomize
 		},shuffle_img_active,shuffle_img_hover),
-		Repeat: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "循环", "循环模式",false, function () {
+		Repeat: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "循环", "循环模式",false, function () {
 			g_tooltip.Deactivate();
 			if(plman.PlaybackOrder==0 && !properties.playandrandom && properties.repeatRandom) {
 				properties.playandrandom = true;
@@ -672,7 +764,7 @@ function build_buttons(){
 			}
 			g_tooltip.ActivateDelay(get_repeat_tooltip(), g_cursor.x+10, g_cursor.y+20, globalProperties.tooltip_button_delay, 1200, false, 'Repeat');
 		},false,repeat_img,repeat_img_hover),
-		Volume: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, 32, "音量", "",false, function () {
+		Volume: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "音量", "",false, function () {
 			g_tooltip.Deactivate();
 			fb.VolumeMute();
 		},false,volume1_img,volume1_img_hover),
@@ -704,13 +796,46 @@ function build_buttons(){
 	if(!properties.displayMore){
 		buttons_right.More.changeState(ButtonStates.hide);
 	}
-	displayed_button = 0;
-	for (var i in buttons_right) {
-		if(buttons_right[i].state != ButtonStates.hide) buttons_right[i].x = -button_right_m-(button_width+button_padding)*(displayed_button++);
-	}
+	layout_right_buttons();
 	setSchedulerText();
 	if(typeof g_rating !== 'undefined') setRatingBtn();
 }
+
+/* 右侧按钮组每次都从右边缘基准重排：
+   顺序（从右往左）More → … → 循环 → 音量，音量始终是最左的一个，落在总时长右侧。
+   音量条常显时再把音量按钮左移一个固定条宽，音量条就夹在音量按钮与循环按钮之间。
+   这里不做累加，on_size / 字号切换反复调用也不会漂移。 */
+function layout_right_buttons(){
+	var step = button_width + button_padding;
+	var idx = 0;
+	for (var i in buttons_right) {
+		if(buttons_right[i].state == ButtonStates.hide) continue;
+		buttons_right[i].x = -button_right_m - step*(idx++);
+	}
+	if(properties.volumeA1waysVisible && !layout_state.isEqual(1)){
+		buttons_right.Volume.x -= (ctl_px(80) + button_padding + ctl_px(properties.showTrackInfo ? 5 : 10));
+	}
+}
+
+/* 时长文本的实际占位宽度：跟着字号走，缩放后不再按固定 40px 估算 */
+var g_time_w_cache = {}, g_time_w_key = "";
+function measure_time_width(sample){
+	var f = time_font ? time_font : g_font.plus2;
+	var key = g_fsize + "|" + g_fname;
+	if(key !== g_time_w_key){ g_time_w_cache = {}; g_time_w_key = key; }
+	if(g_time_w_cache[sample]) return g_time_w_cache[sample];
+	var w = 40;
+	try {
+		var img = gdi.CreateImage(1,1);
+		var g = img.GetGraphics();
+		w = Math.ceil(g.CalcTextWidth(sample, f));
+		img.ReleaseGraphics(g);
+	} catch(e) { w = 40; }
+	g_time_w_cache[sample] = Math.max(40, w);
+	return g_time_w_cache[sample];
+}
+function get_time_total_width(){ return measure_time_width("00:00:00"); }
+function get_time_elapsed_width(){ return measure_time_width(properties.remaining_time ? "00:00:00" : "-00:00:00"); }
 
 var g_cur_metadb_for_text = null;
 /* 广播到了以后重算控件上那两行 */
@@ -828,6 +953,13 @@ function on_size(w, h) {
     ww = Math.max(w,globalProperties.miniMode_minwidth-50);
     wh = h;
 
+	/* 尺寸/缩放变化后先整套重排，再算进度条与音量条，避免沿用旧坐标造成重叠 */
+	var sNow = ctl_ui_scale();
+	if(Math.abs(sNow - g_ctl_scale) > 0.001) {
+		/* 控制栏高度/窗口宽度变了，图标/按钮的倍率上限也变，整批重建 */
+		build_images();
+	}
+	adapt_display_to_layout();
 	calculate_onsize_vars(w, h);
 
 	if (fb.IsPlaying) {on_playback_time(fb.PlaybackTime);}
@@ -838,7 +970,7 @@ function calculate_onsize_vars(w, h){
 		if(layout_state.isEqual(0)) volume_vars.margin_left = w-volume_vars.width-volume_vars.margin_right;
 		else volume_vars.width = w-volume_vars.margin_right-volume_vars.margin_left;
 	} else {
-		volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding-5;		
+		volume_vars.margin_left = w+buttons_right.Volume.x+button_width+button_padding-(properties.showTrackInfo?5:0);
 	}
 	calculateVolumeSize();
 
@@ -859,8 +991,8 @@ function on_paint(gr) {
     //Dynamic place the progress bar
     var offset_progress_top = 0;
     if (!mini_controlbar.isActive() && g_panel.get_title_secondary_length(gr) > 0 && properties.showTrackInfo){
-        offset_progress_top = 10;
-		var margin_top_adapted = progress_margin_top-4;
+        offset_progress_top = ctl_px(10);
+		var margin_top_adapted = progress_margin_top-ctl_px(4);
 	} else {
 		var margin_top_adapted = progress_margin_top;
 	}
@@ -916,17 +1048,20 @@ function on_paint(gr) {
 			if(!is_over_panel || layout_state.isEqual(0)) gr.GdiDrawText(text_length+" ", font_adjusted_italic , colors.normal_txt, progress_margin_left, margin_top_adapted + time_margin_top, ww_progress+3, 10, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 		} else if(!is_over_panel || layout_state.isEqual(0)) {
+			var elapsed_w = get_time_elapsed_width();
+			/* 时长文字以进度条中线为准垂直居中，字号/DPI 放大后不再往下坠 */
+			var time_box_top = margin_top_adapted + 1 + time_margin_top - 20;
 			if(properties.remaining_time)  {
-				gr.GdiDrawText(TimeElapsed, time_font, colors.normal_txt, progress_margin_left-55, margin_top_adapted-8+time_margin_top, 40, 40,DT_RIGHT);
+				gr.GdiDrawText(TimeElapsed, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 			} else {
-				gr.GdiDrawText(TimeRemaining, time_font, colors.normal_txt, progress_margin_left-55, margin_top_adapted-8+time_margin_top, 40, 40,DT_RIGHT);
+				gr.GdiDrawText(TimeRemaining, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 			}
-			gr.GdiDrawText(TimeTotal, time_font, colors.normal_txt, progress_margin_left+ww_progress+15, margin_top_adapted-8+time_margin_top, 40, 40);
+			gr.GdiDrawText(TimeTotal, time_font, colors.normal_txt, progress_margin_left+ww_progress+15, time_box_top, get_time_total_width(), 40, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		}
 	}
 	//Volume
 	if(VolumeSliderActive) {
-		if(layout_state.isEqual(1)) gr.DrawImage(volume3_img, volume_vars.margin_left-volume3_img.Width-10, volume_vars.margin_top-Math.round(volume3_img.Height/2), volume3_img.Width, volume3_img.Height, 0, 0, volume3_img.Width, volume3_img.Height,0,255);
+		if(layout_state.isEqual(1)) gr.DrawImage(volume3_img, volume_vars.margin_left-volume3_img.Width-ctl_px(10), volume_vars.margin_top-Math.round(volume3_img.Height/2), volume3_img.Width, volume3_img.Height, 0, 0, volume3_img.Width, volume3_img.Height,0,255);
 		if(properties.cursor_style==2 && !(volume_vars.hover_slider || volume_vars.drag)) var ellipse_radius = 0;
 		else var ellipse_radius = Math.ceil(volume_vars.ellipse_diameter/2);
 
@@ -949,11 +1084,11 @@ function on_paint(gr) {
 }
 
 function is_hover_volume(x,y){
-    if(x>volume_vars.margin_left-volume3_img.Width-10 && x<=volume_vars.margin_left+volume_vars.width+30 && y>0 && y<=wh && VolumeSliderActive) return true;
+    if(x>volume_vars.margin_left-volume3_img.Width-ctl_px(10) && x<=volume_vars.margin_left+volume_vars.width+ctl_px(30) && y>0 && y<=wh && VolumeSliderActive) return true;
     return false;
 }
 function is_hover_volume_btn(x,y){
-    if(x>window.Width+buttons_right.Volume.x && x<=window.Width+buttons_right.Volume.x+button_width && y>buttons_right_top_m-4 && y<=buttons_right_top_m+button_width && layout_state.isEqual(0)) {
+    if(x>window.Width+buttons_right.Volume.x && x<=window.Width+buttons_right.Volume.x+button_width && y>buttons_right_top_m-ctl_px(4) && y<=buttons_right_top_m+button_width && layout_state.isEqual(0)) {
 		return true;
 	}
     return false;
@@ -1904,10 +2039,25 @@ function on_notify_data(name, info) {
 				window.Repaint();
 			}
 		break;
+		case "ts_dpi_preset":
+			/* 设置页「屏幕显示」广播的适配倍率（手动 200% / 自动 DPI 都走这里） */
+			try {
+				var sc = (info && Number(info.scale) > 0) ? Number(info.scale) : 1;
+				g_ctl_scale_forced = sc;
+				window.SetProperty("屏幕显示·控制栏倍率", sc);
+			} catch(eDP) { g_ctl_scale_forced = 1; }
+			build_images();
+			adapt_display_to_layout(true);
+			calculate_onsize_vars(window.Width, window.Height);
+			window.Repaint();
+		break;
 		case "set_font":
 			globalProperties.fontAdjustement = info;
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement),
-			get_font();on_font_changed();adapt_display_to_layout(true);
+			get_font();on_font_changed();
+			if(Math.abs(ctl_ui_scale() - g_ctl_scale) > 0.001) build_images();
+			adapt_display_to_layout(true);
+			calculate_onsize_vars(window.Width, window.Height);
 			window.Repaint();
 		break;
 		case "cover_cache_finalized":

@@ -189,6 +189,8 @@ function on_paint(gr) {
 }
 function on_font_changed() {
 	build_header_font();
+	/* PNG 图标也按新字号重建（歌词标题区两个 nowplaying 图标） */
+	get_colors();
 	/* 字体族变了：清掉「已应用」标记，让 ESLyric 重新取字体 */
 	esl_font_applied = false;
 	applyESLyricStyle();
@@ -376,8 +378,8 @@ function get_colors() {
 		colors.btn_inactive_opacity = 255;
 		colors.inactive_txt = colors.normal_txt;
 	}
-	images.lyrics_off_icon = gdi.Image(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on.png");
-	images.lyrics_off_hover_icon = gdi.Image(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on_hover.png");
+	images.lyrics_off_icon = themeImg(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on.png");
+	images.lyrics_off_hover_icon = themeImg(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on_hover.png");
 	specBuildPalette();
 	applyESLyricStyle();
 };

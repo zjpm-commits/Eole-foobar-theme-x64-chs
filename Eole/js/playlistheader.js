@@ -36,26 +36,49 @@ var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
 
 var black_images = {
-	playlist_increase_icon : gdi.Image(theme_img_path + "\\icons\\playlist_increase.png"),
-	playlist_increase_hover_icon : gdi.Image(theme_img_path + "\\icons\\playlist_increase_hover.png"),
-	playlist_decrease_icon : gdi.Image(theme_img_path + "\\icons\\playlist_decrease_icon.png"),
-	playlist_decrease_hover_icon : gdi.Image(theme_img_path + "\\icons\\playlist_decrease_hover_icon.png"),
+	playlist_increase_icon : themeImg(theme_img_path + "\\icons\\playlist_increase.png", false, 28),
+	playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_increase_hover.png", false, 28),
+	playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_icon.png", false, 28),
+	playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_hover_icon.png", false, 28),
 
-	nowplaying_off_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_on_hover.png")
+	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png", false, 28),
+	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png", false, 28),
+	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png", false, 28),
+	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png", false, 28)
 }
 var white_images = {
-	playlist_increase_icon : gdi.Image(theme_img_path + "\\icons\\white\\playlist_increase.png"),
-	playlist_increase_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\playlist_increase_hover.png"),
-	playlist_decrease_icon : gdi.Image(theme_img_path + "\\icons\\white\\playlist_decrease_icon.png"),
-	playlist_decrease_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\playlist_decrease_hover_icon.png"),
+	playlist_increase_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase.png", false, 28),
+	playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase_hover.png", false, 28),
+	playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_icon.png", false, 28),
+	playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_hover_icon.png", false, 28),
 
-	nowplaying_off_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png")
+	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png", false, 28),
+	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png", false, 28),
+	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png", false, 28),
+	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png", false, 28)
+}
+
+function get_images() {
+	black_images = {
+		playlist_increase_icon : themeImg(theme_img_path + "\\icons\\playlist_increase.png", false, 28),
+		playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_increase_hover.png", false, 28),
+		playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_icon.png", false, 28),
+		playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_hover_icon.png", false, 28),
+		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png", false, 28),
+		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png", false, 28),
+		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png", false, 28),
+		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png", false, 28)
+	};
+	white_images = {
+		playlist_increase_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase.png", false, 28),
+		playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase_hover.png", false, 28),
+		playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_icon.png", false, 28),
+		playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_hover_icon.png", false, 28),
+		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png", false, 28),
+		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png", false, 28),
+		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png", false, 28),
+		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png", false, 28)
+	};
 }
 
 function setSettingsBtn() {
@@ -220,6 +243,13 @@ buttons.templateToggle.draw = function (gr) {
 };
 
 function positionButtons(){
+	/* 图标已按字号放大并封顶 28px，命中区同步放大并垂直居中 */
+	var hdr_icon = 28;
+	buttons.Settings.w = hdr_icon;
+	buttons.Settings.h = hdr_icon;
+	buttons.Settings.y = Math.max(0, Math.round((wh - hdr_icon) / 2));
+	buttons.filtersToggle.h = hdr_icon;
+	buttons.filtersToggle.y = buttons.Settings.y;
 	buttons.filtersToggle.x=ww-38;
 	buttons.Settings.x=ww-40;
 	buttons.groupToggle.x = 1 + sgToggleShift;
@@ -1177,6 +1207,7 @@ function on_notify_data(name, info) {
 			globalProperties.fontAdjustement = info;
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement),
 			get_font();
+			themeRebuildImages();
 			/* 字体族变了，组头/分组切换按钮的文字宽度要重测，否则按钮错位 */
 			setGroupToggleBtn();
 			refreshGroupToggleBtn();
@@ -1261,6 +1292,7 @@ function on_notify_data(name, info) {
 };
 function on_init(){
     get_font();
+	get_images();
 	g_cursor = new oCursor();
 	g_tooltip = new oTooltip();
 	g_pinfo = new playlistInfo();

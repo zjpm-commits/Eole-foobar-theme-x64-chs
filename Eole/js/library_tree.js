@@ -164,10 +164,10 @@ oTagSwitcherBar = function() {
     this.getImages = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
-		this.images.library_tree = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
+		this.images.library_tree = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
 		if(this.hide_bt) this.setHideButton();
-		this.images.search_history_icon = gdi.Image(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
-		this.images.search_history_hover_icon = gdi.Image(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
+		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
+		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","更改分组");		
 	};
 	this.getImages();
@@ -939,6 +939,7 @@ function on_colours_changed() {
 
 function on_font_changed() {
 	get_font();
+	themeRebuildImages();
     ui.get_font();
 	ui.setRowPadding();
     sbar.reset();
@@ -4660,12 +4661,12 @@ function get_images() {
 	else icon_theme_subfolder = "";
 
 	if(properties.darklayout) {
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
 	} else {
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
 	}
 
-	images.search_icon = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+	images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
 
 	images.settings_off = gdi.CreateImage(23, 23);
 	gb = images.settings_off.GetGraphics();

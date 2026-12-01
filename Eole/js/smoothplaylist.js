@@ -519,8 +519,8 @@ images = {
     loading_cover: null,
     noart: null,
     stream: null,
-	now_playing_1: gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png"),
-	now_playing_0: gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track0.png")
+	now_playing_1: themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png"),
+	now_playing_0: themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png")
 };
 
 cList = {
@@ -1082,9 +1082,9 @@ oFilterBox = function() {
         var w = Math.round(18 * g_zoom_percent / 100);
 
 		if(properties.darklayout){
-			this.images.search_icon = gdi.Image(theme_img_path + "\\icons\\white\\search_icon.png");
+			this.images.search_icon = themeImg(theme_img_path + "\\icons\\white\\search_icon.png");
 		} else {
-			this.images.search_icon = gdi.Image(theme_img_path + "\\icons\\search_icon.png");
+			this.images.search_icon = themeImg(theme_img_path + "\\icons\\search_icon.png");
 		}
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt","筛选曲目");
 
@@ -5839,18 +5839,18 @@ function get_images() {
     var gb;
 
 	if(properties.AlbumArtProgressbar || properties.darklayout || (properties.doubleRowText && properties.doubleRowShowCover)){
-		images.now_playing_1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-		images.now_playing_0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+		images.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+		images.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
 	} else {
-		images.now_playing_1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-		images.now_playing_0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
+		images.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+		images.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
 	}
-	images.now_playing_black = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
-	images.now_playing_white = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+	images.now_playing_black = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
+	images.now_playing_white = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
 	if(properties.darklayout) {
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
 	} else {
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
 	}
 
 	g_filterbox.getImages();
@@ -5865,7 +5865,7 @@ function get_images() {
     DrawPolyStar(gb, 16-2, 16, 38, 1, 3, 2, colors.normal_bg, colors.normal_txt, 90, 255);
     images.play_off.ReleaseGraphics(gb);
 
-    var img_loading = gdi.Image(images.path+"load.png");
+    var img_loading = themeImg(images.path+"load.png");
     images.loading_cover = img_loading;
     images.loading_cover_group = img_loading;
     images.loading_cover_resized = false;
@@ -5942,6 +5942,7 @@ function get_colors() {
 function on_font_changed() {
 	g_var_cache.resetAll();
     get_font();
+	themeRebuildImages();
 	brw.ratingImages = false;
 	g_filterbox.onFontChanged();
 	g_filterbox.setSize(this.w, cFilterBox.h+2);

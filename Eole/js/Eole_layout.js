@@ -163,6 +163,21 @@ function getPanel(names) {
 
 var previousLayout = "";
 
+/* 侧栏展开宽度由 Sidebar 面板按字号档位上报：100% 用 110，
+   高 DPI 用 130/150/170/190，文字才不会被省略号截断。 */
+var g_railExpandedW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
+function railExpandedWNow() {
+    var v = Number(g_railExpandedW);
+    if (!(v > 0)) v = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
+    return Math.max(110, Math.round(v));
+}
+/* 侧栏变宽后，折叠阈值同步后移同样的增量，保证主区不被挤窄 */
+function railBreakWNow() {
+    var base = (typeof RAIL_BREAK_W === 'number') ? RAIL_BREAK_W : 800;
+    var baseW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
+    return base + Math.max(0, railExpandedWNow() - baseW);
+}
+
 
 /* 模式 5 内部再分一层：正在播 Chromium 能解的视频 → video 面板；
    音频 / 未播放 → ESLyric 的 Lyrics 面板（caption "Lyrics"），两者互为兜底。
@@ -258,7 +273,7 @@ function arrange(arg) {
 
     var fp = snapshot();
     if (fp !== null) {
-        var layoutKey = w + ":" + h + ":" + fp;
+        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow();
         if (arg !== 'force' && layoutKey === previousLayout) return;
         previousLayout = layoutKey;
     }
@@ -271,12 +286,19 @@ function arrange(arg) {
        迷你布局没有主区，即便有面板也不启用。 */
     var railPanel = getPanel('Sidebar');
     var railOn = !mini && compact === 3 && !!railPanel;
+    /* 折叠侧栏的宽度跟 CoverPanel 同步：CoverPanel 可见时取 bottom，
+       普通 47 / 曲目详情 54 / 加宽控制栏 72；CoverPanel 隐藏时退回 47。 */
+    var bottom = mini ? (setting('SHOWTRACKINFOSMALL', 0) ? 51 : 43) :
+        !setting('MINICONTROLBAR', 1) ? 72 : setting('SHOWTRACKINFOBIG', 1) ? 54 : 47;
+    var cover = mini ? setting('COVERPANELMINI', 1) : setting('COVERPANELBIG', 1);
+    var coverWidth = cover ? bottom : 0;
     var railW = 0;
     if (railOn) {
-        var railCollapsed = w < (typeof RAIL_BREAK_W === 'number' ? RAIL_BREAK_W : 1030) ? 1 :
+        var railCollapsed = w < railBreakWNow() ? 1 :
             (setting('SIDEBARCOLLAPSED', 0) === 1 ? 1 : 0);
-        railW = railCollapsed ? (typeof RAIL_W_COLLAPSED === 'number' ? RAIL_W_COLLAPSED : 48)
-            : (typeof RAIL_W_EXPANDED === 'number' ? RAIL_W_EXPANDED : 128);
+        var railCollapsedW = coverWidth > 0 ? coverWidth :
+            (typeof RAIL_W_COLLAPSED === 'number' ? RAIL_W_COLLAPSED : 47);
+        railW = railCollapsed ? railCollapsedW : railExpandedWNow();
     }
     var top;
     /* 侧栏标题栏高度跟紧凑标题栏同源：常规 36 / 4K 适配后 50 */
@@ -284,8 +306,6 @@ function arrange(arg) {
         (typeof RAIL_TITLEBAR_H_SMALL === 'number' ? RAIL_TITLEBAR_H_SMALL : 36);
     else if (compact === 3 || compact === 0 || mini) top = 64;
     else top = compact === 1 ? 36 : 50;
-    var bottom = mini ? (setting('SHOWTRACKINFOSMALL', 0) ? 51 : 43) :
-        !setting('MINICONTROLBAR', 1) ? 72 : setting('SHOWTRACKINFOBIG', 1) ? 54 : 47;
     var bodyHeight = Math.max(1, h - top - bottom);
 
     var suffix = ['LIB', 'PLAYLIST', 'BIO', 'LXBOX', 'MDROP', 'MPV', 'THEME'][mode] || 'LIB';
@@ -381,8 +401,6 @@ function arrange(arg) {
         try { p.ShowCaption = false; } catch (e) {}
     }
 
-    var cover = mini ? setting('COVERPANELMINI', 1) : setting('COVERPANELBIG', 1);
-    var coverWidth = cover ? bottom : 0;
     panel('CoverPanel', 0, h - bottom, coverWidth, bottom, true);
     panel('Controls', coverWidth, h - bottom, w - coverWidth, bottom);
 
@@ -490,7 +508,7 @@ function arrange(arg) {
     }
 
     panel('TitleBar', 0, 0, w, top);
-    /* 侧栏最后摆：它盖在标题栏之下的整条左边，宽度就是算出来的 128/48 */
+    /* 侧栏最后摆：它盖在标题栏之下的整条左边，宽度就是算出来的 110 / CoverPanel 宽 */
     if (railOn) panel('Sidebar', 0, top, railW, bodyHeight);
     if (railOn) railReportPanels();
     /* 布局形态变了就主动告诉标题栏一次：它不靠轮询也能立刻切成 40px 单行栏 */
@@ -669,10 +687,19 @@ function on_notify_data(name, info) {
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-    /* 布局重排只认这两个名字，不做兜底。'eole_layout' 的发送方主要是
+    /* 布局重排只认这几个名字，不做兜底。'eole_layout' 的发送方主要是
        pss_switch.js 的 RefreshPSS()（每次 setValue 后调用），以及面板重载前
        补发的地方——普通重排同时退出 MilkDrop 全屏；'milkdrop_fullscreen'
        是 milkdrop_panel.js 右键菜单的全屏开关，force 绕过指纹去重。 */
+    /* Sidebar 按字号档位报展开宽度：高 DPI 下用 130/150/170/190，再重排一次 */
+    if (name === 'rail_expanded_w') {
+        var rw = Math.round(Number(info));
+        if (isFinite(rw) && rw >= 110 && rw <= 600 && rw !== g_railExpandedW) {
+            g_railExpandedW = rw;
+            relayoutSoon();
+        }
+        return;
+    }
     if (name === 'eole_layout') { mdFullscreen = false; relayoutSoon(); return; }
     /* 标题栏 / 侧栏问「这套布局是不是第 4 种」：同步应答，问的此刻就能拿到真相。
        应答只是「要不要走 40px 单行标题栏 / 要不要摆侧栏」，不改任何状态。 */
@@ -682,6 +709,8 @@ function on_notify_data(name, info) {
         g_railStateSig = rqOn ? '1' : '0';
         try { window.NotifyOthers('rail_answer', g_railStateSig); } catch (eRA) {}
         try { window.NotifyOthers('rail_panels', railPanelsSig()); } catch (eRP) {}
+        /* 侧栏可能先于布局加载：请它把当前字号下的展开宽度再报一次 */
+        try { window.NotifyOthers('rail_width_query', true); } catch (eRWQ) {}
         return;
     }
     /* 标题栏要切到第 4 种形态前，先同步问一句「布局里到底有没有 Sidebar 面板」：

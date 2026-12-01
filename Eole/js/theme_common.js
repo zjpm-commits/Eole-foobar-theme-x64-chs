@@ -3287,6 +3287,63 @@ function get_font() {
 };
 
 // ========================================= IMAGES =========================================
+/* ------------------------------------------------------------------ 全主题 PNG 倍率
+   各面板的图标 PNG 都从这里加载：按当前字号相对基准字号的倍率 Resize，
+   只处理 UI 图标目录，封面/流派图/壁纸/大尺寸遮罩原样返回，避免内容图被放大。
+   字号变化后由各面板的 set_font / on_font_changed 调 themeRebuildImages() 重建。 */
+var g_theme_img_cache = {};
+var g_theme_img_scale = -1;
+function themeUiScale() {
+	var s = 1;
+	try {
+		var pf = Number(properties.panelFontAdjustement);
+		if (!isFinite(pf)) pf = 0;
+		var base = g_fsize - Number(globalProperties.fontAdjustement || 0) - pf;
+		if (base > 8 && g_fsize > base) s = g_fsize / base;
+		else {
+			var d = (typeof window.DPI !== "undefined" && window.DPI) ? Number(window.DPI) : 96;
+			s = (d > 0) ? d / 96 : 1;
+		}
+	} catch (eTS) { s = 1; }
+	if (!(s > 1)) s = 1;
+	if (s > 1.6) s = 1.6;
+	/* 5% 一档，拖动窗口/滚轮时不会每个像素都重建整批图 */
+	return Math.max(1, Math.round(s * 20) / 20);
+}
+function themePx(n) { return Math.round(n * themeUiScale()); }
+function themeImg(path, force, maxSide) {
+	if (!path) return null;
+	var s = themeUiScale();
+	if (g_theme_img_scale !== s) { g_theme_img_cache = {}; g_theme_img_scale = s; }
+	var key = String(path) + "|" + s + "|" + (maxSide || 0);
+	if (g_theme_img_cache[key]) return g_theme_img_cache[key];
+	var im = gdi.Image(String(path));
+	if (im && s !== 1) {
+		var low = String(path).toLowerCase();
+		var eligible = !!force ||
+			low.indexOf("\\icons\\") >= 0 ||
+			low.indexOf("\\controls_") >= 0 ||
+			low.indexOf("\\graphic_browser\\") >= 0;
+		/* 大图（封面占位、68px 播放遮罩、80px 空封面）不缩放，避免撑出固定面板 */
+		if (eligible && Math.max(im.Width, im.Height) <= 48) {
+			try {
+				var use = s;
+				if (maxSide > 0 && Math.max(im.Width, im.Height) * use > maxSide)
+					use = maxSide / Math.max(im.Width, im.Height);
+				var rs = im.Resize(Math.max(1, Math.round(im.Width * use)),
+					Math.max(1, Math.round(im.Height * use)), 1);
+				if (rs) im = rs;
+			} catch (eTR) {}
+		}
+	}
+	g_theme_img_cache[key] = im;
+	return im;
+}
+function themeRebuildImages() {
+	try { if (typeof build_images === "function") build_images(); } catch (eBI) {}
+	try { if (typeof get_images === "function") get_images(); } catch (eGI) {}
+}
+
 function FormatCover(image, w, h, rawBitmap, callID, keepratio, resize_qlty) {
 	var keepratio = typeof keepratio !== 'undefined' ? keepratio : false;		
 	var resize_qlty = typeof resize_qlty !== 'undefined' ? resize_qlty : globalProperties.ResizeQLY;		
@@ -4787,11 +4844,11 @@ setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true)
    oPanelSetting 一个目录、一个命名习惯；这个键同时充当「本配置是侧边栏配置」
    的标记。宽 110 是压掉右侧滚动条槽后的取值：左内边距 8 + 图标盒 24 + 间距
    10 + 4 汉字 @14px 共 56 = 98，右侧不再单独留槽，余下 12 给激活条内缩，
-   滚动条直接叠在右缘绘制。折叠 48 = 10 + 24 + 10 + 滚动条槽 4。
+   滚动条直接叠在右缘绘制。折叠宽度跟随 CoverPanel 的 bottom（普通 47 / 曲目详情 54 / 加宽控制栏 72），47 只是无封面时的兜底；图标列保持 x=12 到 36。
    ============================================================================ */
-var RAIL_W_EXPANDED = 110;    /* 展开态：图标 + 四个汉字，不预留滚动条槽 */
-var RAIL_W_COLLAPSED = 48;    /* 折叠态：只剩图标 */
-var RAIL_BREAK_W = 1030;      /* 窗口宽度低于此值自动折叠（110 侧栏 + 主区最小 900，阈值沿用旧值） */
+var RAIL_W_EXPANDED = 110;    /* 展开态基准宽度（100%）；实际宽度由 Sidebar 按字号档位上报 */
+var RAIL_W_COLLAPSED = 47;    /* 折叠兜底宽度；实际跟随 CoverPanel 的 bottom */
+var RAIL_BREAK_W = 800;       /* 基准折叠阈值；实际阈值 = 此值 + 展开宽度增量 */
 var RAIL_TITLEBAR_H_SMALL = 36; /* 折叠侧边栏的单行标题栏：与常规紧凑同高 */
 var RAIL_TITLEBAR_H_BIG = 50;   /* 4K 适配倍率下与加宽紧凑同高 */
 var RAIL_TITLEBAR_H = 36;       /* 兼容旧引用：取常规态，实际高度请用 railTitlebarH() */

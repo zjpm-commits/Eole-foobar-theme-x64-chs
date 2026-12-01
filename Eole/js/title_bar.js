@@ -361,30 +361,30 @@ function build_images() {
 	const icon_prefix = layout_state === 1 ? "mini" : "";
 
 	images = {
-		config_layout_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\panel_settings.png`),
-		artist_bio_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\artist_bio_icon.png`),
-		playlist_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\playlist_icon.png`),
-		visualization_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_icon.png`),
-		trackinfos_on: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_on.png`),
-		trackinfos_off: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_off.png`),
-		fullscreen_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\fullscreen_icon.png`),
-		theme_settings_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\theme_settings.png`),
-		search_toggle_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\search_icon.png`),
-		lightswitch_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\lightswitch_icon3.png`),
-		minimode_on_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_on_icon.png`),
-		minimode_off_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_off_icon.png`),
-		library_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\library_icon.png`),
-		global_settings_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings.png`),
-		global_settings_big_img: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings_big.png`),		
-		nowplaying_off_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off.png`),
-		nowplaying_off_hover_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off_hover.png`),
-		nowplaying_on_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_on.png`),
-		nowplaying_on_hover_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}close_icon.png`),
-		nowplaying_on_hover_icon_hover: gdi.Image(`${theme_img_path}\\icons\\white\\${icon_prefix}close_icon.png`),
-		max_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}max_icon.png`),
-		maxon_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}maxon_icon.png`),
-		reduce_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}reduce_icon.png`),
-		mini_icon: gdi.Image(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_icon.png`)
+		config_layout_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\panel_settings.png`),
+		artist_bio_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\artist_bio_icon.png`),
+		playlist_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\playlist_icon.png`),
+		visualization_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_icon.png`),
+		trackinfos_on: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_on.png`),
+		trackinfos_off: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_off.png`),
+		fullscreen_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\fullscreen_icon.png`),
+		theme_settings_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\theme_settings.png`),
+		search_toggle_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\search_icon.png`),
+		lightswitch_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\lightswitch_icon3.png`),
+		minimode_on_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_on_icon.png`),
+		minimode_off_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_off_icon.png`),
+		library_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\library_icon.png`),
+		global_settings_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings.png`),
+		global_settings_big_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings_big.png`),
+		nowplaying_off_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off.png`),
+		nowplaying_off_hover_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off_hover.png`),
+		nowplaying_on_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_on.png`),
+		nowplaying_on_hover_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}close_icon.png`),
+		nowplaying_on_hover_icon_hover: themeImg(`${theme_img_path}\\icons\\white\\${icon_prefix}close_icon.png`),
+		max_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}max_icon.png`),
+		maxon_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}maxon_icon.png`),
+		reduce_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}reduce_icon.png`),
+		mini_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_icon.png`)
 	}
 
 	build_buttons();
@@ -2892,6 +2892,7 @@ function draw_main_menu(x,y){
 }
 function on_font_changed() {
 	get_font();
+	themeRebuildImages();
 	g_searchbox.onFontChanged();
     all_btns.calculateSize(true);
 	adapt_buttons_to_layout();
@@ -3413,11 +3414,11 @@ oSearch = function() {
     this.getImages = function() {
 		var gb;
         var button_size = 18;
-		this.images.search_icon = gdi.Image(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_icon.png");
+		this.images.search_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_icon.png");
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt","搜索整个媒体库");
 
-		this.images.search_history_icon = gdi.Image(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history.png");
-		this.images.search_history_hover_icon = gdi.Image(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history_hover.png");
+		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history.png");
+		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history_hover.png");
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","搜索历史");
 
         this.images.resetIcon_off = gdi.CreateImage(button_size, button_size);

@@ -20,15 +20,15 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 
 运行此主题的可选组件：
 - foo_ui_webview2（作者 NereaFantasia，GPL-3.0）：第 6 模式的视频由它的 WebView2 面板承载，取代旧版 foo_mpv。
-- 说明：无边框与贴靠窗口统一由 foo_uie_jsplitter 的窗口接口接管（主题已不再依赖 foo_openhacks）；标题栏右键菜单可切换原生边框与无边框。
+- 说明：无边框与贴靠窗口统一由 foo_uie_jsplitter 的窗口接口接管（主题已不再依赖 foo_openhacks）。
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
 - Lxbox（ [洛雪音源](https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter/releases)）脚本，附件中已包含。
 
 ## 🔤 字体
 
-Eole与Lxbox的部分图标靠字形字体绘制，安装包已内置，释放到 `C:\Windows\Fonts`，因此安装程序需可能会弹一次 UAC：
+Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`，因此安装程序需可能会弹一次 UAC
 - 勾选后安装程序会先查系统里是否已装（注册表值或 `C:\Windows\Fonts` 里的常见文件名），已安装就会跳过。
-- 安装时同时写 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 并调用 `AddFontResource`，装完立即生效，不用重启。
+- 安装时同时写 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts` 并调用 `AddFontResource`。
 - 卸载不删除字体：字体文件和注册值都会保留，重装或继续用主题都不受影响。要彻底清掉请手动删除。
 - Win10 没有 Segoe Fluent Icons，建议勾选 `fontsfluent`；Win11 自带，勾选也会被自动跳过。
 - 跳过勾选后图标显示成方块的话，手动补装到 `C:\Windows\Fonts`。

@@ -744,7 +744,7 @@ oFilterBox = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
 
-		this.images.search_icon = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+		this.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
 
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选项目");
 
@@ -1001,10 +1001,10 @@ oTagSwitcherBar = function() {
     this.getImages = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
-		this.images.library_tree = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
+		this.images.library_tree = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
 		if(this.hide_bt) this.setHideButton();
-		this.images.search_history_icon = gdi.Image(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
-		this.images.search_history_hover_icon = gdi.Image(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
+		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
+		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","更改分组");		
 	};
 	this.getImages();
@@ -4595,9 +4595,9 @@ function get_images() {
 
 	if(properties.darklayout) {
 		var theme_path = "white\\";
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
 	} else {
-		images.playing_playlist = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
 		var theme_path = "";
 	}
 
@@ -4609,14 +4609,14 @@ function get_images() {
     gb.FillSolidRect(0, 0, 150, 150, colors.normal_txt & 0x10ffffff);
     images.all.ReleaseGraphics(gb);
 
-	images.loading = gdi.Image(images.path+"load.png");
+	images.loading = themeImg(images.path+"load.png");
 	images.loading_draw = images.loading;
-    images.noartist = gdi.Image(theme_img_path+"\\no_artist.png");
+    images.noartist = themeImg(theme_img_path+"\\no_artist.png");
 
-	images.filters_increase_icon = gdi.Image(theme_img_path + "\\icons\\"+theme_path+"filters_increase.png");
-	images.filters_increase_hover_icon = gdi.Image(theme_img_path + "\\icons\\"+theme_path+"filters_increase_hover.png");
-	images.filters_decrease_icon = gdi.Image(theme_img_path + "\\icons\\"+theme_path+"filters_decrease.png");
-	images.filters_decrease_hover_icon = gdi.Image(theme_img_path + "\\icons\\"+theme_path+"filters_decrease_hover.png");
+	images.filters_increase_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_increase.png");
+	images.filters_increase_hover_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_increase_hover.png");
+	images.filters_decrease_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_decrease.png");
+	images.filters_decrease_hover_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_decrease_hover.png");
 };
 
 function get_colors() {
@@ -4661,6 +4661,7 @@ function get_colors() {
 
 function on_font_changed() {
     get_font();
+    themeRebuildImages();
 	if(properties.showHeaderBar) {
 		g_filterbox.setSize(ww, cFilterBox.h+2, g_fsize+1);
 		g_filterbox.onFontChanged();
@@ -5654,6 +5655,7 @@ function on_init() {
     get_colors();
     get_metrics();
 	setButtons();
+	themeRebuildImages();
 	g_image_cache = new oImageCache();
 	g_filterbox.reset_layout();
     g_active_playlist = plman.ActivePlaylist;

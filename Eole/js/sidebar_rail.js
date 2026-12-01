@@ -7,8 +7,11 @@
    老三种标题栏布局里没有这张面板，本脚本根本不会跑，零影响。
 
    设计口径（与用户逐条拍板过的最终版一致）：
-     * 展开态固定 110px、折叠态固定 48px，不做鼠标拖宽；
-     * 窗口宽度不足（< RAIL_BREAK_W）时由 Eole_layout 自动折到 48，
+     * 展开态以 110px 为 100% 基准，之后每 +25% 加 20px
+       （125%→130 / 150%→150 / 175%→170 / 200%→190），避免文字截断；
+      折叠态宽度跟随 CoverPanel 的 bottom（47/54/72），不做鼠标拖宽；
+     * 折叠态 8 个图标（折叠按钮 + 7 个入口）按侧栏宽度左右居中，间距随宽度等比放大；
+     * 窗口宽度不足（< RAIL_BREAK_W + 展开宽度增量）时由 Eole_layout 自动折叠，
        本面板只按「自己被摆成多宽」决定画不画文字，不自己判断阈值；
      * 没有悬停展开、没有搜索框；展开/收起只在标题栏点 ☰；
      * 7 个入口常驻（含 MilkDrop / MPV），模式 6（主题设置）不隐藏侧栏，
@@ -44,8 +47,7 @@ var properties = {
 
 var ww = 0, wh = 0;
 
-/* 顶部折叠按钮：44px 高的独立头部，图标 F168（竖条+三横），展开 / 折叠都不换字形 */
-var RAIL_HEADER_H = 44;
+/* 顶部折叠按钮：与 7 个入口共用同一行高，图标 F168（竖条+三横），展开 / 折叠都不换字形 */
 var RAIL_HEADER_GLYPH = '\uF168';
 
 /* 7 个入口：mode 对应 pss_switch.js 的 main_panel_state 0…6。
@@ -66,7 +68,16 @@ var g_rail = {
     hoverHeader: false,
     scroll: 0,
     scrollMax: 0,
-    itemH: 44,
+    rowH: 44,
+    gap: 2,
+    iconH: 23,
+    iconBox: 24,
+    scale: 1,
+    /* 展开态最长文字宽度（按当前字体实测），用来把「图标+文字」整组居中 */
+    labelW: 0,
+    labelSig: '',
+    /* 已上报给 Eole_layout 的展开宽度；100% 为 110，高 DPI 按字号倍率放大 */
+    expandedW: 110,
     /* MilkDrop / MPV 在不在：-1 未知（还没收到 Eole_layout 的答复）、0 不在、1 在 */
     mdOk: -1,
     mpvOk: -1,
@@ -77,7 +88,7 @@ var g_rail = {
 };
 
 /* 悬停提示：theme_common 的 oCursor 只记坐标，oTooltip 负责真正的原生 tooltip。
-   折叠态（48px）只有图标，提示就是那排图标唯一的文字说明。 */
+   折叠态只有图标，提示就是那排图标唯一的文字说明。 */
 var g_cursor = new oCursor();
 var g_tooltip = new oTooltip('rail');
 
@@ -98,6 +109,37 @@ try { g_rail_glyphOk = !!utils.CheckFont('Segoe Fluent Icons'); } catch (eGlyph)
 var g_rail_iconFont = null;
 var g_rail_iconFontSize = -1;
 
+function railIconFontSize() {
+    try {
+        if (typeof g_font !== 'undefined' && g_font.plus1 && g_font.plus1.Size > 0)
+            return g_font.plus1.Size + 5;
+    } catch (eSize) {}
+    return 20;
+}
+
+function railEnsureIconFont() {
+    if (!g_rail_glyphOk) return null;
+    var size = railIconFontSize();
+    if (!g_rail_iconFont || g_rail_iconFontSize !== size) {
+        try {
+            g_rail_iconFont = gdi.Font('Segoe Fluent Icons', size);
+            g_rail_iconFontSize = size;
+        } catch (eIF) {
+            g_rail_iconFont = null;
+            g_rail_iconFontSize = -1;
+        }
+    }
+    return g_rail_iconFont;
+}
+
+/* 字体的实际高度才是纵向间距的下限：只按宽度放大，短窗口/高倍率会叠字 */
+function railIconHeight() {
+    var f = railEnsureIconFont(), h = 0;
+    try { h = f ? Number(f.Height) : 0; } catch (eIH) { h = 0; }
+    if (!(h > 0)) h = Math.round(railIconFontSize() * 1.2);
+    return h;
+}
+
 function get_colors() {
     get_colors_global();
     /* 激活条用主题自己的提香红（图标同一色），深浅两套都不换 */
@@ -117,51 +159,185 @@ function get_colors() {
 
 /* ---------------------------------------------------------------- 尺寸/布局 */
 
-function railItemGap() { return 2; }
-function railTopPad() { return 10; }
+var RAIL_TOP_PAD = 10;
+
+/* 字号倍率：100% 时 g_fsize≈12。侧栏行高、图标盒和间距都按它同比放大，
+   不能只按侧栏宽度放大，否则高 DPI 下图标会挤在一起。 */
+function railScale() {
+    try {
+        if (typeof g_fsize === 'number' && g_fsize > 0) return g_fsize / 12;
+    } catch (eRS) {}
+    var s = railIconFontSize() / 18;
+    return s > 0 ? s : 1;
+}
+
+/* 展开宽度：100% 基准 110；每 +25% 加 20px，
+   即 125/150/175/200 = 130/150/170/190。
+   布局面板不在本脚本里，算好后主动上报，由 Eole_layout 重摆。 */
+function railExpandedWidth() {
+    var base = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
+    var scale = railScale();
+    return Math.max(base, Math.round(base + (scale - 1) * 80));
+}
+function railSyncExpandedWidth(force) {
+    var want = railExpandedWidth();
+    if (!force && want === g_rail.expandedW) return;
+    g_rail.expandedW = want;
+    try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) {}
+}
+
+/* 折叠态：间距同时跟随宽度、字号倍率和图标字高；展开态维持 2px。 */
+function railItemGap(iconH, scale) {
+    if (railExpanded() || ww <= 0) return 2;
+    var base = (typeof RAIL_W_COLLAPSED === 'number' ? RAIL_W_COLLAPSED : 47);
+    var byWidth = 2 * ww / Math.max(1, base);
+    var byScale = 2 * (scale || 1);
+    var byIcon = (iconH || railIconHeight()) * 0.08;
+    return Math.max(2, Math.round(Math.max(byWidth, byScale, byIcon) * 10) / 10);
+}
 
 function railRecalc() {
     g_rail.items = railVisibleItems();
     var n = g_rail.items.length;
-    var gap = railItemGap(), pad = railTopPad() * 2;
-    /* 可用高度要扣掉顶部折叠按钮那一条 */
-    var avail = Math.max(0, wh - RAIL_HEADER_H);
-    var fit = Math.floor((avail - pad - gap * (n - 1)) / n);
-    var itemH = 44;
-    if (fit < 44) itemH = 36;
-    if (fit < 36) itemH = Math.max(24, fit);
-    g_rail.itemH = itemH;
-    var content = RAIL_HEADER_H + pad + n * itemH + gap * (n - 1);
-    g_rail.scrollMax = Math.max(0, content - wh);
+    var expanded = railExpanded();
+    var scale = railScale();
+    var iconH = railIconHeight();
+    /* 图标盒按字高放大：固定 24px 在高倍率下会把字形左右裁掉 */
+    var iconBox = Math.max(24, Math.round(iconH * 1.05));
+    var gap = expanded ? 2 : railItemGap(iconH, scale);
+    var rowH = Math.max(44, Math.round(44 * scale), iconH + 8);
+    /* 折叠态优先把 8 行塞进当前高度，避免最后几个图标被面板底边遮住；
+       实在塞不下（窗口极矮）再退回滚动，但不把行高压到图标以下 */
+    if (!expanded) {
+        var fitRowH = Math.floor((wh - n * gap) / (n + 1));
+        if (fitRowH >= iconH + 8) rowH = Math.min(rowH, fitRowH);
+    }
+    g_rail.iconH = iconH;
+    g_rail.iconBox = iconBox;
+    g_rail.scale = scale;
+    g_rail.gap = gap;
+    g_rail.rowH = rowH;
+    /* 折叠态：折叠按钮 + n 个入口作为一整列，从顶部起排；内容超出才滚动。
+       展开态保持原来的顶部起排。 */
+    var total = expanded
+        ? rowH + RAIL_TOP_PAD + n * rowH + (n - 1) * gap
+        : (n + 1) * rowH + n * gap;
+    g_rail.scrollMax = Math.max(0, total - wh);
     if (g_rail.scroll > g_rail.scrollMax) g_rail.scroll = g_rail.scrollMax;
     if (g_rail.scroll < 0) g_rail.scroll = 0;
     if (g_rail.hover >= n) g_rail.hover = -1;
+    railSyncExpandedWidth(false);
+}
+
+/* 折叠态每个入口的底块是圆角正方形：100% 32px 基准，
+   按字号倍率同比放大，但折叠栏不跟着变宽，所以到「侧栏宽-4」封顶；
+   行高不够时同样封顶，保证不盖住下一行。 */
+function railCellSize() {
+    var box = g_rail.iconBox || 24;
+    var scale = g_rail.scale || railScale();
+    var ideal = Math.max(32, Math.round(32 * scale), box + 4);
+    var maxW = Math.max(1, ww - 4);
+    var maxH = Math.max(1, g_rail.rowH || 44);
+    return Math.max(1, Math.min(ideal, maxW, maxH));
+}
+
+function railCollapsedRowX() {
+    return Math.max(0, Math.round((ww - railCellSize()) / 2));
+}
+
+/* 方形底块在整行里的垂直偏移：行高比方块大时上下留等量空隙 */
+function railCellOffsetY() {
+    return Math.max(0, Math.round(((g_rail.rowH || 44) - railCellSize()) / 2));
+}
+
+function railCellRadius(r) {
+    return Math.max(6, Math.round((r.w || 24) * 0.22));
+}
+
+/* 展开态底块是整行，圆角也要跟字号一起放大，不能一直固定 6px */
+function railExpandedRadius() {
+    var rad = Math.round(6 * railScale());
+    var rowH = g_rail.rowH || 44;
+    return Math.max(6, Math.min(rad, Math.floor(rowH / 2)));
+}
+
+/* 展开态文字列宽度：用当前字体实测 8 项里最宽的一项（含顶部按钮）。
+   只按字体签名缓存，字号或入口数量变化时重算。 */
+function railMeasureLabels(gr, font) {
+    if (!font) { g_rail.labelW = 0; g_rail.labelSig = ''; return; }
+    var sig = '';
+    try { sig = String(font.Size || 0) + '|' + String(font.Name || ''); } catch (eLS) { sig = ''; }
+    sig += '|' + g_rail.items.length + '|' + g_rail.lxOk;
+    if (sig === g_rail.labelSig) return;
+    var maxW = 0;
+    try {
+        for (var i = 0; i < g_rail.items.length; ++i) {
+            maxW = Math.max(maxW, gr.CalcTextWidth(g_rail.items[i].label, font));
+        }
+        maxW = Math.max(maxW, gr.CalcTextWidth('折叠边栏', font));
+    } catch (eLC) {}
+    g_rail.labelW = Math.max(0, Math.round(maxW));
+    g_rail.labelSig = sig;
+}
+
+/* 展开态把「图标盒 + 10px 间距 + 最长文字」当作一个整体水平居中；
+   8 行共用同一个左缘，所以图标列和文字左缘不会每行乱跳。 */
+function railContentX() {
+    var iconBox = g_rail.iconBox || 24;
+    var total = iconBox + 10 + (g_rail.labelW || 0);
+    return Math.max(8, Math.round((ww - total) / 2));
+}
+
+/* 图标盒：折叠态在方形底块内居中；展开态随「图标+文字」整组居中 */
+function railIconX() {
+    if (railExpanded()) return railContentX();
+    var box = g_rail.iconBox || 24;
+    var cell = railCellSize();
+    return Math.max(0, Math.round((ww - cell) / 2 + (cell - box) / 2));
+}
+
+function railHeaderRect() {
+    if (!railExpanded()) {
+        var c = railCellSize();
+        return { x: railCollapsedRowX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
+    }
+    return { x: 8, y: 0, w: Math.max(32, ww - 8), h: g_rail.rowH };
 }
 
 function railItemRect(i) {
-    var gap = railItemGap();
-    var y = RAIL_HEADER_H + railTopPad() + i * (g_rail.itemH + gap) - g_rail.scroll;
-    /* 折叠（48）时圆角底与顶部折叠按钮同款：x=8、宽 32，正好把 12…36 的图标框居中（左右各留 4）；
-       展开（110）时底块要托住“图标+文字”整条，所以铺满 ww-8。两种宽度下图标中心都落在 x=24。 */
-    if (!railExpanded()) return { x: 8, y: y, w: Math.max(1, Math.min(32, ww - 8)), h: g_rail.itemH };
-    return { x: 8, y: y, w: Math.max(1, ww - 8), h: g_rail.itemH };
+    if (!railExpanded()) {
+        var c = railCellSize();
+        return {
+            x: railCollapsedRowX(),
+            y: (i + 1) * (g_rail.rowH + g_rail.gap) - g_rail.scroll + railCellOffsetY(),
+            w: c, h: c
+        };
+    }
+    return {
+        x: 8,
+        y: g_rail.rowH + RAIL_TOP_PAD + i * (g_rail.rowH + g_rail.gap) - g_rail.scroll,
+        w: Math.max(1, ww - 8), h: g_rail.rowH
+    };
 }
 
-/* 顶部折叠按钮的命中区：折叠（48 宽）只算图标那一列，展开时图标 + 文字整条都算按钮 */
+/* 顶部折叠按钮的命中区：折叠态与圆角方形一致，展开态图标 + 文字整条都算按钮 */
 function railHeaderHit(x, y) {
-    if (y < 0 || y >= RAIL_HEADER_H) return false;
-    if (railExpanded()) return (x >= 8 && x < ww);
-    return (x >= 0 && x < Math.min(ww, 48));
+    var r = railHeaderRect();
+    if (y < r.y || y >= r.y + r.h) return false;
+    /* 折叠态命中区与圆角方形底块一致，展开态仍是整行按钮 */
+    return (x >= r.x && x < r.x + r.w);
 }
 
-/* 展开 / 折叠只看自己被摆成多宽：布局给 110 就带文字，给 48 就只留图标 */
+/* 展开 / 折叠只看自己被摆成多宽：布局给展开宽度（110/130/150/170/190）就带文字，
+   给折叠宽度（47/54/72）就只留图标 */
 function railExpanded() { return ww >= 100; }
 
 function railItemAt(x, y) {
     if (x < 0 || x >= ww || y < 0 || y >= wh) return -1;
     for (var i = 0; i < g_rail.items.length; ++i) {
         var r = railItemRect(i);
-        if (y >= r.y && y < r.y + r.h) return i;
+        if (y >= r.y && y < r.y + r.h &&
+            (railExpanded() || (x >= r.x && x < r.x + r.w))) return i;
     }
     return -1;
 }
@@ -177,25 +353,31 @@ function railDrawItem(gr, i, iconFont, labelFont) {
     var mode = (typeof main_panel_state !== 'undefined') ? Number(main_panel_state.value) : -1;
     var active = (mode === item.mode);
     var hover = (g_rail.hover === i);
+    /* 折叠态：圆角正方形底块；展开态：整行文字条，圆角随字号放大 */
+    var rad = railExpanded() ? railExpandedRadius() : railCellRadius(r);
 
     if (active) {
-        gr.FillRoundRect(r.x, r.y, r.w, r.h, 6, 6, colors.rail_active);
+        gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_active);
         /* 左侧激活条：与 Win11 播放器同款，3px、上下各缩 6px */
         gr.FillSolidRect(0, r.y + 6, 3, Math.max(1, r.h - 12), colors.rail_accent);
     } else if (hover) {
-        gr.FillRoundRect(r.x, r.y, r.w, r.h, 6, 6, colors.rail_hover);
+        gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
     }
 
     var txt = active ? colors.normal_txt : colors.rail_txt;
-    /* 图标盒 24 的横坐标固定为 12：折叠（48）与展开（110）两种宽度下都不动，
-       图标中心正好落在左侧 48px 那一列的中线上，切换时不产生横向跳动 */
-    var iconX = 12;
+    /* 折叠态图标盒就是方形底块；展开态仍是左侧 24px 图标盒 + 右侧文字 */
+    var iconX = railIconX();
+    var iconBox = g_rail.iconBox || 24;
+    var drawX = railExpanded() ? iconX : r.x;
+    var drawW = railExpanded() ? iconBox : r.w;
+    var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
+    var drawH = railExpanded() ? iconBox : r.h;
     if (iconFont) {
-        gr.GdiDrawText(item.glyph, iconFont, txt, iconX, r.y, 24, r.h,
+        gr.GdiDrawText(item.glyph, iconFont, txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
     if (railExpanded() && labelFont) {
-        var tx = iconX + 24 + 10;
+        var tx = iconX + iconBox + 10;
         var tw = Math.max(10, r.x + r.w - tx - 8);
         gr.GdiDrawText(item.label, labelFont, txt, tx, r.y, tw, r.h,
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
@@ -227,15 +409,13 @@ function on_paint(gr) {
     gr.SetTextRenderingHint(globalProperties.TextRendering);
 
     var labelFont = (typeof g_font !== 'undefined' && g_font.plus1) ? g_font.plus1 : null;
-    var iconFont = null;
-    if (g_rail_glyphOk && labelFont) {
-        var iconSize = labelFont.Size + 5;
-        if (!g_rail_iconFont || g_rail_iconFontSize !== iconSize) {
-            try { g_rail_iconFont = gdi.Font('Segoe Fluent Icons', iconSize); g_rail_iconFontSize = iconSize; }
-            catch (eIF) { g_rail_iconFont = null; g_rail_iconFontSize = -1; }
-        }
-        iconFont = g_rail_iconFont;
-    }
+    /* 字体倍率变化时 on_size 不一定触发，按实际字高补一次重排 */
+    var iconHNow = railIconHeight();
+    var scaleNow = railScale();
+    if (g_rail.iconH !== iconHNow || g_rail.scale !== scaleNow) railRecalc();
+    /* 展开态先量一次最长文字，供「图标+文字」整组居中 */
+    railMeasureLabels(gr, labelFont);
+    var iconFont = railEnsureIconFont();
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
     railDrawScrollbar(gr);
@@ -250,22 +430,34 @@ function railWarn(kind) {
     try { fb.ShowPopupMessage(msg, '折叠侧边栏'); } catch (eWarn) { console.log('[sidebar] ' + msg); }
 }
 
-/* 顶部折叠按钮：44px 高的一条，图标横向落在左侧 48px 那一列（x 12，24 宽），
-   和下面 7 个入口图标同一根竖线，展开 / 折叠都不动 */
+/* 顶部折叠按钮：与 7 个入口共用一行高度；折叠态图标随侧栏宽度左右居中 */
 function railDrawHeader(gr, iconFont, labelFont) {
-    /* 展开态：图标 + 文字是一个整体按钮，悬停底色铺满整条；折叠态只剩图标那一小块 */
-    var chipX = 8;
-    var chipW = railExpanded() ? Math.max(32, ww - 8) : 32;
+    var r = railHeaderRect();
+    /* 展开态：图标 + 文字是一个整体按钮，悬停底色铺满整条；
+       折叠态：只剩图标，用一个和入口一致的圆角正方形底块 */
     if (g_rail.hoverHeader) {
-        gr.FillRoundRect(chipX, 4, chipW, RAIL_HEADER_H - 8, 6, 6, colors.rail_hover);
+        if (railExpanded()) {
+            gr.FillRoundRect(r.x, r.y + 4, r.w, Math.max(4, r.h - 8),
+                railExpandedRadius(), railExpandedRadius(), colors.rail_hover);
+        } else {
+            var rad = railCellRadius(r);
+            gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
+        }
     }
+    var iconX = railIconX();
+    var iconBox = g_rail.iconBox || 24;
+    var drawX = railExpanded() ? iconX : r.x;
+    var drawW = railExpanded() ? iconBox : r.w;
+    var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
+    var drawH = railExpanded() ? iconBox : r.h;
     if (iconFont) {
-        gr.GdiDrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, 12, 0, 24, RAIL_HEADER_H,
+        gr.GdiDrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
-    /* 展开态在图标右侧补一行字，起点与下面各入口的文字同一条竖线（iconX+24+10 = 46） */
+    /* 展开态在图标右侧补一行字，起点与下面各入口的文字同一条竖线 */
     if (railExpanded() && labelFont) {
-        gr.GdiDrawText('折叠边栏', labelFont, colors.rail_txt, 46, 0, Math.max(10, ww - 46 - 8), RAIL_HEADER_H,
+        var tx = iconX + iconBox + 10;
+        gr.GdiDrawText('折叠边栏', labelFont, colors.rail_txt, tx, r.y, Math.max(10, ww - tx - 8), r.h,
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
 }
@@ -279,10 +471,13 @@ function railToggleCollapse() {
     if (next === 0) {
         var winW = 0;
         try { winW = Number(fb.Window.Width) || 0; } catch (eWW) { winW = 0; }
-        var brk = (typeof RAIL_BREAK_W === 'number') ? RAIL_BREAK_W : 1030;
+        var want = railExpandedWidth();
+        var baseW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
+        var brk = (typeof RAIL_BREAK_W === 'number' ? RAIL_BREAK_W : 800) +
+            Math.max(0, want - baseW);
         if (winW > 0 && winW < brk) {
             try {
-                fb.ShowPopupMessage('窗口太窄：展开 110px 侧栏会把主区压到 900px 以下。\n请把窗口拉宽到 ' +
+                fb.ShowPopupMessage('窗口太窄：展开 ' + want + 'px 侧栏会让主区过窄。\n请把窗口拉宽到 ' +
                     brk + 'px 以上再展开。', '折叠侧边栏');
             } catch (ePM) {}
             return;
@@ -305,12 +500,12 @@ function railSelect(i) {
     window.Repaint();
 }
 
-/* 悬停提示。展开态本来就有文字标签，不弹；折叠成 48px 图标条后才靠它补文字。
+/* 悬停提示。展开态本来就有文字标签，不弹；折叠成图标条后才靠它补文字。
    未安装的可视效果 / 视频面板顺带标一句，省得点了才发现切不过去。 */
 function railTooltipRefresh(hdr, idx) {
     try {
         if (!g_tooltip) return;
-        /* 展开态本来就有文字标签，不用再提示；只有折叠成 48px 图标条时才需要 */
+        /* 展开态本来就有文字标签，不用再提示；只有折叠成图标条时才需要 */
         if (railExpanded()) { g_tooltip.Deactivate(); return; }
         var delay = 500;
         try { if (globalProperties && globalProperties.tooltip_button_delay > 0) delay = globalProperties.tooltip_button_delay; } catch (eDelay) {}
@@ -385,6 +580,7 @@ function on_font_changed() {
     g_rail_iconFont = null;
     g_rail_iconFontSize = -1;
     try { get_font(); } catch (eF) {}
+    railRecalc();
     window.Repaint();
 }
 
@@ -392,6 +588,11 @@ function on_notify_data(name, info) {
     /* 模式 / 面板私有状态从别的面板同步过来（含 main_panel_state） */
     if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
         window.Repaint();
+    }
+    /* Eole_layout 问「展开态实际要多宽」：强制回一次，避免布局先加载时丢掉初值 */
+    if (name === 'rail_width_query') {
+        railSyncExpandedWidth(true);
+        return;
     }
     /* Eole_layout 报「MilkDrop / MPV 在不在」：格式 "md|mpv" */
     if (name === 'rail_panels') {
@@ -421,6 +622,7 @@ function on_notify_data(name, info) {
             globalProperties.fontAdjustement = info;
             window.SetProperty("全局·字体调整", globalProperties.fontAdjustement);
             try { get_font(); } catch (eSF) {}
+            railRecalc();
             window.Repaint();
             break;
         case 'global_dark_theme':

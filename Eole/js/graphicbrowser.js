@@ -1,10 +1,10 @@
 ﻿var found=false;
 var imgFolderPath = theme_img_path + "\\graphic_browser\\";
 var doubleClick=false;
-var now_playing_img1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-var now_playing_img0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
-var now_playing_progress1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-var now_playing_progress0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+var now_playing_img1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+var now_playing_img0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
+var now_playing_progress1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+var now_playing_progress0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
 var FocusOnNowPlaying=false;
 var Update_Required_function="";
 var randomStartTime = 0;
@@ -239,24 +239,24 @@ var TF = {
 }
 
 black_images = {
-	filter_off_icon : gdi.Image(theme_img_path + "\\icons\\library_filter_off.png"),
-	filter_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\library_filter_off_hover.png"),
-	filter_on_icon : gdi.Image(theme_img_path + "\\icons\\library_filter_on.png"),
-	filter_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\library_filter_on_hover.png"),
-	nowplaying_off_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\nowplaying_on_hover.png"),
+	filter_off_icon : themeImg(theme_img_path + "\\icons\\library_filter_off.png"),
+	filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_off_hover.png"),
+	filter_on_icon : themeImg(theme_img_path + "\\icons\\library_filter_on.png"),
+	filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_on_hover.png"),
+	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png"),
+	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
+	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png"),
+	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png"),
 }
 white_images = {
-	filter_off_icon : gdi.Image(theme_img_path + "\\icons\\white\\library_filter_off.png"),
-	filter_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\library_filter_off_hover.png"),
-	filter_on_icon : gdi.Image(theme_img_path + "\\icons\\white\\library_filter_on.png"),
-	filter_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\library_filter_on_hover.png"),
-	nowplaying_off_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png"),
+	filter_off_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off.png"),
+	filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off_hover.png"),
+	filter_on_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on.png"),
+	filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on_hover.png"),
+	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
+	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
+	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
+	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png"),
 }
 
 cFilterBox = {
@@ -319,13 +319,13 @@ var cover = {
     max_w: 0,
     type: 0,
     image_cache_max_width: 350,
-    load_img: gdi.Image(imgFolderPath+"load.png"),
-    extend_img: gdi.Image(imgFolderPath+"cover_extend2.png"),
-    retract_img: gdi.Image(imgFolderPath+"cover_retract2.png"),
+    load_img: themeImg(imgFolderPath+"load.png"),
+    extend_img: themeImg(imgFolderPath+"cover_extend2.png"),
+    retract_img: themeImg(imgFolderPath+"cover_retract2.png"),
    // btn_play: gdi.Image(imgFolderPath+"btn_play.png"),
 	btn_play: play_img,
-    nocover_img: gdi.Image(theme_img_path+"\\no_cover.png"),
-    stream_img: gdi.Image(theme_img_path+"\\stream_icon.png"),
+    nocover_img: themeImg(theme_img_path+"\\no_cover.png"),
+    stream_img: themeImg(theme_img_path+"\\stream_icon.png"),
 	marginBottom:30,
     masks: window.GetProperty("封面·封面蒙版(磁盘缓存用)","*front*.*;*cover*.*;*folder*.*;*.*"),
 };
@@ -422,7 +422,7 @@ oFilterBox = function() {
 
 		icon_theme_subfolder = properties.darklayout ? "\\white" : "";
 
-		this.images.search_icon = gdi.Image(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+		this.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选分组"+(properties.filterBox_filter_tracks?" 与曲目":''));
 
 		this.images.resetIcon_off = gdi.CreateImage(w, w);
@@ -6939,8 +6939,44 @@ function get_colors() {
 	}
 }
 
+function get_images() {
+	now_playing_img1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+	now_playing_img0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
+	now_playing_progress1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+	now_playing_progress0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+	black_images = {
+		filter_off_icon : themeImg(theme_img_path + "\\icons\\library_filter_off.png"),
+		filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_off_hover.png"),
+		filter_on_icon : themeImg(theme_img_path + "\\icons\\library_filter_on.png"),
+		filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_on_hover.png"),
+		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png"),
+		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
+		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png"),
+		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png")
+	};
+	white_images = {
+		filter_off_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off.png"),
+		filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off_hover.png"),
+		filter_on_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on.png"),
+		filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on_hover.png"),
+		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
+		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
+		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
+		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png")
+	};
+	if (typeof cover !== "undefined" && cover) {
+		cover.load_img = themeImg(imgFolderPath+"load.png");
+		cover.extend_img = themeImg(imgFolderPath+"cover_extend2.png");
+		cover.retract_img = themeImg(imgFolderPath+"cover_retract2.png");
+		cover.nocover_img = themeImg(theme_img_path+"\\no_cover.png");
+		cover.stream_img = themeImg(theme_img_path+"\\stream_icon.png");
+	}
+	if (g_filterbox && g_filterbox.images)
+		g_filterbox.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+}
 function on_font_changed() {
     get_font();
+	themeRebuildImages();
 	brw.on_font_changed(true);
 	g_showlist.onFontChanged();
 	brw.get_metrics_called = false;
@@ -7694,6 +7730,7 @@ function on_focus(is_focused) {
 function on_init() {
     get_font();
 	get_colors(); 
+	themeRebuildImages();
     brw = new oBrowser("brw");
 	brw.startTimer();
 

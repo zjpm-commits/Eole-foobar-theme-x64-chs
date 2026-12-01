@@ -577,7 +577,7 @@ function tsSetTitlebar(key, value) {
    行高基准由各面板自己记，还原时一起退回。 */
 var TS_PROP_DPI      = '屏幕显示·适配快照';
 var TS_PROP_DPI_FORCE = '屏幕显示·适配倍率';
-var TS_DPI_FORCE = [0, 100, 125, 150, 175, 200];   /* 0 = 自动（按屏幕 DPI 换算，非高分屏退回 150%） */
+var TS_DPI_FORCE = [0, 100, 125, 150, 175, 200];   /* 0 = 自动（按当前显示器 DPI 换算，读不到按 100%） */
 
 function tsScreenDpi() {
     var d = 96;
@@ -739,7 +739,7 @@ function tsDpiSetRowH(base, scale) {
 
 /* 改标题栏形态 / 控制栏宽度：适配与还原共用，避免重复写法 */
 function tsDpiSetCompact(v) {
-    v = tsClamp(tsInt(v, 0), 0, 2);
+    v = tsClamp(tsInt(v, 0), 0, 3);
     if (tsInt(compact_titlebar.value, 0) === v) return;
     try { compact_titlebar.setValue(v); } catch (eC1) {}
     tsSetTitlebar('compacttitlebar', v);
@@ -769,22 +769,26 @@ function tsDpiApply() {
         };
         tsDpiSaveSnap(snap);
     }
+    /* 第 4 种形态单独处理：加宽 = 50px，与「加宽紧凑」同高，但不改 compact 的 3 */
+    var curCompact = tsInt(compact_titlebar.value, 0);
+    var isRail = curCompact === 3;
+    /* 当前是折叠侧边栏时，把快照也记成 3；否则还原会退回旧的 0/1/2 */
+    if (isRail) snap.compact = 3;
+    var snapCompact = tsInt(snap.compact, 0);
     snap.scale = scale;
     tsDpiSaveSnap(snap);
-
-    /* 第 4 种形态单独处理：加宽 = 50px，与「加宽紧凑」同高，但不改 compact 的 3 */
-    var isRail = tsInt(compact_titlebar.value, 0) === 3;
     if (scale <= 1.001) {
-        /* 100% 档：标题栏与控制栏都退出加宽型，回到适配前的形态 */
+        /* 100% 档：折叠侧栏保持 3，只退出加宽；其它模式回到适配前形态，
+           但不从快照跳回 3，避免手动切走后又被拉回侧栏。 */
         if (isRail) tsDpiSetRailWide(false);
-        tsDpiSetCompact(tsInt(snap.compact, 0));
+        else if (snapCompact !== 3) tsDpiSetCompact(snapCompact);
         tsDpiSetMini(tsInt(snap.mini, 1));
     } else {
         /* 1. 标题栏：两行标题栏不动，只有常规紧凑才升到加宽紧凑
            （先 setValue 移状态文件，再发动作，和本页「标题栏形态」那一行同源）；
            第 4 种形态走 SIDEBARWIDEBAR，高度从 36 变 50 */
         if (isRail) tsDpiSetRailWide(true);
-        else if (tsInt(compact_titlebar.value, 0) === 1) tsDpiSetCompact(2);
+        else if (curCompact === 1) tsDpiSetCompact(2);
         /* 2. 控制栏：统一改成加宽控制栏 */
         tsDpiSetMini(0);
     }
@@ -805,8 +809,12 @@ function tsDpiRestore() {
         fb.ShowPopupMessage('还没有做过屏幕适配，没有可还原的内容。', '屏幕显示');
         return;
     }
-    tsDpiSetCompact(tsInt(snap.compact, 0));
-    if (tsInt(snap.compact, 0) === 3) tsDpiSetRailWide(false);
+    if (tsInt(snap.compact, 0) === 3) {
+        tsDpiSetRailWide(false);
+        tsDpiSetCompact(3);
+    } else {
+        tsDpiSetCompact(tsInt(snap.compact, 0));
+    }
     tsDpiSetMini(tsInt(snap.mini, 1));
     tsDpiSetFont(tsInt(snap.font, 0));
     try { window.NotifyOthers('ts_dpi_preset', { mode: 'restore', scale: 1 }); } catch (eR3) {}
@@ -1476,7 +1484,7 @@ function tsRows() {
         });
         R.push({
             id: 'dpiapply', label: '一键适配本屏',
-            desc: '两行标题栏保持不变，紧凑标题栏升为加宽；控制栏升为加宽；字号与行高按 DPI 同比放大',
+            desc: '两行标题栏保持不变，紧凑标题栏升为加宽；折叠侧边栏保持模式只切高度；控制栏升为加宽；字号与行高按 DPI 同比放大',
             kind: 'button', button: '适配',
             get: function () { return 0; }, set: function () {},
             action: function () { tsDpiApply(); }

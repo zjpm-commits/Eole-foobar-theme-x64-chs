@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.01-1116",
-  "generated": "2026-12-01T03:17:00Z",
+  "version": "2026.12.01-1916",
+  "generated": "2026-12-01T11:16:10Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -9,9 +9,9 @@
   "files": [
     {
       "path": "Eole/DUI_Eole_x64.fth",
-      "mtime": 1796087986,
-      "md5": "d7a39a00c9647c1ea4641496dfd4ede7",
-      "md5lf": "d7a39a00c9647c1ea4641496dfd4ede7"
+      "mtime": 1796123159,
+      "md5": "b60eec09e72820db16662553fe4715c6",
+      "md5lf": "b60eec09e72820db16662553fe4715c6"
     },
     {
       "path": "Eole/ts_update.ps1",
@@ -4509,123 +4509,123 @@
     },
     {
       "path": "Eole/js/biography.js",
-      "mtime": 1795833027,
+      "mtime": 1796088111,
       "md5": "8c50380740adf4b5b9aaed7bf62a9cdd",
       "md5lf": "8c50380740adf4b5b9aaed7bf62a9cdd"
     },
     {
       "path": "Eole/js/button.js",
-      "mtime": 1795919315,
+      "mtime": 1796088111,
       "md5": "1462b5ae9659759982f4dcb5fa5bbe75",
       "md5lf": "1462b5ae9659759982f4dcb5fa5bbe75"
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1795919298,
-      "md5": "49f18de5864fa5970b6fad9e464bb4a7",
-      "md5lf": "8e46c4f6b84f0eba61b92540b8d008ad"
+      "mtime": 1796118932,
+      "md5": "321c6105a5f3e10e7f09189856617ebc",
+      "md5lf": "10d7528dbc5000d1821423e05d8f895b"
     },
     {
       "path": "Eole/js/coverpanel.js",
-      "mtime": 1795919298,
-      "md5": "2210563d918a4f5c528e11d951bad3ce",
-      "md5lf": "aa86b3e83b03c77f28a5bdbe97b6c397"
+      "mtime": 1796120176,
+      "md5": "a0c5151118d455bd6137cbd8a61bcfdf",
+      "md5lf": "4e7c0bb373daeabf4e4d46af0941e555"
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1796064416,
-      "md5": "17bf7d332931c55324b9d334320f1ff4",
-      "md5lf": "954f99d3c0b0403b6e734cd18bf89670"
+      "mtime": 1796113239,
+      "md5": "0cd2811d6425f8dc1e56236c7bc04ffe",
+      "md5lf": "8bec5af011687032b7f4d067850cae5f"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1796088111,
-      "md5": "079c0cf2ea3d0371b93bdd9328502f09",
-      "md5lf": "4a1636417d88b815b9e786c3a805fc86"
+      "mtime": 1796120176,
+      "md5": "9831fe994385dfc45c0e20ada24cfeec",
+      "md5lf": "7cd49aea75d188b38bf443bab4d6973f"
     },
     {
       "path": "Eole/js/inputbox.js",
-      "mtime": 1795833027,
+      "mtime": 1796088111,
       "md5": "62ed55e651d91812dadfd822d0dbb5b9",
       "md5lf": "62ed55e651d91812dadfd822d0dbb5b9"
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1796093608,
-      "md5": "ac8d375f53cd86d6581fc3f94f331ef4",
-      "md5lf": "674c34e4bb564c5649862cbe9f1e3f4a"
+      "mtime": 1796119456,
+      "md5": "02fdb907d9d08b03a36bda9b66a4bd5b",
+      "md5lf": "f2592dae6c6e1eb367762e8fc053534c"
     },
     {
       "path": "Eole/js/lyrics_title.js",
-      "mtime": 1795833027,
-      "md5": "4ea34464460b59f8fa818a2aadf5a936",
-      "md5lf": "44c4f18c12357f2534d0b7cacce9c671"
+      "mtime": 1796120176,
+      "md5": "43203abf82c277aebe8353cf4c1d41cb",
+      "md5lf": "facdfb87fd993041361a8b235f51e389"
     },
     {
       "path": "Eole/js/milkdrop_panel.js",
-      "mtime": 1795833027,
+      "mtime": 1796088111,
       "md5": "40c13ee01ebb4b5390c3968e4d9f2fc1",
       "md5lf": "40c13ee01ebb4b5390c3968e4d9f2fc1"
     },
     {
       "path": "Eole/js/playlistheader.js",
-      "mtime": 1795833027,
-      "md5": "6387652428d4f2054d195d9a889e5265",
-      "md5lf": "fa7cc7a4981a193eafa933bc0dde2e8e"
+      "mtime": 1796120176,
+      "md5": "2ca3a1911740e15a3aceed3fdc8748cc",
+      "md5lf": "818eaa4b4693fdb872263d59c14eb135"
     },
     {
       "path": "Eole/js/pss_switch.js",
-      "mtime": 1795833027,
+      "mtime": 1796088111,
       "md5": "86909813dc283aef2184ef958df6b591",
       "md5lf": "86909813dc283aef2184ef958df6b591"
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1796093956,
-      "md5": "1ad53521f956fdf698d38bf345b97a35",
-      "md5lf": "15187fee2cfd89eccd52a66bb925d829"
+      "mtime": 1796120176,
+      "md5": "c3c894fc2a083f1a8e5e39ae052b1fe6",
+      "md5lf": "8daf0b65a4d87ca47f08374410ce6c63"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1795919331,
-      "md5": "13ddb7628b4adcfbb46eda37757e04a9",
-      "md5lf": "678e8ceb69f2b556b279fd0d77d886e8"
+      "mtime": 1796113211,
+      "md5": "f3ae830deba78b6df5402cc541453a47",
+      "md5lf": "cd99b3303a384b52b38308580d4f993d"
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1796093968,
-      "md5": "c4d166272414027df80fdd76471d309f",
-      "md5lf": "77114729586455dd815ab496a6605b75"
+      "mtime": 1796120176,
+      "md5": "ad9a6f6655ac94b13c649349882231d6",
+      "md5lf": "355b1cf4026f80ccf78fc18883d727b8"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
-      "mtime": 1796063757,
-      "md5": "ffc93f67e58c97d6fa731e049ccc92ac",
-      "md5lf": "6a65d0799759658292b5fc5908b60414"
+      "mtime": 1796119581,
+      "md5": "11f8cd8551de4036f687d7eb4a963bee",
+      "md5lf": "1e509c4aaf171795ef878a0fb08ae35c"
     },
     {
       "path": "Eole/js/theme_common.js",
-      "mtime": 1796064519,
-      "md5": "eed9763e776f20f60a55739c858d412d",
-      "md5lf": "c679a8f6868041ce27b5fbfdccafe748"
+      "mtime": 1796120040,
+      "md5": "369c4c938e9074af8f1c6beff274216e",
+      "md5lf": "eb43d3d36786d72968a2a3b66e327044"
     },
     {
       "path": "Eole/js/theme_settings.js",
-      "mtime": 1796058032,
-      "md5": "c73169eb7a5c7b3740d7f890adf2f259",
-      "md5lf": "7f6bf1d23bc251b5435d642394895875"
+      "mtime": 1796109086,
+      "md5": "3e00f9ecedff145a38e2a3ec2323f957",
+      "md5lf": "ca3731d198970efe7adcd773e45e27a4"
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1796093615,
-      "md5": "73662fb8d5cc77d3de4e280c4182ebf4",
-      "md5lf": "9786dfb4409d5cdd595e92c8a1dcfb53"
+      "mtime": 1796120249,
+      "md5": "ffd99081780bee8f31da33beb009a752",
+      "md5lf": "dd4024c4e0bcf3c263fdf2569fc3085f"
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1796064442,
-      "md5": "c303bcd047903066b04103f8d811b794",
-      "md5lf": "5b2178f124abf68e0ffa8141813c5dea"
+      "mtime": 1796120176,
+      "md5": "82ef0ab3c468f298e60682c8af853eda",
+      "md5lf": "f9e795c6252ed5d0eb4b76031d4006de"
     },
     {
       "path": "Lxbox/apple-tags.js",

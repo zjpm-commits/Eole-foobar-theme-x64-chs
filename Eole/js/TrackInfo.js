@@ -1960,6 +1960,7 @@ function get_colors(){
 }
 function on_font_changed(){
 	get_font();
+	themeRebuildImages();
 }
 function get_images(){
 	if(properties.darklayout) {
@@ -1970,28 +1971,28 @@ function get_images(){
 		var theme_inverse_path = "controls_Dark";
 	}
 	var theme_btns = "controls_Dark";
-	images.mini_pause_img = gdi.Image(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini.png");
-	images.mini_mini_pause_img = gdi.Image(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini_mini.png");
-	images.pause_img = gdi.Image(theme_img_path + "\\"+theme_btns+"\\pause_btn.png");
-	images.random_img = gdi.Image(theme_img_path + "\\"+theme_btns+"\\play_random.png");
-	images.random_img_mini = gdi.Image(theme_img_path + "\\"+theme_btns+"\\play_random_mini.png");
-	images.nothing_played = gdi.Image(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
-	images.nothing_played_mini = gdi.Image(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
-	images.nothing_played_compact = gdi.Image(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
-	images.nothing_played_supercompact = gdi.Image(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
+	images.mini_pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini.png");
+	images.mini_mini_pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini_mini.png");
+	images.pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn.png");
+	images.random_img = themeImg(theme_img_path + "\\"+theme_btns+"\\play_random.png");
+	images.random_img_mini = themeImg(theme_img_path + "\\"+theme_btns+"\\play_random_mini.png");
+	images.nothing_played = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
+	images.nothing_played_mini = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
+	images.nothing_played_compact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
+	images.nothing_played_supercompact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
 
-	images.rating0_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
-	images.rating0_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_0.png");
-	images.rating1_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
-	images.rating1_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_1.png");
-	images.rating2_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
-	images.rating2_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_2.png");
-	images.rating3_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
-	images.rating3_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_3.png");
-	images.rating4_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
-	images.rating4_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_4.png");
-	images.rating5_img_hover = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
-	images.rating5_img = gdi.Image(theme_img_path + "\\" + theme_path + "\\rating_5.png");
+	images.rating0_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
+	images.rating0_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0.png");
+	images.rating1_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
+	images.rating1_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1.png");
+	images.rating2_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
+	images.rating2_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2.png");
+	images.rating3_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
+	images.rating3_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3.png");
+	images.rating4_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
+	images.rating4_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4.png");
+	images.rating5_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
+	images.rating5_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5.png");
 	
 	var img_width = 70;
 	var img_height = 70;
@@ -2087,6 +2088,7 @@ function on_init(){
 	get_images();
 	setButtons();
 	get_font();
+	themeRebuildImages();
 	g_infos = new oInfos();
 	on_layout_change();
 	initbutton();

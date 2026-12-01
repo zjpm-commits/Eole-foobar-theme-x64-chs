@@ -42,8 +42,8 @@
 	external_files : "外部文件",
 };
 var cover = {
-    nocover_img: gdi.Image(theme_img_path+"\\no_cover.png"),
-    stream_img: gdi.Image(theme_img_path+"\\stream_icon.png"),
+    nocover_img: themeImg(theme_img_path+"\\no_cover.png"),
+    stream_img: themeImg(theme_img_path+"\\stream_icon.png"),
 };
 
 var update_size = true;
@@ -374,9 +374,9 @@ oFilterBox = function() {
         var w = Math.round(18 * g_zoom_percent / 100);
 
 		if(properties.darklayout){
-			this.images.search_icon = gdi.Image(theme_img_path + "\\icons\\white\\search_icon.png");
+			this.images.search_icon = themeImg(theme_img_path + "\\icons\\white\\search_icon.png");
 		} else {
-			this.images.search_icon = gdi.Image(theme_img_path + "\\icons\\search_icon.png");
+			this.images.search_icon = themeImg(theme_img_path + "\\icons\\search_icon.png");
 		}
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选播放列表");
 
@@ -2755,39 +2755,39 @@ function playlistName2icon(name, auto_playlist, images_array) {
 function get_images() {
     get_images_from_colors_theme = (images_array, adapted_color_theme) => {
         images_array = Object.assign(images_array, {
-            icon_normal_pl: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
-            icon_normal_pl_sel: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
-            icon_normal_pl_playing: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_normal_pl_playing_sel: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_auto_pl: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
-            icon_auto_pl_sel: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
-            icon_auto_pl_playing: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_auto_pl_playing_sel: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            create_playlist: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}create_playlist.png`),
-            newly_added_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}newly_added_icon.png`),
-            top_rated: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}fav_icon.png`),
-            history_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}history_icon.png`),
-            whole_library_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}whole_library_icon.png`),
-            library_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}library_icon.png`),
-            library_playback_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}library_playback_icon.png`),
-            radios_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}radios_icon.png`),
-            most_played_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}most_played_icon.png`),
-            podcasts_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}podcasts_icon.png`),
-            external_files_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}external_files_icon.png`),
-            search_icon: gdi.Image(`${theme_img_path}\\icons\\${adapted_color_theme}search_icon.png`)
+            icon_normal_pl: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
+            icon_normal_pl_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
+            icon_normal_pl_playing: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
+            icon_normal_pl_playing_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
+            icon_auto_pl: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
+            icon_auto_pl_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
+            icon_auto_pl_playing: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
+            icon_auto_pl_playing_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
+            create_playlist: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}create_playlist.png`),
+            newly_added_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}newly_added_icon.png`),
+            top_rated: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}fav_icon.png`),
+            history_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}history_icon.png`),
+            whole_library_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}whole_library_icon.png`),
+            library_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}library_icon.png`),
+            library_playback_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}library_playback_icon.png`),
+            radios_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}radios_icon.png`),
+            most_played_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}most_played_icon.png`),
+            podcasts_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}podcasts_icon.png`),
+            external_files_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}external_files_icon.png`),
+            search_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}search_icon.png`)
         });
 
 		if(!properties.emphasisOnActive){
 			if(!properties.darklayout){
-				images_array.now_playing_1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-				images_array.now_playing_0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
+				images_array.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
+				images_array.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
 			} else {
-				images_array.now_playing_1 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-				images_array.now_playing_0 = gdi.Image(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+				images_array.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
+				images_array.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
 			}
 		} else {
-			images_array.now_playing_1 = gdi.Image(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_off.png");
-			images_array.now_playing_0 = gdi.Image(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_on.png");
+			images_array.now_playing_1 = themeImg(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_off.png");
+			images_array.now_playing_0 = themeImg(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_on.png");
 		}
 		return images_array;
 	};
@@ -2835,6 +2835,7 @@ function get_colors() {
 function on_font_changed() {
 	g_pm_mdl2_font = null;
     get_font();
+	themeRebuildImages();
 	g_filterbox.setSize(ww, cFilterBox.h+2, g_fsize+2);
 	g_filterbox.onFontChanged();
     get_metrics();
