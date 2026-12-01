@@ -49,7 +49,6 @@ Name: "lxbox";        Description: "Lxbox 洛雪音源脚本（必需）"; Types
 Name: "eolesettings"; Description: "eole-settings 个人配置面板"; Types: full custom
 Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（必装插件）"; Types: full custom
 Name: "eslyric";      Description: "foo_uie_eslyric 组件（歌词）"; Types: full custom
-Name: "openhacks";    Description: "foo_openhacks 组件（无边框模式）"; Types: full custom
 Name: "webview2";     Description: "foo_ui_webview2 组件（视频模式，替代 foo_mpv）"; Types: full custom
 Name: "playcount";    Description: "foo_playcount 组件（播放统计）"; Types: full custom
 Name: "yttm";         Description: "yttm 个人面板配置"; Types: full custom
@@ -69,7 +68,6 @@ Source: "{#Src}\assets\yttm\*"; DestDir: "{app}\profile\yttm"; Components: yttm;
 ; ---- 用户组件（五个独立勾选项）----
 Source: "{#Src}\user-components-x64\foo_uie_jsplitter\*"; DestDir: "{app}\profile\user-components-x64\foo_uie_jsplitter"; Components: jsplitter; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\user-components-x64\foo_uie_eslyric\*"; DestDir: "{app}\profile\user-components-x64\foo_uie_eslyric"; Components: eslyric; Flags: recursesubdirs ignoreversion
-Source: "{#Src}\user-components-x64\foo_openhacks\*"; DestDir: "{app}\profile\user-components-x64\foo_openhacks"; Components: openhacks; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\user-components-x64\foo_ui_webview2\*"; DestDir: "{app}\profile\user-components-x64\foo_ui_webview2"; Components: webview2; Flags: recursesubdirs ignoreversion
 Source: "{#Src}\user-components-x64\foo_playcount\*"; DestDir: "{app}\profile\user-components-x64\foo_playcount"; Components: playcount; Flags: recursesubdirs ignoreversion
 

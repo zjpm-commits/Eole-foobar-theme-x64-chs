@@ -636,6 +636,7 @@ oCover = function() {
 		if(typeof cachekey !== 'undefined') {
 			this.cachekey = cachekey;
 			g_image_cache.cachelist[cachekey] = image;
+			try { imageCacheLruTouch(g_image_cache, cachekey); } catch (eLruTI) {}
 		}
 		if(typeof playlistIndex !== 'undefined') this.playlistIndex = playlistIndex;
 		this.resized = false;

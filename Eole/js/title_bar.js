@@ -724,8 +724,10 @@ function build_buttons(){
 		setMaxButton();
 		buttons.Max.hover_color = colors.titlebar_btn_hover_bg;
 
-		buttons.Mini.N_img = images.mini_icon;
-		buttons.Mini.H_img = images.mini_icon;
+		/* Mini 槽位双角色：标准模式＝进迷你（mini_icon）；迷你模式＝恢复标准（minimode_off_img）。
+		   图标与提示文字在 adapt_buttons_to_layout 里按布局再校准。 */
+		buttons.Mini.N_img = layout_state.isEqual(1) ? images.minimode_off_img : images.mini_icon;
+		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.hover_color = colors.titlebar_btn_hover_bg;
 
@@ -799,18 +801,19 @@ function build_buttons(){
 				draw_main_menu(0, 28);
 			}, false,false,((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),-1, false, false, false,'normal'),
 			Close: new JSButton(-45, 0, 45, 29, "", "close", "", false, function () {
-				fb.Exit();
+				/* 优先 jsplitter 原生关闭命令：与系统 X 同一条关闭路径，核心按「Close hides」
+				   偏好决定藏托盘还是退出；异步投递，不在面板回调里强退进程（上游 issue #365
+				   的 Win11 崩溃）。接口不存在时回退 fb.Exit，不劣于旧行为。 */
+				if (typeof fb.Window !== 'undefined' && fb.Window && typeof fb.Window.Close === 'function') fb.Window.Close();
+				else fb.Exit();
 			},false,images.nowplaying_on_hover_icon,images.nowplaying_on_hover_icon_hover,-1,false,RGB(232,17,35),true),
-			Max: new JSButton(-90, 0, 45, 29, "", "max", "最大化/标准播放器", false, function () {
-				if(layout_state.isEqual(1)){
-					toggleLayoutMode();get_colors();g_searchbox.adapt_look_to_layout();
-					this.changeState(ButtonStates.normal);
-				} else {
-					if(g_uihacks.getMainWindowState()==WindowState.Normal)
-						g_uihacks.setMainWindowState(WindowState.Maximized);
-					else
-						g_uihacks.setMainWindowState(WindowState.Normal);
-				}
+			Max: new JSButton(-90, 0, 45, 29, "", "max", "最大化/还原", false, function () {
+				/* 最大化键永远只做窗口最大化/还原，不再兼顾恢复标准布局；
+				   迷你布局下「恢复标准播放器」由 Mini 按钮槽位单独承担。 */
+				if(g_uihacks.getMainWindowState()==WindowState.Normal)
+					g_uihacks.setMainWindowState(WindowState.Maximized);
+				else
+					g_uihacks.setMainWindowState(WindowState.Normal);
 			},false,images.max_icon,images.max_icon,-1,false,colors.titlebar_btn_hover_bg,true),
 			Mini: new JSButton(-135, 0, 45, 29, "", "mini", "迷你播放器", false, function () {
 				toggleLayoutMode();get_colors();g_searchbox.adapt_look_to_layout();
@@ -1011,7 +1014,13 @@ function adapt_buttons_to_layout(){
 	if(layout_state.isEqual(1)) {
 		main_panel_btns.hide = true;
 		buttons.Fullscreen.setVisibility(false);
-		buttons.Mini.setVisibility(false);
+		/* 迷你模式：Mini 槽位改为「恢复标准播放器」按钮（点击仍 toggleLayoutMode 回标准） */
+		buttons.Mini.setVisibility(true);
+		buttons.Mini.w = 32;
+		buttons.Mini.N_img = images.minimode_off_img;
+		buttons.Mini.H_img = buttons.Mini.N_img;
+		buttons.Mini.D_img = buttons.Mini.H_img;
+		buttons.Mini.tooltip_text = "恢复标准播放器";
 		buttons.ConfigLayout.setVisibility(false);		
 		buttons.NowPlaying.setVisibility(false);
 		buttons.RightSidebar.setVisibility(false);
@@ -1037,13 +1046,10 @@ function adapt_buttons_to_layout(){
 		window_btns.setBtnsHeight(28);
 		buttons.Max.w = buttons.Reduce.w = 32;
 
-		if(properties.tracktitle_ontop || properties.mini_mainmenu_button) {
-			buttons.Settings.w = buttons.Settings.N_img.Width+3;
-			buttons.Settings.displayLabel(false);
-		} else {
-			buttons.Settings.w = 41+buttons.Settings.N_img.Width+btn.padding[1]/2;
-			buttons.Settings.displayLabel(true);
-		}
+		/* 迷你播放器模式：主菜单按钮固定用常规形态（图标 + Foobar Eole 文字），
+		   不再跟随「显示·迷你主菜单按钮」缩成纯图标。 */
+		buttons.Settings.w = 41+buttons.Settings.N_img.Width+btn.padding[1]/2;
+		buttons.Settings.displayLabel(true);
 	} else {
 		main_panel_btns.hide = false;
 		if((!(properties.alwaysShowSearch && !compact_titlebar.isActive())) && g_searchbox.inputbox.text.length == 0) {
@@ -1052,6 +1058,10 @@ function adapt_buttons_to_layout(){
 		syncSearchBtn();
 
 		buttons.Mini.setVisibility(true);
+		buttons.Mini.N_img = images.mini_icon;
+		buttons.Mini.H_img = buttons.Mini.N_img;
+		buttons.Mini.D_img = buttons.Mini.H_img;
+		buttons.Mini.tooltip_text = "迷你播放器";
 
 		if(!properties.showFullscreenBtn)
 			buttons.Fullscreen.setVisibility(false);
@@ -1169,6 +1179,11 @@ function adapt_buttons_to_layout(){
 	g_searchbox.adapt_look_to_layout();
 	if(!properties.show_visualization) buttons.Visualization.setVisibility(false);
 	g_panel.on_size_changed();
+	/* 按钮组一换位置，拖拽区（伪标题栏）和 Win11 最大化按钮命中区都跟着变，
+	   这在迷你/完整、侧栏折叠、紧凑标题栏切换时都可能不伴随窗口尺寸变化，
+	   所以在这里主动重注册一次（两个函数内部都按 key 去重，重复调用无成本）。 */
+	try { SetPseudoCaption(); } catch (ePCadp) {}
+	try { syncSnapArea(); } catch (eSNAadp) {}
 }
 function SetCaptionTitleSize(){
 	if(layout_state.isEqual(1)) {
@@ -1193,6 +1208,27 @@ function oPanel(name, firstPaintCallback){
 		}
 	};
 }
+/* Win11 Snap Layouts：把自绘最大化按钮的矩形注册成原生命中区（fb.Window.SetMaximizeButtonArea，面板客户区坐标）。
+   只注册命中区，绘制/点击仍走原按钮逻辑；坐标是当前面板客户区像素。
+   必须在 window_btns.draw 之后调用：JSButton.draw 会把实际位置写回 x/y。
+   矩形没变就不重复调接口，避免每帧重绘都注册一次。 */
+var g_snapAreaKey = null;
+function syncSnapArea(){
+	try {
+		if (typeof fb === 'undefined' || !fb.Window || typeof fb.Window.SetMaximizeButtonArea !== 'function') return;
+		var key = 'off', x = 0, y = 0, w = 0, h = 0;
+		if (window_btns && !window_btns.hide && buttons && buttons.Max && buttons.Max.isVisible()) {
+			x = Math.round(buttons.Max.x); y = Math.round(buttons.Max.y);
+			w = Math.round(buttons.Max.w); h = Math.round(buttons.Max.h);
+			if (x >= 0 && y >= 0 && w > 0 && h > 0) key = 'fb:' + x + ',' + y + ',' + w + ',' + h;
+		}
+		if (key === g_snapAreaKey) return;
+		g_snapAreaKey = key;
+		if (key === 'off') fb.Window.ClearMaximizeButtonArea();
+		else fb.Window.SetMaximizeButtonArea(x, y, w, h);
+	} catch (eSnap) {}
+}
+
 function drawAllButtons(gr) {
 	if (railTitleMode()) {
 		/* 第 4 形态独立绘制：窗口键 + rail_btns，四个主区入口不在这个组里 */
@@ -1200,6 +1236,7 @@ function drawAllButtons(gr) {
 			window_btns.draw(gr);
 			if (rail_btns) rail_btns.draw(gr);
 		} catch (eRailDraw) {}
+		syncSnapArea();
 		return;
 	}
 	if(compact_titlebar.isActive() && layout_state.isEqual(0)){
@@ -1211,6 +1248,7 @@ function drawAllButtons(gr) {
 		window_btns.draw(gr);
 		additional_btns.draw(gr);
 	}
+	syncSnapArea();
 }
 
 function set_main_btns_visibility(){
@@ -1247,6 +1285,23 @@ function set_main_btns_visibility(){
 function on_size(w, h) {
     ww = Math.max(w,globalProperties.miniMode_minwidth);
     wh = h;
+	try {
+		if (typeof EOLE_TRACE_ON !== 'undefined' && EOLE_TRACE_ON) {
+			var _tf = fb.ProfilePath + 'Eole\\eole-settings\\resize_trace.log';
+			var _now = Date.now();
+			var _gap = (typeof g_tbLastSizeTime !== 'undefined' && g_tbLastSizeTime) ? (_now - g_tbLastSizeTime) : -1;
+			g_tbLastSizeTime = _now;
+			var _old = '';
+			try { _old = utils.ReadTextFile(_tf) || ''; } catch (eR0) {}
+			if (_old.length > 20000) _old = _old.slice(_old.length - 12000);
+			utils.WriteTextFile(_tf, _old + 'titlebar.on_size size=' + ww + 'x' + wh + ' gap=' + _gap + '\n');
+		}
+	} catch (eR1) {}
+	/* 最小化/恢复途中会收到退化尺寸（如 150x36、8x36），这时算按钮位置没有意义，
+	   而且会把尺寸记进 fullMode_savedwidth 之类的属性里。等真实尺寸再算。 */
+	try {
+		if (fb.Window.IsMinimized || w < 40 || h < 40) return;
+	} catch (eDeg) {}
 	/* 第 4 种形态是独立档位：按钮组换成 rail_btns，不再右移 */
 	if (railTitleMode()) {
 		try { rail_btns.x = 0; } catch (eRailShift) {}
@@ -1257,9 +1312,8 @@ function on_size(w, h) {
 		if(!fullscreen && mainWindowState==0) properties.fullMode_savedwidth=ww;
 		set_main_btns_visibility();
 	} else {
-		if(mainWindowState==2){
-			toggleLayoutMode(0 , 0, false);get_colors();g_searchbox.adapt_look_to_layout();
-		}
+		/* 迷你布局允许保持最大化：不再因窗口最大化而自动弹回标准布局；
+		   「恢复标准播放器」由 Mini 槽位按钮手动触发。 */
 	}
 	setMaxButton();
 	g_panel.on_size_changed();
@@ -1385,7 +1439,7 @@ function on_paint(gr) {
     drawAllButtons(gr);
 	g_panel.draw();
 
-	if(properties.tracktitle_ontop && !(compact_titlebar.isActive() && layout_state.isEqual(0))){
+	if(properties.tracktitle_ontop && !layout_state.isEqual(1) && !(compact_titlebar.isActive() && layout_state.isEqual(0))){
 		gr.GdiDrawText(caption_title, g_font.normal, colors.normal_txt, caption_title_x, 0, caption_title_w, 29, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 	}
 
@@ -1968,27 +2022,12 @@ function draw_settings_menu(x,y){
 				window.Repaint();
 				break;
 			case (idx == 1823):
-				/* 以上全隐藏：三项一起关，回到主题默认的无边框无菜单无状态栏；
-				   接管方保持不变（修复旧版会把 disabled/manager 冲掉的 bug） */
+				/* 以上全隐藏：三项一起关，回到主题默认的无边框无菜单无状态栏 */
 				var _cs23 = chromeRead();
 				_cs23.frame = false;
 				_cs23.menu = false;
 				_cs23.status = false;
 				chromeApply(_cs23);
-				window.Repaint();
-				break;
-			case (idx == 1825):
-				/* 接管方切到 OpenHacks：三个开关立即经它的 COM 生效 */
-				var _cs25 = chromeRead();
-				_cs25.manager = 'openhacks';
-				chromeApply(_cs25);
-				window.Repaint();
-				break;
-			case (idx == 1826):
-				/* 接管方切到 jsplitter：Eole 经 fb.Window 立即恢复控制 */
-				var _cs26 = chromeRead();
-				_cs26.manager = 'jsplitter';
-				chromeApply(_cs26);
 				window.Repaint();
 				break;
 			case (idx == 1900):
@@ -2451,14 +2490,10 @@ function draw_main_menu(x,y){
 	font_size.AppendTo(skin_settings_menu,MF_STRING, "字体大小");
 
 	/* 边框开关：原「设置...」菜单里的「边框控制项开关」整体挪到这里，
-	   放在「字体大小」下面；接管方（单选）+ 三个隐藏开关 + 一键全隐藏。 */
+	   放在「字体大小」下面；三个隐藏开关 + 一键全隐藏。边框统一由 uie_jsplitter 控制。 */
 	var chrome_menu = window.CreatePopupMenu();
 	var _cst = chromeRead();
-	var _cohm = (typeof openhacksGet === 'function') && !!openhacksGet();
-	chrome_menu.AppendMenuItem(_cohm ? MF_STRING : (MF_STRING | MF_GRAYED), 4060, "Openhacks接管");
-	chrome_menu.AppendMenuItem(MF_STRING, 4061, "uie_jsplitter接管");
-	chrome_menu.CheckMenuRadioItem(4060, 4061, (_cst.manager === 'openhacks' && _cohm) ? 4060 : 4061);
-	var _cok = ((_cst.manager === 'openhacks' && _cohm) || chromeAvailable());
+	var _cok = chromeAvailable();
 	chrome_menu.AppendMenuItem(_cok ? MF_STRING : (MF_STRING | MF_GRAYED), 4062, "隐藏边框标题栏");
 	chrome_menu.CheckMenuItem(4062, !_cst.frame);
 	chrome_menu.AppendMenuItem(_cok ? MF_STRING : (MF_STRING | MF_GRAYED), 4063, "隐藏原生菜单栏");
@@ -2677,20 +2712,6 @@ function draw_main_menu(x,y){
 	case (idx == 4026):
 		delete_full_cache();
 		break;
-	case (idx == 4060):
-		/* 接管方切到 OpenHacks：三个开关立即经它的 COM 生效 */
-		var _cm0 = chromeRead();
-		_cm0.manager = 'openhacks';
-		chromeApply(_cm0);
-		window.Repaint();
-		break;
-	case (idx == 4061):
-		/* 接管方切回 jsplitter：Eole 经 fb.Window 立即恢复控制 */
-		var _cm1 = chromeRead();
-		_cm1.manager = 'jsplitter';
-		chromeApply(_cm1);
-		window.Repaint();
-		break;
 	case (idx == 4062):
 		var _cm2 = chromeRead();
 		_cm2.frame = !_cm2.frame;
@@ -2710,7 +2731,7 @@ function draw_main_menu(x,y){
 		window.Repaint();
 		break;
 	case (idx == 4065):
-		/* 以上全隐藏：三项一起关，接管方保持不变 */
+		/* 以上全隐藏：三项一起关 */
 		var _cm5 = chromeRead();
 		_cm5.frame = false;
 		_cm5.menu = false;

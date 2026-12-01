@@ -21,6 +21,11 @@
 // 原始面板脚本作者：Ottodix 及 melkosofter，这是根据我个人喜好做的本地适配版。
 window.DefinePanel('Eole layout', {author: 'Eole contributors / local adaptation'});
 
+/* on_paint 每次都铺满整幅壁纸，所以关掉「重画前先擦背景」：尺寸变化/恢复时面板
+   不会先被清成纯色再画（那一帧就是肉眼看到的黑块、空块），而是直接由新一帧覆盖。
+   jsplitter 文档：window.EraseOnRepaint，默认 true。 */
+try { window.EraseOnRepaint = false; } catch (eEO) {}
+
 try {
     include(fb.ProfilePath + 'Eole\\js\\theme_common.js');
 } catch (e) {}
@@ -206,6 +211,33 @@ var FINGERPRINT_KEYS = ['MAINPANEL', 'LAYOUT', 'COMPACTTITLEBAR', 'SIDEBARCOLLAP
     'NOWPLAYINGTHEME', 'TRACKINFOSTHEME'];
 
 
+/* 主窗口最小尺寸与菜单栏/状态栏的有效值，统一由 theme_common.js 的 winCfg 决定：
+   这里只把「当前是不是迷你布局」写进共享状态，具体下限怎么取、迷你下要不要强制隐藏，
+   都由 winCfgApply 那一个解释层算。这样标题栏、设置页、本脚本三方写同一份状态也不会打架。
+   （theme_common 没加载时退回老路径，至少保证不会建出 160x28 的退化窗口。） */
+var g_winMinKey = '';
+function applyWindowMinSize(mini) {
+    var key = mini ? 'mini' : 'full';
+    if (key === g_winMinKey) return;
+    g_winMinKey = key;
+    if (typeof winCfgSync === 'function') {
+        try {
+            winCfgSync(function (s) { s.mini = mini ? 1 : 0; });
+            return;
+        } catch (eMS0) {}
+    }
+    try {
+        if (mini) {
+            fb.Window.MinWidth = 150;
+            fb.Window.MinHeight = 150;
+        } else {
+            fb.Window.MinWidth = 650;
+            fb.Window.MinHeight = 300;
+            fb.Window.MinSize = true;
+        }
+    } catch (eMS) {}
+}
+
 function snapshot() {
     // 同时完成两件事：刷新设置索引（供本轮 setting() 使用）、算出指纹字符串。
     var map = refreshSettingIndex();
@@ -233,6 +265,7 @@ function arrange(arg) {
 
     var mode = setting('MAINPANEL', 0), mini = setting('LAYOUT', 0);
     var compact = setting('COMPACTTITLEBAR', 0);
+    applyWindowMinSize(!!mini);
     /* 第 4 种标题栏形态（折叠侧边栏）= compacttitlebar 选 3 且布局里真有 Sidebar 面板。
        选 3 但没面板时按标准两行摆（64），不会留白、也不会把主区让出一块空位。
        迷你布局没有主区，即便有面板也不启用。 */
@@ -515,17 +548,86 @@ function fwScheduleResizeSettle() {
         }
         rsLastW = w; rsLastH = h;
         rsLive = false;
+        /* 刚恢复过的 900ms 内：伪透明、配置、子面板撤销都已经在恢复那一趟做完了，
+           这里只补「排一次真实尺寸 + 重画」，不再整套重来（否则末尾会多一次闪）。 */
+        var recentRestore = (Date.now() - g_lastRestoreAt) < 900;
         try { arrange('force'); } catch (e1) {}
-        try { fwApplyCfg(); } catch (e2) {}
+        if (!recentRestore) { try { fwApplyCfg(); } catch (e2) {} }
         try { fwEnsure(true); } catch (e3) {}
-        try { window.Repaint(); } catch (e4) {}
-        try { fwRefreshGlass(); } catch (e5) {}
+        try { window.Repaint(recentRestore); } catch (e4) {}
+        if (!recentRestore) { try { fwRefreshGlass(); } catch (e5) {} }
         try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (e6) {}
     }, 260);
 }
 
+/* 临时诊断：记录每次 on_size 的时间/尺寸，用于定位从任务栏/托盘恢复时的重排次数与黑块。
+   总开关在 theme_common.js 的 EOLE_TRACE_ON，默认关——关掉后这里直接返回，不碰磁盘。 */
+var g_rsTraceFile = fb.ProfilePath + 'Eole\\eole-settings\\resize_trace.log';
+var g_rsTraceLast = 0;
+function rsTrace(tag) {
+    if (typeof EOLE_TRACE_ON === 'undefined' || !EOLE_TRACE_ON) return;
+    try {
+        var now = Date.now();
+        var gap = g_rsTraceLast ? (now - g_rsTraceLast) : -1;
+        g_rsTraceLast = now;
+        var d = new Date(now);
+        var line = ('0000' + d.getHours()).slice(-2) + ':' + ('00' + d.getMinutes()).slice(-2) + ':' +
+            ('00' + d.getSeconds()).slice(-2) + '.' + ('000' + d.getMilliseconds()).slice(-3) +
+            ' ' + tag + ' size=' + window.Width + 'x' + window.Height + ' gap=' + gap + '\n';
+        var old = '';
+        try { old = utils.ReadTextFile(g_rsTraceFile) || ''; } catch (eR0) {}
+        if (old.length > 20000) old = old.slice(old.length - 12000);
+        utils.WriteTextFile(g_rsTraceFile, old + line);
+    } catch (e) {}
+}
+
 function on_size() {
     rsLive = true;
+    /* 最小化/恢复过程中面板会收到 160x28、8x1080 这类退化尺寸，按它排一次
+       纯属浪费，而且恢复后还要再排一次——这一来一回就是肉眼看到的“抖一下”。
+       退化尺寸或窗口已最小化时直接不排，等真实尺寸到了再排一次。 */
+    if (fb.Window.IsMinimized) {
+        g_wasMinimized = true;
+        rsTrace('layout.on_size skip(minimized)');
+        return;
+    }
+    var _w = window.Width, _h = window.Height;
+    if (_w < 40 || _h < 40) {
+        g_wasMinimized = true;
+        rsTrace('layout.on_size skip(degenerate ' + _w + 'x' + _h + ')');
+        return;
+    }
+    /* 从任务栏/托盘恢复：jsplitter 已经重建了各子面板的绘制表面，伪透明和内容
+       都得重新挂一次。原先只等 fwScheduleResizeSettle 的 260ms，这段时间里每个
+       面板都还是自己的黑底——这就是恢复瞬间的标题栏黑块。恢复的这一趟立即重挂
+       伪透明 + 整窗重画，不再等 settle。 */
+    var restored = g_wasMinimized;
+    var isFirstRestore = restored;
+    if (restored) {
+        g_wasMinimized = false;
+        g_restoreUntil = Date.now() + 400;
+    } else if (Date.now() < g_restoreUntil) {
+        /* 恢复动画会连着给 700、727、749 几个高度，后续这几趟也走立即重挂，
+           否则它们又要等 260ms settle，末尾就是二次闪。 */
+        restored = true;
+    }
+    rsTrace(restored ? (isFirstRestore ? 'layout.on_size restored' : 'layout.on_size restoring') : 'layout.on_size');
+    if (restored) {
+        if (rsTimer) { clearTimeout(rsTimer); rsTimer = 0; }
+        g_lastRestoreAt = Date.now();
+        /* 先只重挂伪透明（不逐个 Repaint：这一刻面板可能还是 0 尺寸，提前重画会让
+           面板在自己 on_paint 里拿到非法尺寸），由 arrange 排到真实尺寸后再整窗重画。 */
+        try { fwGlassAll(true, true); } catch (eGA) {}
+        try { arrange('force'); } catch (eAF) {}
+        if (isFirstRestore) { try { fwApplyCfg(); } catch (eC) {} }
+        /* 排到真实尺寸后再把所有子面板一起重画一次：不这么做它们只能等各自被
+           系统调度到 WM_PAINT，那就是肉眼看到的“一块一块长出来”。 */
+        try { fwRefreshGlass(); } catch (eRGx) {}
+        try { window.Repaint(true); } catch (eR2) {}
+        try { window.NotifyOthers("fullscreenWallpaperRepaint", true); } catch (eN) {}
+        fwScheduleResizeSettle();
+        return;
+    }
     try { arrange('live'); } catch (e) {}
     try { window.Repaint(); } catch (eR) {}
     fwScheduleResizeSettle();
@@ -685,6 +787,13 @@ var fwFailAt = 0;
 var rsLive = false;
 var rsTimer = 0;
 var rsLastW = -1, rsLastH = -1;
+/* 曾经收到过最小化/退化尺寸：下一次拿到真实尺寸就是「从任务栏恢复」，
+   这一趟必须立刻重挂伪透明并重画，不能等 260ms 的 settle。 */
+var g_wasMinimized = false;
+var g_restoreUntil = 0;
+/* 恢复那一趟已经做过 fwGlassAll / arrange / fwRefreshGlass / 整窗重画，260ms 后的
+   settle 就没必要再全套来一遍。记下恢复时刻，settle 在 900ms 窗口内只补轻量的活。 */
+var g_lastRestoreAt = 0;
 var fwBuilding = false;
 var fwLastW = 0, fwLastH = 0;
 
@@ -807,7 +916,10 @@ function fwQueue(ms, soft) {
     }, ms == null ? 250 : ms);
 }
 
-function fwGlassAll(force) {
+/* noPaint=true：只重挂伪透明状态，不逐个面板 Repaint。
+   恢复尺寸的那一刻面板可能还是 0 尺寸，提前 Repaint 会让面板在自己 on_paint 里
+   拿到非法尺寸（TrackInfo 的 GDI+ CreateImage 就是这么炸的），应该先 arrange 再整窗重画。 */
+function fwGlassAll(force, noPaint) {
     var hostOn = false;
     try { hostOn = fw_hostOn(); } catch (e0) { hostOn = false; }
     var n = 0;
@@ -818,6 +930,9 @@ function fwGlassAll(force) {
         if (!p) continue;
         var on = hostOn;
         if (p.__fwOpaque) on = false;
+        /* 子面板自己也不擦背景：恢复/尺寸变化时它保留上一帧内容直到 on_paint 覆盖，
+           不会再先被清成纯色（那就是“一块一块黑下去”的来源）。 */
+        if (force) { try { p.EraseBackground = false; } catch (eEB) {} }
         if (p.__fwNpp && on) {
             var circle = true, txt = false;
             try { circle = !!p.GetProperty("显示·圆形模式", true); } catch (e3) {}
@@ -828,7 +943,7 @@ function fwGlassAll(force) {
         p.__fwGlass = on;
         try { p.SupportPseudoTransparency = on; } catch (e5) {}
         try { p.ShowCaption = false; } catch (e6) {}
-        try { p.Repaint(); } catch (e7) {}
+        if (!noPaint) { try { p.Repaint(); } catch (e7) {} }
     }
 }
 
@@ -847,6 +962,7 @@ function fwRefreshGlass() {
 }
 
 function on_paint(gr) {
+    g_paintedOnce = true;
     var w = window.Width, h = window.Height;
     if (!fw_hostOn()) {
         var bg = 0xff1e1e1e;
@@ -860,11 +976,35 @@ function on_paint(gr) {
     fw_drawWallpaper(gr, w, h, fwImg);
 }
 
-window.SetTimeout(arrange, 0);
-window.SetTimeout(arrange, 40);
-window.SetTimeout(arrange, 120);
-window.SetTimeout(arrange, 300);
-window.SetTimeout(arrange, 700);
+/* 启动保护：fb2k 会把「上次退出时的窗口状态」记在核心配置里，所以上次是
+   「最小化到托盘」结束的，下次启动主窗口可能根本不显示、也可能被建成 160x28
+   的退化尺寸，点托盘恢复时整窗先空一片再慢慢长出来。
+   判据三条任一成立就再补发一次原生 Restore：
+     · window.IsVisible 为 false —— jsplitter 暴露的面板可见性，窗口被隐藏时它为假；
+     · 本面板还没画过一帧（g_paintedOnce）—— 隐藏/图标化的窗口收不到 on_paint；
+     · fb.Window.IsMinimized 为真 —— 被任务栏最小化。
+   SC_RESTORE 对「隐藏到托盘」的窗口同样有效（实测 隐藏→可见），这是 JS 里唯一能把
+   主窗口重新显示出来的途径。三者都正常后立即停手，不抢焦点；最大化不动。 */
+var g_paintedOnce = false;
+var g_startupGuardTicks = 0;
+function startupGuardTick() {
+    var vis = true, min = false, max = false;
+    try { vis = (window.IsVisible !== false); } catch (eV) { vis = true; }
+    try { min = !!fb.Window.IsMinimized; } catch (eM) { min = false; }
+    try { max = !!fb.Window.IsMaximized; } catch (eX) { max = false; }
+    if (max) return;                               /* 最大化是用户要的状态，别动 */
+    if (vis && g_paintedOnce && !min) return;      /* 已经正常显示，收工 */
+    if (g_startupGuardTicks >= 40) return;         /* 上限约 6s，避免无限重试 */
+    g_startupGuardTicks++;
+    try { fb.Window.Restore(); } catch (eR) { return; }
+    window.SetTimeout(startupGuardTick, 150);
+}
+try { window.SetTimeout(startupGuardTick, 30); } catch (eGS) {}
+
+/* 启动时不必连发五次重排：真实尺寸由 on_size 驱动，这里只补两拍兜住 DUI 晚到的
+   布局落定。（延迟 0 的定时器在这个宿主里实测不触发，所以最小给 30ms。） */
+window.SetTimeout(arrange, 30);
+window.SetTimeout(arrange, 150);
 
 window.SetTimeout(function () {
     try { fwSeedShared(); } catch (e) {}
@@ -874,22 +1014,22 @@ window.SetTimeout(function () {
 window.SetInterval(function () {
     try { arrange(); } catch (e) {}
     try { if (!fwImg && !fwTimer && !fwTimer2 && fw_hostOn()) fwQueue(0); } catch (eF) {}
-}, 2500); // PATCH(perf): 600→2500ms —— 摆位以通知驱动为主，此间隔仅为兜底扫描
+}, 4000); // 摆位以通知驱动为主，此间隔仅为兜底扫描（4000ms 足够，再快只是空读目录）
 
 /* 视频全屏请求：内容变了才重排（arrange('force') 绕过指纹去重）。
    启动时先写回 "0"，别让上一次遗留的请求把布局卡在视频全屏。 */
 try { utils.WriteTextFile(VIDEO_FS_REQ, '0'); } catch (eVR0) {}
 
 function videoFsApply() {
+    if (!getPanel('video')) return;          /* 没有视频面板就别读文件了 */
     var want = false;
     try { want = String(utils.ReadTextFile(VIDEO_FS_REQ) || '').replace(/\s+/g, '') === '1'; } catch (eVR) { want = false; }
-    want = want && !!getPanel('video');
     if (want === videoFullscreen) return;
     videoFullscreen = want;
     try { fwGlassAll(false); } catch (eVG) {}
     try { arrange('force'); } catch (eVL) {}
 }
-window.SetInterval(videoFsApply, 250);
+window.SetInterval(videoFsApply, 500);
 
 /* 视频首帧壁纸：页面截好第一帧会写 VIDEO_FRAME_SIG，内容变了就作废封面指纹、
    强制重建全屏壁纸。文件不存在/没变就什么也不做，开销只是一次小文件读。 */
@@ -897,6 +1037,7 @@ var VIDEO_FRAME_SIG = fb.ProfilePath + 'webview-ui\\.video_frame';
 var g_vframeSeen = '';
 
 function videoFrameApply() {
+    if (!getPanel('video')) return;          /* 同上，没视频面板直接跳过 */
     var raw = '';
     try { raw = String(utils.ReadTextFile(VIDEO_FRAME_SIG) || '').replace(/\s+/g, ''); } catch (eVFA) { raw = ''; }
     if (!raw || raw === g_vframeSeen) return;
@@ -904,4 +1045,5 @@ function videoFrameApply() {
     try { fw_artInvalidate(); } catch (eVF1) {}
     try { fwQueue(0); } catch (eVF2) {}
 }
-window.SetInterval(videoFrameApply, 250);
+window.SetInterval(videoFrameApply, 500);
+

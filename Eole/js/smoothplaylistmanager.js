@@ -3463,7 +3463,15 @@ function on_drag_drop(action, x, y, mask) {
                         blink.counter = -1;
                         blink.id = null;
                     };
-                    brw.repaint();
+                    /* 只有被拖放那一行在闪，按行条重绘就够，别整块面板重画 */
+                    try {
+                        if (blink.y >= 0 && blink.y < window.Height) {
+                            window.RepaintRect(0, Math.max(0, blink.y - 2), window.Width,
+                                (properties.rowHeight || 42) + 4);
+                        } else {
+                            brw.repaint();
+                        }
+                    } catch (eBlinkR) { brw.repaint(); }
                 }, 125);
             };
         };

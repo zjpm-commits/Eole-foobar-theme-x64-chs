@@ -366,10 +366,6 @@ function tsSavePage() {
 /* ---------------------------------------------------------------- 设置助手 */
 
 
-function tsOpenhacksOn() {
-    try { return !!(typeof openhacksGet === 'function' && openhacksGet()); } catch (e) { return false; }
-}
-
 /* 组件版本：CheckComponent(name, true) 装了会返回版本字符串，没装返回 false */
 function tsComponent(name) {
     var v = false;
@@ -1415,28 +1411,8 @@ function tsRows() {
             set: function (v) { var s = chromeRead(); s.status = !v; chromeApply(s); window.Repaint(); }
         });
         R.push({
-            id: 'manager', label: '窗口接管方',
-            desc: tsOpenhacksOn() ? 'OpenHacks 可在整窗范围内接管伪标题栏' : '未安装 foo_openhacks，只能用 uie_jsplitter',
-            kind: 'choice',
-            labels: ['uie_jsplitter', 'OpenHacks'],
-            get: function () { return chromeRead().manager === 'openhacks' ? 1 : 0; },
-            set: function (v) {
-                if (tsInt(v, 0) === 1 && !tsOpenhacksOn()) {
-                    fb.ShowPopupMessage('没有检测到 foo_openhacks 组件。\n\n' +
-                        '装好之后再来这里切换，否则窗口会变成两不管状态。', '窗口接管方');
-                    return;
-                }
-                var s = chromeRead();
-                s.manager = (tsInt(v, 0) === 1) ? 'openhacks' : 'jsplitter';
-                chromeApply(s);
-                window.Repaint();
-            }
-        });
-        R.push({
             kind: 'note',
-            text: tsOpenhacksOn()
-                ? '提示：接管方切换后会立即重排窗口；如边框没变，点击下方「重载所有面板」。当前版本的 foo_uie_jsplitter 接管无边框时，会导致窗口从任务栏和系统托盘恢复时出现黑块，'
-                : '提示：没装 foo_openhacks 时，边框/菜单栏/状态栏由 uie_jsplitter 负责。'
+            text: '提示：边框/菜单栏/状态栏统一由 uie_jsplitter 负责；改完会立即重排窗口，如边框没变，点击下方「重载所有面板」。'
         });
         /* 屏幕显示四项直接跟在上面，不另起分类标题（本页没有分项标题，
            也就不会被折叠隐藏）。与上面的窗口级开关之间拉一条蓝色分割线。 */
@@ -1526,7 +1502,6 @@ function tsRows() {
         R.push({ id: 'c1', label: 'foo_uie_jsplitter（窗口与脚本）', kind: 'info', get: function () { return tsComponent('foo_uie_jsplitter'); } });
         R.push({ id: 'c2', label: 'foo_ui_webview2（视频面板）', kind: 'info', get: function () { return tsComponent('foo_ui_webview2'); } });
         R.push({ id: 'c3', label: 'foo_uie_eslyric（歌词）', kind: 'info', get: function () { return tsComponent('foo_uie_eslyric'); } });
-        R.push({ id: 'c4', label: 'foo_openhacks（窗口接管）', kind: 'info', get: function () { return tsComponent('foo_openhacks'); } });
         R.push({ id: 'c5', label: 'foo_playcount（播放统计）', kind: 'info', get: function () { return tsComponent('foo_playcount'); } });
         R.push({ id: 'prof', label: '配置目录', desc: 'profile 路径', kind: 'info', get: function () { return String(fb.ProfilePath); } });
         R.push({

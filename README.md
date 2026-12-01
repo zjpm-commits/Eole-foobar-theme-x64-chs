@@ -19,9 +19,8 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 - foo_uie_jsplitter [智享阁汉化版](https://pan.baidu.com/s/1ZNeh03ZOwYPRruC2K45Ckw?pwd=shmu)
 
 运行此主题的可选组件：
-- foo_openhacks v0.1.5_[汉化修复Snap版](https://github.com/zjpm-commits/foo_openhacks/releases)
 - foo_ui_webview2（作者 NereaFantasia，GPL-3.0）：第 6 模式的视频由它的 WebView2 面板承载，取代旧版 foo_mpv。
-- 说明：jsplitter的无边框模式暂时会导致模块加载露出底色的问题未修复，暂时亦不支持“贴靠窗口”自动分屏功能，推荐暂用openhacks体验更好；标题栏右键菜单可选择用jsplitter隐藏边框或是openhacks隐藏边框。未安装 foo_openhacks 插件时，自动回退采用foo_uie_jsplitter的去边框接口接管。
+- 说明：无边框与贴靠窗口统一由 foo_uie_jsplitter 的窗口接口接管（主题已不再依赖 foo_openhacks）；标题栏右键菜单可切换原生边框与无边框。
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
 - Lxbox（ [洛雪音源](https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter/releases)）脚本，附件中已包含。
 

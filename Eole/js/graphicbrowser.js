@@ -40,6 +40,18 @@ var repaint_main = true,repaint_main1 = true,repaint_main2 = true;
 var scroll_ = 0, scroll = 0;
 var scroll_tick_last = 0;   /* 平滑滚动的上一帧时间戳，把系数按真实帧间隔折算 */
 var g_end = 0;
+/* 已合成缩略图（阴影+封面+边框+日期）的写入顺序表，用有界缓存控内存：
+   一张 200x200 的合成图约 160KB，上千组一起留着就是几百 MB，滚过大库会一路涨。
+   超过上限就把最久没碰的那张扔掉，需要时按需重合成（重合成不重绘，只在单元格首次出现时做）。 */
+var g_thumb_order = [];
+var THUMB_CACHE_MAX = 120;
+/* 库网格性能开关（默认开）：封面预合成+预取、无封面节流、缩略图缓存上限。
+   关掉就退回旧行为（每帧在 paint 里现取现合成、无上限），用来对比/兜底。 */
+var EOLE_GB_FASTPATH = true;
+/* 空闲预取：本主题的绘制 tick 常年按 refreshRate 跑，预取会变成每帧合成 3 张，实测反而更耗 CPU，默认关。 */
+var EOLE_GB_PREFETCH = false;
+/* 旧行为兼容开关：true = 每个 tick 都强制重绘（原逻辑）；false = 只在有动画/滚动时重绘。 */
+var EOLE_GB_IDLE_TICK = false;
 var g_last = 0;
 var rowSelection = null;
 var g_dragA = false, g_dragR = false, g_dragC = false;
@@ -1417,6 +1429,10 @@ oShowList = function(parentPanelName) {
 			brw.GetAlbumCover(this.idx);
 		}
 		this.showlist_img = brw.groups[this.idx].cover_img;
+		/* 换封面：展开区的按尺寸预缩放图和它的模糊底图一起失效 */
+		this.showlist_scaled = null;
+		this.showlist_scaled_src = null;
+		this.showlist_scaled_size = 0;
 		this.blurBg = null;   /* 换封面后模糊底图必须重建 */
 
 		this.setShowListArrow();
@@ -1438,6 +1454,34 @@ oShowList = function(parentPanelName) {
 		if(!img) return null;
 		try { img.StackBlur(Math.max(4, Math.round(bw / 32))); } catch (eSB) {}
 		this.blurBg = img;
+		return img;
+	}
+	/* 展开区那张封面的「按尺寸预缩放」缓存。
+	   原来每帧都把原图（最长边可以到 thumbnailWidthMax）直接缩放贴到 coverRealSize 上，
+	   展开动画期间等于每帧做一次大图重采样。这里按 coverRealSize 缩一次留着，之后只贴图。
+	   失效条件有三条，任一命中就重建：换了封面（src 变了）、展开尺寸变了（窗口/侧栏改变
+	   CoverSize）、缓存被清（setCover）。原图本来就比目标小就直接用原图，不做放大。 */
+	this.getShowlistDrawImg = function() {
+		var target = Math.max(1, Math.round(this.coverRealSize));
+		if(this.showlist_scaled && this.showlist_scaled_src === this.showlist_img &&
+			this.showlist_scaled_size === target) return this.showlist_scaled;
+		if(!isImage(this.showlist_img)) this.setCover();
+		if(!isImage(this.showlist_img)) {
+			this.showlist_scaled = null;
+			this.showlist_scaled_src = null;
+			this.showlist_scaled_size = 0;
+			return null;
+		}
+		var src = this.showlist_img;
+		var img = null;
+		if(src.Width <= target && src.Height <= target) img = src;
+		else {
+			try { img = FormatCover(src, target, target, false, "showlist_draw"); } catch (eSD) { img = null; }
+			if(!img) img = src;
+		}
+		this.showlist_scaled = img;
+		this.showlist_scaled_src = src;
+		this.showlist_scaled_size = target;
 		return img;
 	}
 	/* 把模糊底图铺进列表条：按列表条的宽高比居中裁切，避免横竖比例差太大被拉伸变形。
@@ -2467,7 +2511,11 @@ oShowList = function(parentPanelName) {
 						if(!this.cover_shadow || this.cover_shadow==null) this.cover_shadow = createCoverShadowStack(this.coverRealSize, this.coverRealSize, colors.cover_shadow,10);
 						gr.DrawImage(this.cover_shadow, this.cover_x-8, this.cover_y-8, this.coverRealSize+20, this.coverRealSize+20, 0, 0, this.cover_shadow.Width, this.cover_shadow.Height);
 					}
-					gr.DrawImage(this.showlist_img, this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, 0, 0, this.showlist_img.Width, this.showlist_img.Height);
+					var sImg = this.getShowlistDrawImg();
+					if(isImage(sImg))
+						gr.DrawImage(sImg, this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, 0, 0, sImg.Width, sImg.Height);
+					else
+						gr.DrawImage(this.showlist_img, this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, 0, 0, this.showlist_img.Width, this.showlist_img.Height);
 					if(this.isHoverCover){
 						gr.FillSolidRect(this.cover_x, this.cover_y, this.coverRealSize, this.coverRealSize, colors.overlay_on_hover);
 						this.play_bt.draw(gr, this.cover_x+ Math.round(this.coverRealSize/2)-35, this.cover_y+ Math.round(this.coverRealSize/2)-35, 255);
@@ -4215,6 +4263,7 @@ oBrowser = function(name) {
 			this.firstInitialisation=false;
 			if(properties.showheaderbar) g_headerbar.setDisplayedInfo();
 			this.list = undefined;
+
 		}
         this.rowsCount = Math.ceil(this.groups.length / this.totalColumns);
         g_scrollbar.setCursor(brw.totalRowsVis*brw.rowHeight, brw.rowHeight*brw.rowsCount, scroll);
@@ -4408,6 +4457,7 @@ oBrowser = function(name) {
     this.refresh_thumbnails = function () {
 		this.coverMask = false;
 		this.dateCircleBG = false;
+		g_thumb_order = [];
 		for(var i = 0;i < this.groups.length;i++){
 			this.groups[i].cover_img_thumb=null;
 			this.groups[i].mask_applied=false;
@@ -4476,10 +4526,18 @@ oBrowser = function(name) {
 		if (isImage(this.groups[idx].cover_img)) {
 			img_thumb = FormatCover(this.groups[idx].cover_img, this.coverRealWith+(properties.CoverGridNoText?2:0), this.coverRealWith+(properties.CoverGridNoText?2:0), false, "GetAlbumCover1");
 		} else {
+			/* 没封面时不要每帧都问一次缓存/发一次请求：同一组在 600ms 内只查一次。
+			   绘制帧率 60fps，靠这个把无封面专辑的重复查询从每帧压到几乎为 0。 */
+			var nowMs = new Date().getTime();
+			if (EOLE_GB_FASTPATH && this.groups[idx].noCoverAt && nowMs - this.groups[idx].noCoverAt < 600) return;
 			img_full = g_image_cache.hit(this.groups[idx].metadb, idx, false, this.groups[idx].cachekey, false, true);
+			if (img_full === "loading") return;   /* 请求已在飞，等 on_get_album_art_done 回调 */
 			if (isImage(img_full)) {
 				this.groups[idx].cover_img = img_full;
+				this.groups[idx].noCoverAt = 0;
 				img_thumb = FormatCover(this.groups[idx].cover_img, this.coverRealWith+(properties.CoverGridNoText?2:0), this.coverRealWith+(properties.CoverGridNoText?2:0), false, "GetAlbumCover2");
+			} else {
+				this.groups[idx].noCoverAt = nowMs;
 			}
 		}
 		this.groups[idx].cover_img_thumb = img_thumb;
@@ -4582,7 +4640,50 @@ oBrowser = function(name) {
 		Thumb.ReleaseGraphics(gb);
 		this.groups[idx].cover_img_thumb = Thumb;
 		this.groups[idx].thumb_created = true;
+		this.TouchThumb(idx);
 		
+	}
+	/* 缩略图缓存登记：命中就挪到队尾，超上限扔最旧的一张。
+	   只丢合成图（cover_img_thumb），保留原图 cover_img 由 g_image_cache 自己的上限管。 */
+	this.TouchThumb = function(idx){
+		if(!EOLE_GB_FASTPATH) return;
+		var at = g_thumb_order.indexOf(idx);
+		if(at >= 0) g_thumb_order.splice(at, 1);
+		g_thumb_order.push(idx);
+		while(g_thumb_order.length > THUMB_CACHE_MAX){
+			var dead = g_thumb_order.shift();
+			if(dead === idx) continue;
+			var dg = this.groups[dead];
+			if(!dg) continue;
+			dg.cover_img_thumb = null;
+			dg.thumb_created = false;
+		}
+	}
+	/* 把「取原图 + 缩放 + 合成阴影/边框/日期」这套开销从 on_paint 里挪出来：
+	   封面到位的回调里、以及滚动前的预取里直接做好，绘制当帧只贴图。 */
+	this.PrepareThumb = function(idx){
+		try{
+			var g = this.groups[idx];
+			if(!g || g.thumb_created) return true;
+			if(g.cover_img_thumb == null) this.GetAlbumCover(idx);
+			var t = g.cover_img_thumb;
+			if(t == null || typeof t == "string") return false;
+			this.FormatThumb(idx);
+			return true;
+		}catch(e){ return false; }
+	}
+	/* 预取：把下一屏（可视范围再往下 totalColumns 格）的封面取下来并合成好。
+	   只对已存在于 groups_draw 的项做，不改变任何滚动/布局状态。 */
+	this.PrefetchRows = function(fromIdx, count){
+		try{
+			var n = Math.min(this.groups_draw.length, fromIdx + count);
+			for(var i = fromIdx; i < n; i++){
+				var lid = this.groups_draw[i];
+				if(lid == null) continue;
+				if(!this.groups[lid] || this.groups[lid].thumb_created) continue;
+				this.PrepareThumb(lid);
+			}
+		}catch(e){}
 	}
     this.draw = function(gr) {
         if(repaint_main || repaint_f || !repaintforced){
@@ -4691,9 +4792,10 @@ oBrowser = function(name) {
 					}
 				}
 
-                // get cover
-				if(this.groups[loop_id].cover_img_thumb==null) {
-					this.GetAlbumCover(loop_id);
+                // get cover：取图与合成都走 PrepareThumb，正常情况下这格在进入视口前就备好了
+				if(!this.groups[loop_id].thumb_created) {
+					if(EOLE_GB_FASTPATH) this.PrepareThumb(loop_id);
+					else if(this.groups[loop_id].cover_img_thumb==null) this.GetAlbumCover(loop_id);
 				}
 				
 				if(ay >= (0 - this.rowHeight) && ay < this.y + this.h) {
@@ -4798,6 +4900,10 @@ oBrowser = function(name) {
 				}
 
             }
+			/* 预取：只在静止（不在平滑滚动中）时补下面两行的合成图，每帧最多补 3 张。
+			   滚动帧里不做，免得把下一行的合成开销叠加到滚动当帧；滚动的下一行仍由
+			   PrepareThumb 在进入视口时补，行为和原来一致。 */
+			try { if(EOLE_GB_FASTPATH && EOLE_GB_PREFETCH && !isScrolling) this.PrefetchRows(end_, 3); } catch (ePf) {}
 
             // draw tracks of expanded album
             g_showlist.draw(gr);
@@ -5205,9 +5311,17 @@ oBrowser = function(name) {
 			repaint_1 = true;
 		}
 
+        /* 空闲帧不再无脑重画：这一段原来是「每个 tick 交替置位 → 永远 repaint_1」，
+           等于面板常年按 refreshRate 全量重绘（连静止不动时也在烧 CPU）。
+           现在只有真的有事才置位：滚动惯性、正在播放动画、展开/收起动画、封面加载进度。
+           面板是 EraseOnRepaint=false，静止时保留上一帧像素就够，视觉无变化。 */
         if(repaint_main1 == repaint_main2){
             repaint_main2 = !repaint_main1;
-            repaint_1 = true;
+            if(EOLE_GB_IDLE_TICK || isScrolling ||
+               (properties.animateShowNowPlaying && cNowPlaying.flashEnable && brw.isPlayingIdx > -1) ||
+               g_showlist.delta_ > 0 || Math.abs(scroll - scroll_) >= 1) {
+                repaint_1 = true;
+            }
         }
 
         /* 按真实帧间隔折算平滑系数：基准取实际 tick 间隔（默认 40ms），
@@ -5622,6 +5736,8 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
 					}
 					brw.groups[i].save_requested = true;
 				}
+				// 图到了只清节流，合成留给下一帧 paint（回调里现做会和加载抢同一线程）
+				try { if(i <= g_end) brw.groups[i].noCoverAt = 0; } catch (ePT2) {}
 				// save img to cache
 				if(globalProperties.enableDiskCache && !brw.groups[i].save_requested && typeof brw.groups[i].cover_img_thumb != "string" && image) {
 					if(!timers.saveCover) {
@@ -7614,4 +7730,3 @@ function on_init() {
 }
 
 on_init();
-

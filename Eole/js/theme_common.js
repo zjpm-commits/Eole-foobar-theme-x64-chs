@@ -1,4 +1,8 @@
 ﻿var theme_name = "eole";
+/* 诊断总开关：false = 不再往 eole-settings\resize_trace.log 写任何东西。
+   以前 on_size 每来一次就读+写一次这个文件（最多 20KB），拖动窗口时全卡在 UI 线程上。
+   排查尺寸/黑块问题时改成 true，相关的日志点会自动恢复。 */
+var EOLE_TRACE_ON = false;
 // 重新加载当前面板。
 // 说明：
 // 1. 不再给 window.Reload 装“空实现”兜底——那会把组件原生接口永久顶掉，导致此后所有
@@ -1317,101 +1321,43 @@ oUIHacks = function () {
     this.EnableSizing = function () {};
     this.DisableSizing = function () {};
     
+    /* 伪标题栏只走 fb.Window.SetPseudoCaption（uie_jsplitter 原生路径）：
+       拖动是货真价实的系统移动循环，Win11 贴靠/分屏自然生效。
+       边框/标题栏样式不在这里写死：由标题栏的「边框开关」统一管理
+       （title_bar.js 的 chromeApply），否则一开边框就会被这里按回无边框。 */
     this.SetPseudoCaption = function (x, y, w, h) {
-        var oh = openhacksGet();
-        /* 「禁用」模式＝foo_openhacks 系组件（mod / cn 修补版）全权接管：
-           边框和伪标题栏都必须走它自己的
-           COM 配置，不能同时注册 jsplitter 的伪标题栏请求——两套系统各管一半时
-           （边框 openhacks、拖动 jsplitter），它的窗口吸附模块不会介入，吸附会失效。 */
-        if (oh && chromeCfgIsDisabled()) {
-            /* 面板还没排好版时 window.Width 不可信，跳过这次，
-               等首次 on_size / 鼠标移动跟随再设置，避免错误区域盖住按钮。 */
-            if (!(window.Width > 0)) return;
-            try {
-                oh.PseudoCaptionLeftEnabled = true;
-                oh.PseudoCaptionRightEnabled = true;
-                oh.PseudoCaptionTopEnabled = true;
-                oh.PseudoCaptionBottomEnabled = false;
-                oh.PseudoCaptionLeft = Math.round(x);
-                oh.PseudoCaptionRight = Math.max(0, Math.round(window.Width - x - w));
-                oh.PseudoCaptionTop = Math.round(y);
-                oh.PseudoCaptionHeight = Math.max(0, Math.round(h));
-            } catch (e) { console.log("OpenHacks PseudoCaption Err: " + e); }
-            return;
-        }
-        /* 正常模式优先走 fb.Window.SetPseudoCaption（jsplitter 原生路径）：
-           拖动是货真价实的系统移动循环，Win11 贴靠/分屏自然生效（Foorab 实测同款）；
-           openhacks_mod 此时只做旁观者提供窗口吸附。
-           fb.Window 不存在时才回退到 COM 锚点方式。 */
-        if (this.useNative) {
-            try {
-                /* 边框/标题栏样式不在这里写死：改由标题栏的「边框控制项」统一管理
-                   （title_bar.js 的 chromeApply），否则一开边框就会被这里按回无边框。 */
-                fb.Window.SetPseudoCaption(x, y - 2, w, h, true);
-                return;
-            } catch (e) { console.log("Native PseudoCaption Err: " + e); }
-        }
-        if (oh) {
-            /* 面板还没排好版时 window.Width 不可信，跳过这次，
-               等首次 on_size / 鼠标移动跟随再设置，避免错误区域盖住按钮。 */
-            if (!(window.Width > 0)) return;
-            try {
-                oh.PseudoCaptionLeftEnabled = true;
-                oh.PseudoCaptionRightEnabled = true;
-                oh.PseudoCaptionTopEnabled = true;
-                oh.PseudoCaptionBottomEnabled = false;
-                oh.PseudoCaptionLeft = Math.round(x);
-                oh.PseudoCaptionRight = Math.max(0, Math.round(window.Width - x - w));
-                oh.PseudoCaptionTop = Math.round(y);
-                oh.PseudoCaptionHeight = Math.max(0, Math.round(h));
-            } catch (e) { console.log("OpenHacks PseudoCaption Err: " + e); }
-        }
+        if (!this.useNative) return;
+        try { fb.Window.SetPseudoCaption(x, y - 2, w, h, true); }
+        catch (e) { console.log("Native PseudoCaption Err: " + e); }
     };
     
-    this.getFullscreenState = function () { 
-        var oh = openhacksGet();
-        if (oh) { try { return !!oh.Fullscreen; } catch (e) {} }
-        if (this.useNative) return fb.Window.Fullscreen;
-        return false; 
+    this.getFullscreenState = function () {
+        if (this.useNative) { try { return !!fb.Window.Fullscreen; } catch (e) {} }
+        return false;
     };
-    
-    this.setFullscreenState = function (v) { 
-        var oh = openhacksGet();
-        if (oh) { try { oh.Fullscreen = !!v; return; } catch (e) {} }
-        if (this.useNative) fb.Window.Fullscreen = v;
+
+    this.setFullscreenState = function (v) {
+        if (this.useNative) { try { fb.Window.Fullscreen = !!v; } catch (e) {} }
     };
-    
-    this.toggleFullscreen = function () { 
-        var oh = openhacksGet();
-        if (oh) { try { oh.Fullscreen = !oh.Fullscreen; return; } catch (e) {} }
-        if (this.useNative) fb.Window.Fullscreen = !fb.Window.Fullscreen;
+
+    this.toggleFullscreen = function () {
+        if (this.useNative) { try { fb.Window.Fullscreen = !fb.Window.Fullscreen; } catch (e) {} }
     };
-    
-    this.getMainWindowState = function () { 
-        var oh = openhacksGet();
-        if (oh) {
-            try {
-                /* COM 的 3 = 全屏；主题原语义里全屏不算最大化，按 0（正常）返回 */
-                if (oh.WindowState == 3) return 0;
-                return oh.WindowState;
-            } catch (e) {}
-        }
-        if (this.useNative) {
-            if (fb.Window.IsMaximized) return 2; // Maximized
-            if (fb.Window.IsMinimized) return 1; // Minimized
-            return 0; // Normal
-        }
-        return 0; 
+
+    this.getMainWindowState = function () {
+        if (!this.useNative) return 0;
+        if (fb.Window.IsMaximized) return 2; // Maximized
+        if (fb.Window.IsMinimized) return 1; // Minimized
+        return 0; // Normal
     };
-    
-    this.setMainWindowState = function (v) { 
-        var oh = openhacksGet();
-        if (oh) { try { oh.WindowState = v; return; } catch (e) {} }
-        if (this.useNative) {
-            if (v === 2) fb.Window.Maximize();
-            else if (v === 1) fb.Window.Minimize();
-            else fb.Window.Restore();
-        }
+
+    this.setMainWindowState = function (v) {
+        /* 统一走 fb.Window 的 Maximize/Minimize/Restore：最小化发的是真正的
+           SC_MINIMIZE，foobar2000 的「最小化到通知区域」偏好才能生效。 */
+        if (!this.useNative) return;
+        if (v === 2) fb.Window.Maximize();
+        else if (v === 1) fb.Window.Minimize();
+        else fb.Window.Restore();
     };
 
     /* 窗口尺寸限制：JSplitter 4.4.2 把这些搬到了 fb.Window（FbWindow）
@@ -1420,10 +1366,18 @@ oUIHacks = function () {
     this.enableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = true; } catch (e) {} };
     this.disableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = false; } catch (e) {} };
     this.setMinWidth = function (v) {
-        try { if (fb.Window) { fb.Window.MinWidth = Math.round(v); fb.Window.MinSize = true; } } catch (e) {}
+        try {
+            if (fb.Window) { fb.Window.MinWidth = Math.round(v); fb.Window.MinSize = true; }
+            var st = winCfgRead();
+            winCfgNote(st.mini ? { mini_minw: Math.round(v) } : { minw: Math.round(v) });
+        } catch (e) {}
     };
     this.setMinHeight = function (v) {
-        try { if (fb.Window) { fb.Window.MinHeight = Math.round(v); fb.Window.MinSize = true; } } catch (e) {}
+        try {
+            if (fb.Window) { fb.Window.MinHeight = Math.round(v); fb.Window.MinSize = true; }
+            var st = winCfgRead();
+            winCfgNote(st.mini ? { mini_minh: Math.round(v) } : { minh: Math.round(v) });
+        } catch (e) {}
     };
     this.enableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = true; } catch (e) {} };
     this.disableMaxSize = function () { try { if (fb.Window) fb.Window.MaxSize = false; } catch (e) {} };
@@ -1440,168 +1394,178 @@ oUIHacks = function () {
     };
 };
 
-/* foo_openhacks（COM: OpenHacks）检测：cn 修补版全权接管边框/伪标题栏，
-   拖动为真实标题栏语义，Win11 原生贴靠/Win+方向键可用。
-   fb.Window（foo_ui_hacks 系接口）只作后备。 */
-var g_ohObj = undefined;
-function openhacksGet() {
-    if (g_ohObj === undefined) {
-        g_ohObj = null;
-        try {
-            if (typeof utils.CheckComponent === 'function' && utils.CheckComponent("foo_openhacks"))
-                g_ohObj = new ActiveXObject("OpenHacks");
-        } catch (e) { g_ohObj = null; }
-    }
-    return g_ohObj;
-}
-
 var g_uihacks = new oUIHacks();
 
-/* 菜单栏 / 状态栏的显隐由标题栏的「边框控制项」决定，状态存在 profile 下的共享配置文件里，
-   这样每个面板读到的是同一份结果，不会出现「标题栏刚打开、别的面板 300ms 后又关掉」。 */
-function chromeCfgPath() {
-    return fb.ProfilePath + 'Eole\\eole-settings\\WINDOWCHROME.cfg';
+/* ===== 窗口级设置：单一状态 + 全量幂等应用 =====
+   状态文件：<profile>\Eole\eole-settings\WINDOWCHROME.cfg
+     frame / menu / status ：原生边框与标题栏 / 菜单栏 / 状态栏
+     minw / minh           ：完整布局下主窗口最小尺寸
+     mini_minw / mini_minh ：迷你布局下的最小尺寸
+     mini                  ：当前是否迷你布局（由布局脚本写入）
+   规则：
+     · 标题栏和主题设置页都可以写同一批键，但只能通过 winCfgSync(mutator) 改——
+       读盘、改、落盘、应用都在同一个同步块里完成，不存在「读到旧值再写回去」的窗口期。
+     · 应用是全量的：算出有效值后逐项与上次生效值比较，相同就直接跳过。所以多个面板
+       交替写同一批键不会互相顶，也不会因为改菜单栏引起尺寸变化而反复重排。
+     · 迷你布局下菜单栏/状态栏强制隐藏、最小尺寸换成 mini_*：这是唯一的「解释层」，
+       面板写进去的原始值都还在文件里，退出迷你自动恢复。 */
+function winCfgPath() {
+	return fb.ProfilePath + 'Eole\\eole-settings\\WINDOWCHROME.cfg';
 }
-function chromeCfgRead() {
-    var st = { frame: false, menu: false, status: false, manager: 'jsplitter' };
-    try {
-        var t = utils.ReadTextFile(chromeCfgPath());
-        if (t) {
-            var c = JSON.parse(String(t).replace(/^\uFEFF/, ""));
-            if (c && typeof c === 'object') {
-                if (typeof c.frame === 'boolean') st.frame = c.frame;
-                if (typeof c.menu === 'boolean') st.menu = c.menu;
-                if (typeof c.status === 'boolean') st.status = c.status;
-                /* 接管方：'openhacks' / 'jsplitter'（单选）。
-                   迁移：旧版 disabled=true 等价于 OpenHacks 接管。 */
-                if (c.manager === 'openhacks' || c.manager === 'jsplitter') st.manager = c.manager;
-                else if (c.disabled === true) st.manager = 'openhacks';
-            }
-        }
-    } catch (e) {}
-    return st;
+function winCfgDefaults() {
+	return {
+		frame: false, menu: false, status: false,
+		minw: 650, minh: 300, mini_minw: 150, mini_minh: 150, mini: 0
+	};
 }
-/* OpenHacks 接管状态的带缓存读取（1 秒 TTL）：
-   SetPseudoCaption 在鼠标移动时会高频调用，不能每次都读配置文件。 */
-var g_chromeDisabledCache = null, g_chromeDisabledAt = 0;
-function chromeCfgIsDisabled() {
-    var now = (new Date()).getTime();
-    if (g_chromeDisabledCache === null || (now - g_chromeDisabledAt) > 1000) {
-        g_chromeDisabledCache = chromeCfgRead().manager === 'openhacks';
-        g_chromeDisabledAt = now;
-    }
-    return g_chromeDisabledCache;
-}
-function hideDuiBars() {
-    if (window.InstanceType !== 1) return;
-    var st = chromeCfgRead();   /* 配置文件还不存在时，就是主题默认的「都隐藏」 */
-    /* foo_openhacks 已卸载时，接管状态自动作废，恢复 jsplitter 控制 */
-    if (st.manager === 'openhacks' && typeof openhacksGet === 'function' && !openhacksGet()) st.manager = 'jsplitter';
-    if (st.manager === 'openhacks') return; /* OpenHacks 接管＝菜单栏/状态栏由它的 COM 接口控制 */
-    try {
-        if (fb.Window) {
-            fb.Window.MainMenuHidden = !st.menu;
-            fb.Window.StatusBarHidden = !st.status;
-        }
-    } catch (e) {}
-}
-
-hideDuiBars();
-window.SetTimeout(hideDuiBars, 300);
-window.SetTimeout(hideDuiBars, 1500);
-
-/* ===== 窗口外观控制项：原生边框与标题栏 / 原生菜单栏 / 原生状态栏 =====
-   这三项是窗口级设置（fb.Window），面板属性存不住、也同步不到别的面板，
-   所以状态落在 profile 下的共享配置文件里（chromeCfgPath / chromeCfgRead）。
-   标题栏与主题设置页都调用这里的 chromeRead / chromeWrite / chromeApply。
-   主题默认：无边框无标题栏、无菜单栏、无状态栏；装了 foo_openhacks
-   就默认由它全权接管（它的伪标题栏是整窗级别的）。 */
-function chromeDefaults() {
-	var m = 'jsplitter';
-	try { if (typeof openhacksGet === 'function' && openhacksGet()) m = 'openhacks'; } catch (eD) {}
-	return { frame: false, menu: false, status: false, manager: m };
-}
-function chromeRead() {
-	var st = chromeDefaults();
+function winCfgRead() {
+	var st = winCfgDefaults();
 	try {
-		var t = utils.ReadTextFile(chromeCfgPath());
+		var t = utils.ReadTextFile(winCfgPath());
 		if (t) {
 			var c = JSON.parse(String(t).replace(/^\uFEFF/, ""));
 			if (c && typeof c === 'object') {
-				/* 旧版配置里 frame / caption 是分开的两项，现在只认 frame，caption 忽略 */
 				if (typeof c.frame === 'boolean') st.frame = c.frame;
 				if (typeof c.menu === 'boolean') st.menu = c.menu;
 				if (typeof c.status === 'boolean') st.status = c.status;
-				/* 接管方：'openhacks' / 'jsplitter'（单选）。
-				   迁移：旧版 disabled=true 等价于 OpenHacks 接管。 */
-				if (c.manager === 'openhacks' || c.manager === 'jsplitter') st.manager = c.manager;
-				else if (c.disabled === true) st.manager = 'openhacks';
+				if (typeof c.minw === 'number' && c.minw > 0) st.minw = Math.round(c.minw);
+				if (typeof c.minh === 'number' && c.minh > 0) st.minh = Math.round(c.minh);
+				if (typeof c.mini_minw === 'number' && c.mini_minw > 0) st.mini_minw = Math.round(c.mini_minw);
+				if (typeof c.mini_minh === 'number' && c.mini_minh > 0) st.mini_minh = Math.round(c.mini_minh);
+				if (typeof c.mini === 'number') st.mini = c.mini ? 1 : 0;
+				else if (typeof c.mini === 'boolean') st.mini = c.mini ? 1 : 0;
 			}
 		}
 	} catch (e) {}
 	return st;
 }
-function chromeWrite(st) {
+function winCfgWriteRaw(st) {
 	try {
-		utils.WriteTextFile(chromeCfgPath(), JSON.stringify({
+		utils.WriteTextFile(winCfgPath(), JSON.stringify({
 			frame: !!st.frame, menu: !!st.menu, status: !!st.status,
-			manager: (st.manager === 'openhacks') ? 'openhacks' : 'jsplitter'
+			minw: st.minw, minh: st.minh,
+			mini_minw: st.mini_minw, mini_minh: st.mini_minh,
+			mini: st.mini ? 1 : 0
 		}));
 	} catch (e) {}
 }
-function chromeAvailable() {
-	try { return !!(fb && fb.Window); } catch (e) { return false; }
+/* 只登记不应用：给那些「必须在某一刻立刻写 fb.Window」的时序性代码用
+   （标题栏切迷你/完整时的动态最小高度）。值先记进共享状态，保证状态文件不会和
+   实际窗口参数打架；应用动作仍由调用方自己做，避免二次 apply 打乱它的时序。 */
+function winCfgNote(patch) {
+	try {
+		var s = winCfgRead();
+		var changed = false;
+		for (var k in patch) {
+			if (!Object.prototype.hasOwnProperty.call(patch, k)) continue;
+			if (s[k] !== patch[k]) { s[k] = patch[k]; changed = true; }
+		}
+		if (!changed) return;
+		winCfgWriteRaw(s);
+		winCfgAppliedSig = "";   /* 下次 winCfgApply 允许重新对比并压一次 */
+	} catch (e) {}
 }
-/* 只做两档：有边框有标题栏(0) / 无边框无标题栏(2)。
-   FrameStyle 的 1（有边框无标题栏）不开放，否则原生标题栏会和自绘标题栏抢位置。 */
-function chromeFrameStyleOf(st) {
-	return st.frame ? 0 : 2;
+var winCfgAppliedSig = "";
+var winCfgRecheck = 0;
+function winCfgApply(st) {
+	var s = st || winCfgRead();
+	var mini = !!s.mini;
+	var eff = {
+		frame: !!s.frame,
+		menu: mini ? false : !!s.menu,
+		status: mini ? false : !!s.status,
+		minw: mini ? s.mini_minw : s.minw,
+		minh: mini ? s.mini_minh : s.minh
+	};
+	var sig = (eff.frame ? 1 : 0) + '|' + (eff.menu ? 1 : 0) + '|' + (eff.status ? 1 : 0) +
+		'|' + eff.minw + 'x' + eff.minh;
+	if (sig === winCfgAppliedSig) return eff;
+	winCfgAppliedSig = sig;
+	if (!chromeAvailable()) return eff;
+	try { fb.Window.FrameStyle = eff.frame ? 0 : 2; } catch (e1) {}
+	try { fb.Window.MainMenuHidden = !eff.menu; } catch (e2) {}
+	try { fb.Window.StatusBarHidden = !eff.status; } catch (e3) {}
+	try {
+		fb.Window.MinWidth = eff.minw;
+		fb.Window.MinHeight = eff.minh;
+		fb.Window.MinSize = true;
+	} catch (e4) {}
+	/* 换 FrameStyle 会让整窗重排：120ms 后再压一次，把被 DUI 顶回来的菜单栏/状态栏
+	   和自己顶回去，并重算伪标题栏拖动区。用一次性标记防止无限循环。 */
+	if (!winCfgRecheck) {
+		winCfgRecheck = setTimeout(function () {
+			winCfgRecheck = 0;
+			winCfgAppliedSig = "";
+			winCfgApply(winCfgRead());
+			try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e5) {}
+			try { window.Repaint(); } catch (e6) {}
+		}, 120);
+	}
+	return eff;
+}
+/* 唯一写入入口：读盘 → 让调用者改 → 有变化才落盘 → 全量应用 */
+function winCfgSync(mutator) {
+	var s = winCfgRead();
+	var before = JSON.stringify(s);
+	if (typeof mutator === 'function') { try { mutator(s); } catch (em) {} }
+	if (JSON.stringify(s) !== before) winCfgWriteRaw(s);
+	winCfgApply(s);
+	return s;
+}
+function hideDuiBars() {
+	if (window.InstanceType !== 1) return;
+	winCfgApply(winCfgRead());
+}
+
+/* 一次性把老格式（只有 frame/menu/status 三键）补齐成完整状态，之后文件就是唯一事实。 */
+function winCfgEnsureSchema() {
+	try {
+		var t = utils.ReadTextFile(winCfgPath());
+		var ok = false;
+		if (t) {
+			var c = JSON.parse(String(t).replace(/^\uFEFF/, ""));
+			ok = !!(c && typeof c.minw === 'number' && typeof c.mini === 'number');
+		}
+		if (!ok) winCfgWriteRaw(winCfgRead());
+	} catch (e) {}
+}
+
+winCfgEnsureSchema();
+hideDuiBars();
+window.SetTimeout(hideDuiBars, 300);
+window.SetTimeout(hideDuiBars, 1500);
+
+/* ===== 兼容层：旧的 chromeRead / chromeWrite / chromeApply =====
+   标题栏和主题设置页都是「先读一份状态、改一项、再整体交回来」的写法。
+   这里把交回来的那几个键合并到盘上最新状态（而不是整体覆盖），于是两个面板写同一批键
+   也不会把对方刚改的值顶掉。 */
+function chromeDefaults() {
+	var s = winCfgDefaults();
+	return { frame: s.frame, menu: s.menu, status: s.status };
+}
+function chromeRead() {
+	var s = winCfgRead();
+	return { frame: !!s.frame, menu: !!s.menu, status: !!s.status };
+}
+function chromeWrite(st) {
+	var s = winCfgRead();
+	if (st) {
+		if (typeof st.frame === 'boolean') s.frame = st.frame;
+		if (typeof st.menu === 'boolean') s.menu = st.menu;
+		if (typeof st.status === 'boolean') s.status = st.status;
+	}
+	winCfgWriteRaw(s);
 }
 function chromeApply(st) {
-	var s = st || chromeRead();
-	chromeWrite(s);
-	/* OpenHacks 接管＝三个开关全部联动到它的 COM 接口：
-	   边框→WindowFrameStyle，菜单栏→MenuBarVisible，状态栏→StatusBarVisible。 */
-	if (s.manager === 'openhacks') {
-		var oh = (typeof openhacksGet === 'function') ? openhacksGet() : null;
-		if (oh) {
-			try { oh.WindowFrameStyle = chromeFrameStyleOf(s); } catch (eF) {}
-			try { oh.EnableWin10Shadow = false; } catch (eS) {}
-			try { oh.MenuBarVisible = !!s.menu; } catch (eM) {}
-			try { oh.StatusBarVisible = !!s.status; } catch (eT) {}
-			/* 换 FrameStyle 会让整窗重排，稍后再确认一次并重算伪标题栏拖动区 */
-			setTimeout(function () {
-				var c = chromeRead();
-				if (c.manager !== 'openhacks') return;
-				var o2 = (typeof openhacksGet === 'function') ? openhacksGet() : null;
-				if (o2) {
-					try { o2.MenuBarVisible = !!c.menu; } catch (eM2) {}
-					try { o2.StatusBarVisible = !!c.status; } catch (eT2) {}
-				}
-				try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e6) {}
-				try { window.Repaint(); } catch (e7) {}
-			}, 120);
-			return s;
-		}
-		/* foo_openhacks 已卸载：没人接手了，落回 jsplitter 并写回，
-		   否则边框/菜单栏/状态栏会处于"两不管"状态。 */
-		s.manager = 'jsplitter';
-		chromeWrite(s);
-	}
-	if (!chromeAvailable()) return s;
-	try { fb.Window.FrameStyle = chromeFrameStyleOf(s); } catch (e1) {}
-	try { fb.Window.MainMenuHidden = !s.menu; } catch (e2) {}
-	try { fb.Window.StatusBarHidden = !s.status; } catch (e3) {}
-	/* 换 FrameStyle 会让整窗重排，稍后再确认一次菜单栏/状态栏并重算伪标题栏拖动区 */
-	setTimeout(function () {
-		var c = chromeRead();
-		if (c.manager === 'openhacks') return;
-		try { fb.Window.MainMenuHidden = !c.menu; } catch (e4) {}
-		try { fb.Window.StatusBarHidden = !c.status; } catch (e5) {}
-		try { if (typeof SetPseudoCaption === 'function') SetPseudoCaption(); } catch (e6) {}
-		try { window.Repaint(); } catch (e7) {}
-	}, 120);
-	return s;
+	return winCfgSync(function (s) {
+		if (!st) return;
+		if (typeof st.frame === 'boolean') s.frame = st.frame;
+		if (typeof st.menu === 'boolean') s.menu = st.menu;
+		if (typeof st.status === 'boolean') s.status = st.status;
+	});
+}
+function chromeAvailable() {
+	try { return !!(fb && fb.Window); } catch (e) { return false; }
 }
 
 function Resizing(panelName, resizing_left,resizing_right, y_min, y_max) {
@@ -3613,6 +3577,27 @@ function freeCacheMemory(force){
 	}
 	return false;
 }
+/* 封面内存缓存的上限：cachelist 原来是只增不减的字典，切到大库会一路涨到 OOM。
+   这里按「写入顺序」维护一个 key 队列（近似 LRU：命中不重排，插入/覆盖排到队尾），
+   超过上限就把最老的删掉并释放图片引用。400 张按当前缩略图尺寸约几十 MB。 */
+var IMAGE_CACHE_MAX_ITEMS = 400;
+function imageCacheLruTouch(cache, key, cap) {
+	try {
+		if (!cache || key == null || key === "undefined") return;
+		var max = cap || IMAGE_CACHE_MAX_ITEMS;
+		if (!cache._lruKeys) cache._lruKeys = [];
+		var at = -1;
+		for (var i = 0; i < cache._lruKeys.length; ++i) {
+			if (cache._lruKeys[i] === key) { at = i; break; }
+		}
+		if (at >= 0) cache._lruKeys.splice(at, 1);
+		cache._lruKeys.push(key);
+		while (cache._lruKeys.length > max) {
+			var dead = cache._lruKeys.shift();
+			try { if (cache.cachelist) delete cache.cachelist[dead]; } catch (eDel) {}
+		}
+	} catch (eLru) {}
+}
 oImageCache = function () {
     this.cachelist = Array();
 	this.loadCounter = 0;
@@ -3623,6 +3608,7 @@ oImageCache = function () {
 		if(cachekey!="undefined") {
 			if(this.coverCacheWidthMax>0) this.cachelist[cachekey] = FormatCover(image, this.coverCacheWidthMax, this.coverCacheWidthMax, false, "addToCache", globalProperties.keepProportion);
 			else this.cachelist[cachekey] = image;
+			imageCacheLruTouch(this, cachekey);
 		}
 	}
 	this.setMaxWidth = function(maxWidth){		
