@@ -1618,9 +1618,15 @@ function eval_caption_title(metadb){
 	if(metadb)
 		caption_title = fb.TitleFormat(lxFillFormat(properties.tracktitle_format)).EvalWithMetadb(metadb).replace(/\r?\n/gm, ' ');
 }
-/* 广播到了以后重算一次标题 */
+/* 广播到了以后重算一次标题；洛雪元数据推送很密，100ms 合并一次重绘 */
+var lx_refresh_timer = 0;
 function lxRefresh() {
-	try { eval_caption_title(fb.GetNowPlaying()); window.Repaint(); } catch (e) { }
+	try { eval_caption_title(fb.GetNowPlaying()); } catch (e) { return; }
+	if (lx_refresh_timer) return;
+	lx_refresh_timer = setTimeout(function() {
+		lx_refresh_timer = 0;
+		window.Repaint();
+	}, 100);
 }
 function on_playback_stop(reason) {
 	switch(reason) {

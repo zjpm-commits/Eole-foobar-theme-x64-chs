@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.01-0944",
-  "generated": "2026-12-01T01:44:15Z",
+  "version": "2026.12.01-1116",
+  "generated": "2026-12-01T03:17:00Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -4551,9 +4551,9 @@
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1795919432,
-      "md5": "704de815858c20bc5eab7e8d9be74522",
-      "md5lf": "491e090e77dfecd33d18b1d0bce46626"
+      "mtime": 1796093608,
+      "md5": "ac8d375f53cd86d6581fc3f94f331ef4",
+      "md5lf": "674c34e4bb564c5649862cbe9f1e3f4a"
     },
     {
       "path": "Eole/js/lyrics_title.js",
@@ -4581,9 +4581,9 @@
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1795919298,
-      "md5": "9f97e50f07c86efe271309ee924c0459",
-      "md5lf": "d4d945547aa0839cf0986c1283a9a0c7"
+      "mtime": 1796093956,
+      "md5": "1ad53521f956fdf698d38bf345b97a35",
+      "md5lf": "15187fee2cfd89eccd52a66bb925d829"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
@@ -4593,9 +4593,9 @@
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1795919298,
-      "md5": "a78abcc2abd8c9dfdd2602c2840a0bad",
-      "md5lf": "74e8f9b6e6ff46a62fe77f77b75faaaa"
+      "mtime": 1796093968,
+      "md5": "c4d166272414027df80fdd76471d309f",
+      "md5lf": "77114729586455dd815ab496a6605b75"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
@@ -4617,9 +4617,9 @@
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1796063771,
-      "md5": "211a46010997d4b6a649bdccad66ee63",
-      "md5lf": "309dca96d3d9d9fce2b01ced9d55fd98"
+      "mtime": 1796093615,
+      "md5": "73662fb8d5cc77d3de4e280c4182ebf4",
+      "md5lf": "9786dfb4409d5cdd595e92c8a1dcfb53"
     },
     {
       "path": "Eole/js/TrackInfo.js",

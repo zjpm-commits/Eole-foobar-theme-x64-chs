@@ -1805,6 +1805,36 @@ oBrowser = function(name) {
         repaint_cover1 = repaint_cover2;
     };
 
+    /* 只重绘正在播放的那一行：时间每秒跳一次，没必要整面板重绘 */
+    this.repaintNowPlayingRow = function() {
+        if (!window.IsVisible) return;
+        var np_y = this.nowplaying_y;
+        if (typeof np_y != "number" || isNaN(np_y)) return;
+        var rh = properties.rowHeight;
+        var top = Math.max(this.y, np_y);
+        var bot = Math.min(this.y + this.h, np_y + rh);
+        if (bot > top) window.RepaintRect(this.x, top, this.w, bot - top);
+    };
+
+    /* 行封面按目标尺寸缓存：开了分组头时 cover_img 还是缩略图原尺寸，
+       每帧直接往几十像素上画会反复重采样；按“源图身份 + 目标尺寸”缓存一份 */
+    this.getTrackRowCover = function(g, w, h) {
+        var grp = this.groups[g];
+        if (!grp) return null;
+        var src = grp.cover_img;
+        if (!src || typeof src == "string") return null;
+        if (grp.trc_src === src && grp.trc_w === w && grp.trc_h === h) return grp.trc_img;
+        var out = src;
+        try {
+            if (src.Width > w || src.Height > h) out = FormatCover(src, w, h, false);
+        } catch (eTRC) { out = src; }
+        grp.trc_src = src;
+        grp.trc_w = w;
+        grp.trc_h = h;
+        grp.trc_img = out;
+        return out;
+    };
+
     this.setSize = function(x, y, w, h) {
         this.x = x;
 
@@ -3177,7 +3207,8 @@ oBrowser = function(name) {
 													this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
-												gr.DrawImage(this.groups[g].cover_img, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, this.groups[g].cover_img.Width, this.groups[g].cover_img.Height,0,255);
+												var Track_row_cover = this.getTrackRowCover(g, TrackCover_w, TrackCover_h);
+												if(Track_row_cover) gr.DrawImage(Track_row_cover, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, Track_row_cover.Width, Track_row_cover.Height,0,255);
 												if(!properties.circleMode)
 													gr.FillSolidRect(TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, colors.playing_cover_overlay);
 												else {
@@ -3247,7 +3278,8 @@ oBrowser = function(name) {
 													this.groups[g].cover_img.ApplyMask(coverMask);
 													this.groups[g].mask_applied = true;
 												}
-												gr.DrawImage(this.groups[g].cover_img, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, this.groups[g].cover_img.Width, this.groups[g].cover_img.Height,0,255);
+												var Track_row_cover = this.getTrackRowCover(g, TrackCover_w, TrackCover_h);
+												if(Track_row_cover) gr.DrawImage(Track_row_cover, TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w, TrackCover_h, 0, 0, Track_row_cover.Width, Track_row_cover.Height,0,255);
 												if(!properties.circleMode)
 													gr.DrawRect(TrackCover_x+8, ay+cover.trackMargin+TrackCover_y, TrackCover_w-1, TrackCover_h-1, 1.0, colors.cover_rectline);
 												else {
@@ -6648,9 +6680,7 @@ function on_playback_time(time) {
 		} else if(!g_metadb) g_metadb = fb.GetNowPlaying();
 
 		if(!cSettings.visible) {
-			if(brw.nowplaying_y + properties.rowHeight > brw.y && brw.nowplaying_y < brw.y + brw.h) {
-				brw.repaint();
-			};
+			brw.repaintNowPlayingRow();
 		};
 	} else if(plman.PlayingPlaylist==g_active_playlist) recalculate_time = true;
 };
@@ -6664,7 +6694,7 @@ function on_playback_seek(time) {
 		} else {
 			g_time_remaining = properties.tf_time_remaining.Eval(true);
 		}
-		brw.repaint();
+		if(plman.PlayingPlaylist==g_active_playlist) brw.repaintNowPlayingRow();
 	} else recalculate_time = true;
 };
 //=================================================// Playlist Callbacks

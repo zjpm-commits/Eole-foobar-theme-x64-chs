@@ -259,14 +259,7 @@ function on_load_image_done(tid, image){
 
                 if(!isScrolling && !cScrollBar.timerID) {
                     if(k < brw.groups.length && k >= g_start_ && k <= g_end_) {
-                        if(!timers.coverDone) {
-                            timers.coverDone = setTimeout(function() {
-                                g_1x1 = false;
-                                brw.repaint();
-                                timers.coverDone && clearTimeout(timers.coverDone);
-                                timers.coverDone = false;
-                            }, 5);
-                        };
+                        brw.queueCoverRepaint(k);
                     } else {
                         if(!timers.coverDone) {
                             timers.coverDone = setTimeout(function() {
@@ -294,14 +287,7 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
                     brw.groups[i].cover_img = g_image_cache.getit(metadb, i, image);
 
                         if(i < brw.groups.length && i >= g_start_ && i <= g_end_) {
-                            if(!timers.coverDone) {
-                                timers.coverDone = setTimeout(function() {
-                                    g_1x1 = false;
-                                    brw.repaint();
-                                    timers.coverDone && clearTimeout(timers.coverDone);
-                                    timers.coverDone = false;
-                                }, 5);
-                            };
+                            brw.queueCoverRepaint(i);
                         } else {
                             g_1x1 = true;
                             window.RepaintRect(0, 0, 1, 1);
@@ -318,14 +304,7 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
             if(brw.groups[i].metadb) {
                 brw.groups[i].cover_img = g_image_cache.getit(metadb, i, image);
                     if(i < brw.groups.length && i >= g_start_ && i <= g_end_) {
-                        if(!timers.coverDone) {
-                            timers.coverDone = setTimeout(function() {
-                                g_1x1 = false;
-                                brw.repaint();
-                                timers.coverDone && clearTimeout(timers.coverDone);
-                                timers.coverDone = false;
-                            }, 5);
-                        };
+                        brw.queueCoverRepaint(i);
                     } else {
                         g_1x1 = true;
                         window.RepaintRect(0, 0, 1, 1);
@@ -1611,6 +1590,38 @@ oBrowser = function(name) {
     };
     this.repaint = function() {
         repaint_main1 = repaint_main2;
+    };
+
+    /* 封面到达时只重绘对应格子：批量加载封面时整面板重绘最贵 */
+    this.repaintGroup = function(i) {
+        if (!window.IsVisible) return;
+        var grp = this.groups[i];
+        if (!grp || typeof grp.x != "number" || typeof grp.y != "number") {
+            this.repaint();
+            return;
+        }
+        var cw = this.thumbnailWidth || 200;
+        var chh = this.rowHeight || 200;
+        var x1 = Math.max(this.x, grp.x - 2);
+        var y1 = Math.max(this.y, grp.y - 2);
+        var x2 = Math.min(this.x + this.w, grp.x + cw + 2);
+        var y2 = Math.min(this.y + this.h, grp.y + chh + 2);
+        if (x2 > x1 && y2 > y1) window.RepaintRect(x1, y1, x2 - x1, y2 - y1);
+    };
+
+    /* 5ms 内到达的封面攒成一批：少量按格子重绘，多了才整面板 */
+    this.queueCoverRepaint = function(i) {
+        if (!this.coverPending) this.coverPending = [];
+        if (this.coverPending.indexOf(i) < 0) this.coverPending.push(i);
+        if (this._coverTimer) return;
+        var self = this;
+        this._coverTimer = setTimeout(function() {
+                self._coverTimer = 0;
+                var list = self.coverPending || [];
+                self.coverPending = [];
+                if (list.length > 3) self.repaint();
+                else for (var k = 0; k < list.length; k++) self.repaintGroup(list[k]);
+            }, 5);
     };
 
 	this.get_metrics = function() {

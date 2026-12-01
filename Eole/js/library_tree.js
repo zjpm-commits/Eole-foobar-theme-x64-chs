@@ -1287,8 +1287,14 @@ function panel_operations() {
         }
     }
     this.tooltip = window.GetProperty("工具提示", true);
+    /* 一次交互里往往连着调好几次 tree_paint：合并到下一个 tick 只重绘一次 */
+    var tree_paint_timer = 0;
     this.tree_paint = function() {
-        window.Repaint();
+        if (tree_paint_timer) return;
+        tree_paint_timer = setTimeout(function() {
+            tree_paint_timer = 0;
+            window.Repaint();
+        }, 0);
     }
     this.view_by = window.GetProperty("系统·查看依据", 1);
     this.calc_text = function() {
