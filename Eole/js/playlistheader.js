@@ -2,6 +2,10 @@
 	panelName: 'playlistheader',
 	darklayout: window.GetProperty("显示·深色布局", false),
 	displayToggleBtns: window.GetProperty("显示·切换按钮", true),
+	showGroupToggle: window.GetProperty("显示·分组开关", true),
+	showTemplateToggle: window.GetProperty("显示·乐章开关", true),
+	showAutoToggle: window.GetProperty("显示·自动开关", true),
+	showStats: window.GetProperty("显示·统计", true),
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
     filtred_playlist_idx: window.GetProperty("属性·筛选结果播放列表索引", -1),		
 	panelFontAdjustement: -2,     /* 各自 -1：-1 → -2（最小档） */
@@ -30,8 +34,11 @@ var group_toggle_imgs = { off: null, on: null, hover_on: null, hover_off: null }
 var sgSwitchW = 38, sgSwitchH = 18, sgSwitchArc = 9, sgSwitchGap = 6, sgKnobD = 12, sgKnobPad = 3;
 var sgLabelW = 28, sgLabelTxt = "分组";
 var sgTemplateLabelW = 28, sgTemplateLabelTxt = "乐章";
+var sgAutoLabelW = 28, sgAutoLabelTxt = "自动";
 var sgToggleW = 72, sgToggleH = 22, sgToggleShift = 24, sgToggleGap = 10;
-var sgTemplateToggleW = 72;
+var sgTemplateToggleW = 72, sgAutoToggleW = 72;
+/* 自动分组：默认关闭，只控制 BottomPlaylist；NowPlayingPlaylist 不跟随 */
+var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
 
@@ -124,21 +131,24 @@ function setGroupToggleBtn() {
 	sgToggleNeedRebuild = !(fnt && typeof g_fname !== 'undefined' && g_fname);
 	if (!fnt) { try { fnt = gdi.Font("Microsoft YaHei UI", 14); } catch (eFT1) { fnt = null; } }
 	if (!fnt) { try { fnt = gdi.Font("Segoe UI", 14); } catch (eFT2) { fnt = null; } }
-	var wl = 0, w_shift = 0, wl2 = 0;
+	var wl = 0, w_shift = 0, wl2 = 0, wl3 = 0;
 	try {
 		var tmp = gdi.CreateImage(1, 1);
 		var gtm = tmp.GetGraphics();
 		wl = gtm.CalcTextWidth(sgLabelTxt, fnt);
 		wl2 = gtm.CalcTextWidth(sgTemplateLabelTxt, fnt);
+		wl3 = gtm.CalcTextWidth(sgAutoLabelTxt, fnt);
 		/* 按钮整体右移 2 个字距（即“分组”二字宽） */
 		w_shift = gtm.CalcTextWidth(sgLabelTxt, fnt);
 		tmp.ReleaseGraphics(gtm);
-	} catch (eMW) { wl = 0; w_shift = 0; wl2 = 0; }
+	} catch (eMW) { wl = 0; w_shift = 0; wl2 = 0; wl3 = 0; }
 	if (!isFinite(wl) || wl <= 0) wl = 28;
 	if (!isFinite(wl2) || wl2 <= 0) wl2 = wl;
+	if (!isFinite(wl3) || wl3 <= 0) wl3 = wl;
 	if (!isFinite(w_shift) || w_shift <= 0) w_shift = 28;
 	sgLabelW = wl;
 	sgTemplateLabelW = wl2;
+	sgAutoLabelW = wl3;
 	/* 偏移量不参与按钮自身宽度，但绘制时以自增后的 x 为准 */
 	sgToggleShift = w_shift;
 	/* 总宽 = 文字 + 间距 + 轨道 */
@@ -146,6 +156,8 @@ function setGroupToggleBtn() {
 	if (!isFinite(sgToggleW) || sgToggleW < 40) sgToggleW = 72;
 	sgTemplateToggleW = sgTemplateLabelW + sgSwitchGap + sgSwitchW;
 	if (!isFinite(sgTemplateToggleW) || sgTemplateToggleW < 40) sgTemplateToggleW = sgToggleW;
+	sgAutoToggleW = sgAutoLabelW + sgSwitchGap + sgSwitchW;
+	if (!isFinite(sgAutoToggleW) || sgAutoToggleW < 40) sgAutoToggleW = sgToggleW;
 	sgToggleH = px_h;
 }
 function refreshTemplateToggleBtn() {
@@ -160,6 +172,12 @@ function refreshGroupToggleBtn() {
 	buttons.groupToggle.h = sgToggleH;
 	buttons.groupToggle.tooltip_text = "分组标题：" + (sgState ? "开" : "关") + "（点击切换）";
 }
+function refreshAutoToggleBtn() {
+	if (typeof buttons === 'undefined' || !buttons || !buttons.autoToggle) return;
+	buttons.autoToggle.w = sgAutoToggleW;
+	buttons.autoToggle.h = sgToggleH;
+	buttons.autoToggle.tooltip_text = "自动分组：" + (sgAuto ? "开" : "关") + "（仅底部播放列表）";
+}
 buttons = {
     Settings: new SimpleButton(0, 8, 21, 21, "Settings", "设置...", function () {
         if(plman.PlaylistItemCount(plman.ActivePlaylist)>0) draw_menu(buttons.Settings.x+25,buttons.Settings.y+25);
@@ -171,6 +189,13 @@ buttons = {
         window.Repaint();
         try { window.NotifyOthers("showGroupHeaders_set", sgState); } catch (eSGS1) {}
     },false,group_toggle_imgs.off || settings_off,group_toggle_imgs.hover_off || settings_hover,ButtonStates.normal),
+    autoToggle: new SimpleButton(1, 8, 20, 20, "autoToggle", "自动分组：关（仅底部播放列表）", function () {
+        sgAuto = !sgAuto;
+        try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA0) {}
+        refreshAutoToggleBtn();
+        window.Repaint();
+        try { window.NotifyOthers("autoGroup_set", sgAuto); } catch (eSGA1) {}
+    },false,settings_off,settings_hover,ButtonStates.normal),
     templateToggle: new SimpleButton(1, 8, 20, 20, "templateToggle", "分组方式：按专辑（默认）（点击切换）", function () {
         sgClassical = !sgClassical;
         try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT0) {}
@@ -241,6 +266,9 @@ buttons.groupToggle.draw = function (gr) {
 buttons.templateToggle.draw = function (gr) {
 	sgDrawPillToggle(gr, this, sgTemplateLabelTxt, sgTemplateLabelW, sgClassical);
 };
+buttons.autoToggle.draw = function (gr) {
+	sgDrawPillToggle(gr, this, sgAutoLabelTxt, sgAutoLabelW, sgAuto);
+};
 
 function positionButtons(){
 	/* 图标已按字号放大并封顶 28px，命中区同步放大并垂直居中 */
@@ -252,15 +280,31 @@ function positionButtons(){
 	buttons.filtersToggle.y = buttons.Settings.y;
 	buttons.filtersToggle.x=ww-38;
 	buttons.Settings.x=ww-40;
-	buttons.groupToggle.x = 1 + sgToggleShift;
-	buttons.templateToggle.x = buttons.groupToggle.x + sgToggleW + sgToggleGap;
-	/* 垂直居中，和标题栏主标题同一条中线 */
+	/* 三个胶囊按可见状态重新排；隐藏的不占位 */
+	var bx = 1;
 	buttons.groupToggle.y = Math.round((wh - sgToggleH) / 2);
 	buttons.templateToggle.y = buttons.groupToggle.y;
-	/* 标题文字起点跟随两个开关的实际宽度 */
-	margin_left = buttons.templateToggle.x + sgTemplateToggleW + 8;
+	buttons.autoToggle.y = buttons.groupToggle.y;
+	if(properties.showGroupToggle){
+		buttons.groupToggle.x = bx + sgToggleShift;
+		bx = buttons.groupToggle.x + sgToggleW + sgToggleGap;
+	}
+	if(properties.showTemplateToggle){
+		buttons.templateToggle.x = bx;
+		bx = buttons.templateToggle.x + sgTemplateToggleW + sgToggleGap;
+	}
+	if(properties.showAutoToggle){
+		buttons.autoToggle.x = bx;
+		bx = buttons.autoToggle.x + sgAutoToggleW + sgToggleGap;
+	}
+	/* 标题文字起点跟随最后一个可见开关 */
+	margin_left = bx + 8;
+	buttons.groupToggle.state = properties.showGroupToggle ? ButtonStates.normal : ButtonStates.hide;
+	buttons.templateToggle.state = properties.showTemplateToggle ? ButtonStates.normal : ButtonStates.hide;
+	buttons.autoToggle.state = properties.showAutoToggle ? ButtonStates.normal : ButtonStates.hide;
 	refreshGroupToggleBtn();
 	refreshTemplateToggleBtn();
+	refreshAutoToggleBtn();
 
 	if(properties.darklayout){
 
@@ -292,6 +336,8 @@ var TF = {
 	artist: "$if(%length%,%artist%,'流媒体')",
 	album: "$if2(%album% ['('%date%')'],$if(%length%,'单曲','网络电台'))",
 	date: "$if2($year(%date%),)",
+	/* 真实专辑键：专辑名 + 专辑艺术家；缺失时退回文件路径，避免所有单曲并成一张 */
+	album_key: "$if2(%album% ^^ %album artist%,$if2(%path%,'?'))",
 }
 TF.genre_artist_album_date = TF.genre + ' ^^ ' + TF.artist + ' ^^ ' + TF.album + ' ^^ ' + TF.date;
 
@@ -399,6 +445,35 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 		}
     }
 }
+function buildDisplayMenu(parent) {
+	var m = window.CreatePopupMenu();
+	m.AppendMenuItem(MF_STRING, 4960, "分组");
+	m.CheckMenuItem(4960, properties.showGroupToggle);
+	m.AppendMenuItem(MF_STRING, 4961, "乐章");
+	m.CheckMenuItem(4961, properties.showTemplateToggle);
+	m.AppendMenuItem(MF_STRING, 4962, "自动");
+	m.CheckMenuItem(4962, properties.showAutoToggle);
+	m.AppendMenuItem(MF_STRING, 4989, "切换");
+	m.CheckMenuItem(4989, properties.displayToggleBtns);
+	m.AppendMenuItem(MF_STRING, 4970, "统计");
+	m.CheckMenuItem(4970, properties.showStats);
+	m.AppendTo(parent, MF_STRING, "显示");
+}
+function toggleHeaderVisible(id) {
+	switch(id) {
+	case 4960: properties.showGroupToggle = !properties.showGroupToggle; window.SetProperty("显示·分组开关", properties.showGroupToggle); break;
+	case 4961: properties.showTemplateToggle = !properties.showTemplateToggle; window.SetProperty("显示·乐章开关", properties.showTemplateToggle); break;
+	case 4962: properties.showAutoToggle = !properties.showAutoToggle; window.SetProperty("显示·自动开关", properties.showAutoToggle); break;
+	case 4989:
+		properties.displayToggleBtns = !properties.displayToggleBtns;
+		window.NotifyOthers("display_toggle_buttons", properties.displayToggleBtns);
+		window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
+		break;
+	case 4970: properties.showStats = !properties.showStats; window.SetProperty("显示·统计", properties.showStats); g_pinfo.items_width = -1; break;
+	}
+	positionButtons();
+	window.Repaint();
+}
 function draw_settings_menu(x, y) {
     var basemenu = window.CreatePopupMenu();
 	if (typeof x == "undefined") x=20;
@@ -425,13 +500,15 @@ function draw_settings_menu(x, y) {
 	FiltersMenu.CheckMenuItem(4994, (filter2_state.isActive()));
 	FiltersMenu.AppendMenuItem((filters_panel_state.isActive() ? MF_STRING : MF_GRAYED | MF_DISABLED), 4995, "启用第 3 个筛选器");
 	FiltersMenu.CheckMenuItem(4995, (filter3_state.isActive()));
-	basemenu.AppendMenuItem(MF_STRING, 4989, "显示切换按钮");
-	basemenu.CheckMenuItem(4989, properties.displayToggleBtns);
+	buildDisplayMenu(basemenu);
 
     idx = 0;
     idx = basemenu.TrackPopupMenu(x, y, 0x0008);
 
     switch (true) {
+    case (idx == 4960): case (idx == 4961): case (idx == 4962): case (idx == 4970):
+		toggleHeaderVisible(idx);
+        break;
     case (idx == 4989):
 		properties.displayToggleBtns=!properties.displayToggleBtns;
         window.NotifyOthers("display_toggle_buttons",properties.displayToggleBtns);
@@ -522,9 +599,8 @@ function draw_menu(x, y) {
 	FiltersMenu.AppendMenuItem((filters_panel_state.isActive() ? MF_STRING : MF_GRAYED | MF_DISABLED), 4995, "启用第 3 个筛选器");
 	FiltersMenu.CheckMenuItem(4995, (filter3_state.isActive()));
 	FiltersMenu.AppendTo(panelsMenu, MF_STRING, "筛选器");
-	panelsMenu.AppendMenuItem(MF_STRING, 4989, "显示切换按钮");
-	panelsMenu.CheckMenuItem(4989, properties.displayToggleBtns);
 	panelsMenu.AppendTo(basemenu, MF_STRING, "面板位置");
+	buildDisplayMenu(basemenu);
 
 	if(!plman.IsAutoPlaylist(plman.ActivePlaylist)){
 		var SortMenu = window.CreatePopupMenu(); //Custom Entries
@@ -579,6 +655,9 @@ function draw_menu(x, y) {
         break;
     case (idx == 2998):
         removeItems(false,plman.ActivePlaylist);
+        break;
+    case (idx == 4960): case (idx == 4961): case (idx == 4962): case (idx == 4970):
+		toggleHeaderVisible(idx);
         break;
     case (idx == 2989):
 		properties.displayToggleBtns=!properties.displayToggleBtns;
@@ -675,12 +754,11 @@ function draw_menu(x, y) {
 	case (idx == 3011):
 		plman.SortByFormat(plman.ActivePlaylist,"");
 		break;
+    case (idx == 4960): case (idx == 4961): case (idx == 4962): case (idx == 4970):
+		toggleHeaderVisible(idx);
+        break;
     case (idx == 4989):
-		properties.displayToggleBtns=!properties.displayToggleBtns;
-        window.NotifyOthers("display_toggle_buttons", properties.displayToggleBtns);
-		window.SetProperty("显示·切换按钮", properties.displayToggleBtns);
-		positionButtons();
-        window.Repaint();
+		toggleHeaderVisible(4989);
         break;
     case (idx == 4988):
 		if(properties.savedFilterState>=0 && !properties.displayToggleBtns) filters_panel_state.setValue(properties.savedFilterState);
@@ -799,11 +877,14 @@ function saveFilterState(){
 
 playlistInfo = function(){
 	this.selected_count = 0;
+	this.selected_albums_count = 0;
 	this.refresh_needed = 0;
 	this.populate = function() {
 		this.playlist_name=plman.GetPlaylistName(plman.ActivePlaylist);
 		this.plist_items = plman.GetPlaylistItems(plman.ActivePlaylist);
 		this.items_count=this.plist_items.Count;
+		this.album_map = {};
+		this.albums_count = 0;
 		if (this.items_count === 0) {
 			this.time_txt = '';
 			this.setTexts();
@@ -813,8 +894,10 @@ playlistInfo = function(){
 			i=0;this.totalTime=0;
 			while (i < this.items_count) {
 				this.totalTime += this.plist_items[i].Length;
+				this.album_map[TF.album_key.EvalWithMetadb(this.plist_items[i])] = true;
 				i++;
 			}
+			this.albums_count = Object.keys(this.album_map).length;
 			this.setTexts(); 
 			return;
 		}
@@ -836,6 +919,7 @@ playlistInfo = function(){
 		this.artists = all_metas[1];
 		this.albums = all_metas[2];
 		this.dates = all_metas[3];
+		this.album_map[TF.album_key.EvalWithMetadb(this.plist_items[0])] = true;
 
 		i=1;
 		while(i < this.items_count){
@@ -858,8 +942,10 @@ playlistInfo = function(){
 			}
 
 			this.totalTime+=this.plist_items[i].Length;
+			this.album_map[TF.album_key.EvalWithMetadb(this.plist_items[i])] = true;
 			i++;
 		}
+		this.albums_count = Object.keys(this.album_map).length;
 
 		if(multiples_genres) {
 			this.genres="";
@@ -882,9 +968,11 @@ playlistInfo = function(){
 		if(this.selected_count>1) {
 			var timetodraw = this.selected_time;
 			var displayed_count = this.selected_count;
+			var displayed_albums = this.selected_albums_count;
 		} else {
 			var timetodraw = this.totalTime;
 			var displayed_count = this.items_count;
+			var displayed_albums = this.albums_count;
 		}
 		if(displayed_count>0) {
 			
@@ -903,7 +991,7 @@ playlistInfo = function(){
             txt_mins = (totalM > 0) ? `${totalM}分钟 ` : '';
 
 			this.time_txt = `${txt_month}${txt_week}${txt_day}${txt_hour}${txt_mins}${totalS}秒`;
-			this.items_txt=displayed_count+'张专辑';
+			this.items_txt=displayed_albums+'张专辑';
 
 			// Main Text, Left justified
 			var filtered_playlist = "";
@@ -955,6 +1043,12 @@ playlistInfo = function(){
 		selected_items = plman.GetPlaylistSelectedItems(plman.ActivePlaylist);
 		this.selected_time = 0;
 		this.selected_count = selected_items.Count;
+		this.selected_albums_count = 0;
+		if(this.selected_count>0) {
+			var sg_sel_albums = {};
+			for(var si=0;si<this.selected_count;si++) sg_sel_albums[TF.album_key.EvalWithMetadb(selected_items[si])] = true;
+			this.selected_albums_count = Object.keys(sg_sel_albums).length;
+		}
 		if(this.selected_count>1 || old_selected_count>1 ) g_pinfo.refresh(false,3);
 		selected_items = undefined;
 	}
@@ -991,8 +1085,12 @@ function on_paint(gr) {
 
 
 
-	if(g_pinfo.items_width < 0) {
-		g_pinfo.items_width = gr.CalcTextWidth(`${g_pinfo.time_txt} ${g_pinfo.items_txt}`, g_font.plus1);
+	if(properties.showStats) {
+		if(g_pinfo.items_width < 0) {
+			g_pinfo.items_width = gr.CalcTextWidth(`${g_pinfo.time_txt} ${g_pinfo.items_txt}`, g_font.plus1);
+		}
+	} else {
+		g_pinfo.items_width = 0;
 	}
 	if(g_pinfo.main_txt_width < 0) {
 		g_pinfo.main_txt_width = gr.CalcTextWidth(g_pinfo.main_txt, g_font.plus2);
@@ -1007,7 +1105,7 @@ function on_paint(gr) {
 	}
 
 	gr.GdiDrawText(g_pinfo.main_txt, g_font.plus2, colors.normal_txt, margin_left, 1, main_txt_space, wh - 2, DT_VCENTER | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
-	gr.GdiDrawText(g_pinfo.time_txt+((g_pinfo.time_txt !== "") ? ", " : "") + g_pinfo.items_txt, g_font.plus1, colors.faded_txt, 53, 0, ww - time_txt_right_margin, wh, DT_VCENTER | DT_END_ELLIPSIS | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX);
+	if(properties.showStats) gr.GdiDrawText(g_pinfo.time_txt+((g_pinfo.time_txt !== "") ? ", " : "") + g_pinfo.items_txt, g_font.plus1, colors.faded_txt, 53, 0, ww - time_txt_right_margin, wh, DT_VCENTER | DT_END_ELLIPSIS | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX);
 
 	showTitleTooltip = (g_pinfo.main_txt_width >  main_txt_space);
 
@@ -1280,6 +1378,12 @@ function on_notify_data(name, info) {
 			refreshGroupToggleBtn();
 			window.Repaint();
 		break;
+		case "autoGroup_state_bottom":
+			sgAuto = !!info;
+			try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA2) {}
+			refreshAutoToggleBtn();
+			window.Repaint();
+		break;
 		case "groupTemplate_state":
 			/* 播放列表面板回传的真实分组方式：info 为 {index, classical}，也兼容直接传布尔 */
 			if (info && typeof info === 'object') sgClassical = !!info.classical;
@@ -1301,5 +1405,10 @@ function on_init(){
 	/* 问一次播放列表面板的真实状态，按钮才不会和面板脱节 */
 	try { window.NotifyOthers("showGroupHeaders_query", true); } catch (eSGQ) {}
 	try { window.NotifyOthers("groupTemplate_query", true); } catch (eGTQ) {}
+	try { window.NotifyOthers("autoGroup_query", true); } catch (eAGQ) {}
+	/* 播放列表面板可能比表头晚加载，补发一次已保存的自动状态 */
+	if (sgAuto) setTimeout(function(){
+		try { window.NotifyOthers("autoGroup_set", true); } catch (eAGS) {}
+	}, 400);
 }
 on_init();

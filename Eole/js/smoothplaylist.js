@@ -168,7 +168,7 @@ var GROUP_TEMPLATES = [
     }
 ];
 /* ---------- 「按专辑（古典）」：流派判定 + 文件名猜作品 / 乐章 ---------- */
-var SG_CLASSICAL_GENRES = ["classical", "classique", "古典", "交响乐"];
+var SG_CLASSICAL_GENRES = ["classical", "classique", "古典", "交响乐", "baroque", "romantic", "opera", "chamber", "concerto", "sonata", "symphony"];
 var sgTF_cls = null;
 var sg_cls_cache = {};
 function sgIsClassicalGenre(genre) {
@@ -287,7 +287,8 @@ function sgNotifyGroupTemplateState(){
 /* 统一切换分组模板：菜单与表头开关都走这里，避免两处逻辑分叉。
    force = true 时即使属性里已经是这个模板也重画一遍（多个播放列表面板之间
    属性与画面可能不同步，靠“相等就跳过”会让某个面板一直停在旧分组上）。 */
-function sgSetGroupTemplate(gmIdx, call_id, force){
+function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
+    if (!fromAuto) sgAutoManualOverride();
     if (!(gmIdx >= 0 && gmIdx < GROUP_TEMPLATES.length)) return false;
     if (!force && parseInt(properties.groupTemplate, 10) === gmIdx) {
         sgNotifyGroupTemplateState();
@@ -313,6 +314,177 @@ function sgSetGroupTemplate(gmIdx, call_id, force){
     }
     return true;
 }
+
+/* ================= 自动分组（只作用于 BottomPlaylist） =================
+   规则：
+   - 古典曲目占比 >=55% 且 >=5 首（总数 >=8）→ 按专辑（古典）+ 显示组头
+   - 多轨专辑曲目占比 >=40% 且多轨曲目 >=4 首 → 按专辑（默认）+ 显示组头
+   - 否则关闭组头
+   已进入古典/多轨模式后使用较低保持阈值，避免在边界反复跳。
+   手动点「分组」或「乐章」会退出自动，保留用户手动选择。 */
+var sgAutoGroupEnabled = false;
+var sgAutoApplying = false;
+var sgAutoMode = "off";
+var sgAutoSaved = null;
+var sgAutoTF = null;
+var sgAutoCache = {};
+
+function sgAutoTrackInfo(handle) {
+    var ck = "";
+    try { ck = String(handle.RawPath || handle.Path || ""); } catch(eAP) { ck = ""; }
+    if (ck.indexOf("://") !== -1) ck = "";
+    if (ck != "" && sgAutoCache[ck]) return sgAutoCache[ck];
+    if (!sgAutoTF) {
+        sgAutoTF = fb.TitleFormat("$if2(%genre%,) ^^ $if2(%work%,) ^^ $if2(%composer%,) ^^ $if2(%album%,) ^^ $if2(%album artist%,) ^^ $if2(%title%,)");
+    }
+    var out = "";
+    try { out = String(sgAutoTF.EvalWithMetadb(handle)); } catch(eAE) { out = ""; }
+    var parts = out.split(" ^^ ");
+    var genre = (parts[0] || "").trim();
+    var work = (parts[1] || "").trim();
+    var composer = (parts[2] || "").trim();
+    var album = (parts[3] || "").trim();
+    var albumArtist = (parts[4] || "").trim();
+    var title = (parts[5] || "").trim();
+    var score = 0;
+    if (sgIsClassicalGenre(genre)) score += 3;
+    if (work != "") score += 3;
+    if (composer != "") score += 1;
+    if (sgSplitMovement(title)) score += 1;
+    var info = {
+        classical: score >= 4,
+        albumKey: (album != "") ? (album + "\x01" + albumArtist) : ("PATH\x01" + ck + "\x01" + title)
+    };
+    if (ck != "") sgAutoCache[ck] = info;
+    return info;
+}
+
+function sgAutoComputeStats() {
+    var items = plman.GetPlaylistItems(g_active_playlist);
+    var total = items.Count;
+    var stats = { total: total, classical: 0, multiAlbumTracks: 0, multiAlbums: 0 };
+    if (total <= 0) return stats;
+    var albums = {};
+    for (var i = 0; i < total; i++) {
+        var info = sgAutoTrackInfo(items[i]);
+        if (info.classical) stats.classical++;
+        if (!albums[info.albumKey]) albums[info.albumKey] = 0;
+        albums[info.albumKey]++;
+    }
+    for (var k in albums) {
+        if (!albums.hasOwnProperty(k)) continue;
+        if (albums[k] >= 2) {
+            stats.multiAlbums++;
+            stats.multiAlbumTracks += albums[k];
+        }
+    }
+    return stats;
+}
+
+function sgAutoDecide(stats) {
+    var total = stats.total;
+    if (total < 8) return "off";
+    var cRatio = stats.classical / total;
+    var mRatio = stats.multiAlbumTracks / total;
+    /* 保持阈值：已经进入的模式不要因为少量波动立刻退出 */
+    if (sgAutoMode === "classical" && stats.classical >= 5 && cRatio >= 0.40) return "classical";
+    if (sgAutoMode === "album" && mRatio >= 0.30) return "album";
+    /* 进入阈值 */
+    if (stats.classical >= 5 && cRatio >= 0.55) return "classical";
+    if (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) return "album";
+    return "off";
+}
+
+function sgAutoNotifyState() {
+    if (!sgIsBottomPlaylistInstance()) return;
+    try { window.NotifyOthers("autoGroup_state_bottom", !!sgAutoGroupEnabled); } catch(eANS) {}
+}
+
+function sgAutoNotifyHeaders() {
+    if (!sgIsBottomPlaylistInstance()) return;
+    try { window.NotifyOthers("showGroupHeaders_state_bottom", !!properties.showGroupHeaders); } catch(eANH) {}
+}
+
+function sgAutoApplyMode(mode, force) {
+    if (!force && mode === sgAutoMode) return;
+    sgAutoApplying = true;
+    try {
+        if (mode === "classical") {
+            var idx = sgClassicalTemplateIndex();
+            if (idx < 0) idx = 0;
+            properties.groupTemplate = idx;
+            properties.showGroupHeaders = true;
+        } else if (mode === "album") {
+            properties.groupTemplate = 0;
+            properties.showGroupHeaders = true;
+        } else {
+            properties.showGroupHeaders = false;
+        }
+        applyGroupTemplate();
+        get_metrics();
+        brw.populate(is_first_populate = false, 83, false);
+        brw.repaint();
+        sgAutoMode = mode;
+        sgAutoNotifyHeaders();
+        sgNotifyGroupTemplateState();
+    } catch (eAM) {
+        if (typeof console !== "undefined") console.log("ERROR:sgAutoApplyMode: " + (eAM && eAM.message));
+    } finally {
+        sgAutoApplying = false;
+    }
+}
+
+function sgAutoMaybeApply(force) {
+    if (!sgAutoGroupEnabled || sgAutoApplying || !sgIsBottomPlaylistInstance()) return;
+    var stats = sgAutoComputeStats();
+    var mode = sgAutoDecide(stats);
+    if (force || mode !== sgAutoMode) sgAutoApplyMode(mode, force);
+}
+
+function sgSetAutoGroup(enabled) {
+    if (!sgIsBottomPlaylistInstance()) return;
+    enabled = !!enabled;
+    if (enabled === sgAutoGroupEnabled) {
+        sgAutoNotifyState();
+        return;
+    }
+    if (enabled) {
+        sgAutoSaved = {
+            groupTemplate: parseInt(properties.groupTemplate, 10) || 0,
+            showGroupHeaders: !!properties.showGroupHeaders
+        };
+        sgAutoGroupEnabled = true;
+        sgAutoMode = "off";
+        sgAutoNotifyState();
+        if (typeof brw !== "undefined" && brw && brw.list && brw.list.length > 0) sgAutoMaybeApply(true);
+    } else {
+        sgAutoGroupEnabled = false;
+        var saved = sgAutoSaved;
+        sgAutoSaved = null;
+        sgAutoMode = "off";
+        if (saved) {
+            properties.groupTemplate = saved.groupTemplate;
+            properties.showGroupHeaders = saved.showGroupHeaders;
+            applyGroupTemplate();
+            get_metrics();
+            brw.populate(is_first_populate = false, 84, false);
+            brw.repaint();
+            sgAutoNotifyHeaders();
+            sgNotifyGroupTemplateState();
+        }
+        sgAutoNotifyState();
+    }
+}
+
+/* 用户手动操作分组/模板：退出自动，不回滚，保留手动结果 */
+function sgAutoManualOverride() {
+    if (!sgAutoGroupEnabled) return;
+    sgAutoGroupEnabled = false;
+    sgAutoSaved = null;
+    sgAutoMode = "off";
+    sgAutoNotifyState();
+}
+
 function setShowHeaderBar(){
 	if(getTrackInfosState() && window.Name!="BottomPlaylist" && layout_state.isEqual(0)) properties.showHeaderBar = properties.showHeaderBarTrackInfosOn;
 	else properties.showHeaderBar = properties.showHeaderBarTrackInfosOff;
@@ -1672,6 +1844,14 @@ function sgHeaderRowsOf(groupId) {
     if (gp && gp.headerTotalRows) return gp.headerTotalRows;
     return properties.groupHeaderRowsNumber;
 }
+/* 当前布局/单双行状态下，一个组应插入的组头行数。
+   子组只占 1 行；古典模板首组带作品名时再多 1 行。 */
+function sgHeaderRowsForGroup(gr) {
+    if (!gr) return properties.groupHeaderRowsNumber;
+    var n = gr.isSub ? 1 : properties.groupHeaderRowsNumber;
+    if (!gr.isSub && properties.isClassicalTemplate && gr.subTitle) n += 1;
+    return n;
+}
 /* 阿拉伯数字转中文序号（1→一），用于作品名行的“一、二、三、…”前缀 */
 function sgCnNumeral(n) {
     var d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
@@ -2280,9 +2460,7 @@ oBrowser = function(name) {
                             workSeqInAlbum += 1;
                             this.groups[g].workIndex = workSeqInAlbum;
                         }
-                        var hRows = this.groups[g].isSub ? 1 : properties.groupHeaderRowsNumber;
-						/* 古典模板首组多占一行：把该组第一个作品名独立成一行，画在首个曲目上方 */
-						if(!this.groups[g].isSub && isCls && this.groups[g].subTitle) hRows += 1;
+                        var hRows = sgHeaderRowsForGroup(this.groups[g]);
 						if (lxInfo0) {
 							var lxGs = this.groups[g].groupkeysplit;
 							if (lxGs) {
@@ -2384,7 +2562,10 @@ oBrowser = function(name) {
 
 			this.groups[i].rowId = r;
 			/* 子组只占 1 行头（作品名），专辑组仍用设置里的行数 */
-			var headerTotalRows = this.groups[i].headerTotalRows || properties.groupHeaderRowsNumber;
+			/* 每次重建都按当前布局重算，不能沿用上一次 populate 留下的 headerTotalRows：
+			   大面板/迷你、单行/双行切换时组头行数会变，旧值会让 draw() 的 case 对不上。 */
+			var headerTotalRows = sgHeaderRowsForGroup(this.groups[i]);
+			this.groups[i].headerTotalRows = headerTotalRows;
 			if(properties.showGroupHeaders) {
 				for(k=0; k < headerTotalRows; k++) {
 					this.rows[r] = new Object();
@@ -2505,6 +2686,8 @@ oBrowser = function(name) {
         g_first_populate_done = true;
 		this.rating_rowId = -1;
 		Update_Required_function.indexOf("brw.populate(false") !== -1 && (Update_Required_function = "");
+		/* 列表内容/排序变化后重算一次自动分组；滚动和重绘不走这里 */
+		try { if (sgAutoGroupEnabled && !sgAutoApplying) sgAutoMaybeApply(false); } catch(eAGA) {}
     };
 
     this.getlimits = () => {
@@ -2807,9 +2990,10 @@ oBrowser = function(name) {
 
 								}
 							}
-							/* 组头块顶部；line_vertical_fix 原本用来让分隔线离开封面一点，
-							   但组头上方不再留空行时会落进上一个曲目行里，这里钳住不越过块顶 */
-							var sg_gh_top_y = ay - ((ghrh - 1) * ah);
+							/* 组头块顶部以当前行自己的序号为准，而不是缓存的 ghrh：
+							   布局/单双行切换后行号可能和缓存差一行，用旧值会把标题推到上一组。 */
+							var sg_gh_rows = Math.max(1, this.rows[i].type);
+							var sg_gh_top_y = ay - ((sg_gh_rows - 1) * ah);
 							var sg_gh_line_y = sg_gh_top_y - line_vertical_fix;
 							if(sg_gh_line_y < sg_gh_top_y) sg_gh_line_y = sg_gh_top_y;
                             if(this.groups[g].selected) {
@@ -2872,15 +3056,16 @@ oBrowser = function(name) {
 									var dx = (cover.max_w - cv_w) / 2;
 									var dy = (cover.max_h - cv_h) / 2;
 									var cv_x = Math.floor(ax + dx + 1)+6;
-									var cv_y = Math.floor(ay + dy - ((ghrh - 1) * ah))+this.groups[g].group_height_fix-1;
+									var cv_y = Math.floor(sg_gh_top_y + dy)+this.groups[g].group_height_fix-1;
 								} else {
 									var cv_w = coverWidth - cover.margin * 2-cover.padding;
 									var cv_h = coverWidth - cover.margin * 2-cover.padding;
 									var dx = (cover.max_w - cv_w) / 2;
 									var dy = (cover.max_h - cv_h) / 2;
 									var cv_x = Math.floor(ax + dx + 1)-2;
-									var cv_y = Math.floor(ay + dy - ((ghrh - 1) * ah))+this.groups[g].group_height_fix-2;
+									var cv_y = Math.floor(sg_gh_top_y + dy)+this.groups[g].group_height_fix-2;
 								}
+								if(cv_y < sg_gh_top_y) cv_y = sg_gh_top_y;
 								if(isImage(this.groups[g].cover_img)) {
 									if(!this.groups[g].cover_formated){
 										this.groups[g].cover_img = FormatCover(this.groups[g].cover_img, cv_w, cv_h, false);
@@ -2919,11 +3104,20 @@ oBrowser = function(name) {
 							header_text_x = ax;
 							header_text_w = aw;
                             // right area
-                            gr.GdiDrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, ay - ((ghrh - 1) * ah) + Math.round(ah*1/3)*(ghrh - 1) - 2+this.groups[g].group_height_fix, this.groups[g].timeWidth, Math.round(ah*2/3), DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, ay - ((ghrh - 2) * ah)+this.groups[g].group_height_fix-((properties.doubleRowText)?10:0), header_text_x + header_text_w -6-this.paddingLeft, Math.round(ah*2/3)*(ghrh - 1), DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            var sg_text_h = Math.round(ah*2/3);
+                            /* 单行组头就按整行垂直居中；多行组头才用原来的“首行/副标题行”布局。
+                               之前固定减 group_height_fix，1 行组头会把标题抬进上一组最后一条曲目。 */
+                            var sg_title_y = (sg_gh_rows == 1)
+                                ? sg_gh_top_y + Math.max(1, Math.round((ah - sg_text_h) / 2))
+                                : sg_gh_top_y + Math.round(ah*1/3)*(sg_gh_rows - 1) - 2 + this.groups[g].group_height_fix;
+                            if(sg_title_y < sg_gh_top_y) sg_title_y = sg_gh_top_y + 1;
+                            var sg_sub_y = sg_gh_top_y + ah + this.groups[g].group_height_fix - ((properties.doubleRowText)?10:0);
+                            var sg_sub_h = Math.round(ah*2/3)*(sg_gh_rows - 1);
+                            gr.GdiDrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, sg_title_y, this.groups[g].timeWidth, sg_text_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            if(sg_gh_rows > 1) gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                             // left area
-                            gr.GdiDrawText(this.groups[g].group_header_row_1, g_font.plus3, colors.normal_txt, header_text_x + text_left_margin, ay - ((ghrh - 1) * ah) + Math.round(ah*1/3)*(ghrh - 1) - 2+this.groups[g].group_height_fix, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, Math.round(ah*2/3), DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            gr.GdiDrawText(g_row2_txt, g_font.normal, colors.faded_txt, header_text_x + text_left_margin, ay - ((ghrh - 2) * ah)+this.groups[g].group_height_fix-((properties.doubleRowText)?10:0), header_text_w - text_left_margin - this.groups[g].dateWidth-10, Math.round(ah*2/3)*(ghrh - 1), DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.GdiDrawText(this.groups[g].group_header_row_1, g_font.plus3, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            if(sg_gh_rows > 1) gr.GdiDrawText(g_row2_txt, g_font.normal, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 							if(properties.showToolTip) {
 								var hdr_row_span = sgHeaderRowsOf(g);
@@ -7084,7 +7278,8 @@ function tsDpiRowApply(scale, restore) {
 function sgIsBottomPlaylistInstance() {
 	return window.Name === "BottomPlaylist";
 }
-function sgToggleGroupHeaders(target){
+function sgToggleGroupHeaders(target, fromAuto){
+    if (!fromAuto) sgAutoManualOverride();
     var want = (typeof target === 'boolean') ? target : !properties.showGroupHeaders;
     if (want === !!properties.showGroupHeaders) {
         if (sgIsBottomPlaylistInstance()) {
@@ -7439,6 +7634,12 @@ function on_notify_data(name, info) {
 		case "showGroupHeaders_set":
 			if(sgIsBottomPlaylistInstance()) sgToggleGroupHeaders(!!info);
 			break;
+		case "autoGroup_set":
+			if (sgIsBottomPlaylistInstance()) sgSetAutoGroup(!!info);
+		break;
+		case "autoGroup_query":
+			if (sgIsBottomPlaylistInstance()) sgAutoNotifyState();
+		break;
 		case "showGroupHeaders_query":
 			if(sgIsBottomPlaylistInstance()) {
 				try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch(eSGQ) {}
