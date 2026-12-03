@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.01-2203",
-  "generated": "2026-12-01T14:03:46Z",
+  "version": "2026.12.03-1022",
+  "generated": "2026-12-03T02:22:49Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -1820,46 +1820,22 @@
       "md5lf": "03172ce93ece6289bc9495542e9a52c6"
     },
     {
-      "path": "Eole/img/load.png",
-      "mtime": 1791648000,
-      "md5": "841da7a07b33d21db18b312ad6c61e2e",
-      "md5lf": "841da7a07b33d21db18b312ad6c61e2e"
-    },
-    {
       "path": "Eole/img/no_artist.png",
-      "mtime": 1791648000,
-      "md5": "a1bcee408f3d24db852fb9384d24fb44",
-      "md5lf": "a1bcee408f3d24db852fb9384d24fb44"
-    },
-    {
-      "path": "Eole/img/no_cover_alt.png",
-      "mtime": 1791648000,
-      "md5": "08a687b748b2c332b2117de73aa55b61",
-      "md5lf": "08a687b748b2c332b2117de73aa55b61"
+      "mtime": 1796233702,
+      "md5": "a6aaebe692fd560af891dcdff60b3171",
+      "md5lf": "a6aaebe692fd560af891dcdff60b3171"
     },
     {
       "path": "Eole/img/no_cover.png",
-      "mtime": 1791648000,
-      "md5": "a27d350f22dabe97f0f0a5c3468bd49d",
-      "md5lf": "a27d350f22dabe97f0f0a5c3468bd49d"
-    },
-    {
-      "path": "Eole/img/nothing_played_full.png",
-      "mtime": 1791648000,
-      "md5": "e709ce2ed7ef19a071dc0e7a3c60b4df",
-      "md5lf": "e709ce2ed7ef19a071dc0e7a3c60b4df"
+      "mtime": 1796233514,
+      "md5": "139df28bd19149685d7b788c4338c3c7",
+      "md5lf": "139df28bd19149685d7b788c4338c3c7"
     },
     {
       "path": "Eole/img/stream_icon.png",
-      "mtime": 1791648000,
-      "md5": "40f717eb03d9844bfd13ae14f183a571",
-      "md5lf": "40f717eb03d9844bfd13ae14f183a571"
-    },
-    {
-      "path": "Eole/img/Background/丝绸.png",
-      "mtime": 1794298981,
-      "md5": "8bb6a272eb91a4935ad93ffbabdcd65c",
-      "md5lf": "8bb6a272eb91a4935ad93ffbabdcd65c"
+      "mtime": 1796234679,
+      "md5": "ce449691d1286c8abb8e4ddb76979978",
+      "md5lf": "ce449691d1286c8abb8e4ddb76979978"
     },
     {
       "path": "Eole/img/Background/玫瑰花.jpg",
@@ -1874,1216 +1850,10 @@
       "md5lf": "cbd0523f392ac140e78b538fed325317"
     },
     {
-      "path": "Eole/img/Background/YUZUK.png",
-      "mtime": 1794300316,
-      "md5": "2788e18de9bd55ee6a56ee2ffeaf1e5f",
-      "md5lf": "2788e18de9bd55ee6a56ee2ffeaf1e5f"
-    },
-    {
-      "path": "Eole/img/controls_Dark/equalizer_hover.png",
-      "mtime": 1791648000,
-      "md5": "c78b236fd0223910d20e39470101a91d",
-      "md5lf": "c78b236fd0223910d20e39470101a91d"
-    },
-    {
-      "path": "Eole/img/controls_Dark/equalizer.png",
-      "mtime": 1791648000,
-      "md5": "e2ecca28e4bc6b7d7e519fec7774e609",
-      "md5lf": "e2ecca28e4bc6b7d7e519fec7774e609"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_next_hover.png",
-      "mtime": 1791648000,
-      "md5": "f6a4620fef89e5045ae29181d59eb06b",
-      "md5lf": "f6a4620fef89e5045ae29181d59eb06b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_next.png",
-      "mtime": 1791648000,
-      "md5": "eab100ce98e55c75ad704c25b9288316",
-      "md5lf": "eab100ce98e55c75ad704c25b9288316"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_pause_hover.png",
-      "mtime": 1791648000,
-      "md5": "fe2c709010ff5ff2136dbbaf441aafe8",
-      "md5lf": "fe2c709010ff5ff2136dbbaf441aafe8"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_pause.png",
-      "mtime": 1791648000,
-      "md5": "e046b7161161e4884f99eb5270212b49",
-      "md5lf": "e046b7161161e4884f99eb5270212b49"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_play_hover.png",
-      "mtime": 1791648000,
-      "md5": "8c50e5a2ac7a1534e6b4453fe8d0e223",
-      "md5lf": "8c50e5a2ac7a1534e6b4453fe8d0e223"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_play.png",
-      "mtime": 1791648000,
-      "md5": "19e3fc4208c77ec6ecd822a376845585",
-      "md5lf": "19e3fc4208c77ec6ecd822a376845585"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_prev_hover.png",
-      "mtime": 1791648000,
-      "md5": "a69d0fb8d16c178137f0c115ae86a738",
-      "md5lf": "a69d0fb8d16c178137f0c115ae86a738"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_prev.png",
-      "mtime": 1791648000,
-      "md5": "961fb8ef70649b696baa8b1322982222",
-      "md5lf": "961fb8ef70649b696baa8b1322982222"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_volume_hover.png",
-      "mtime": 1791648000,
-      "md5": "2ca5b2c1a57e24963c16881d3e806990",
-      "md5lf": "2ca5b2c1a57e24963c16881d3e806990"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mini_volume.png",
-      "mtime": 1791648000,
-      "md5": "207acb8ee7e1935d45644a63e9607f54",
-      "md5lf": "207acb8ee7e1935d45644a63e9607f54"
-    },
-    {
-      "path": "Eole/img/controls_Dark/more_hover.png",
-      "mtime": 1791648000,
-      "md5": "a3973854c5904c49b8e46bb45f70ae49",
-      "md5lf": "a3973854c5904c49b8e46bb45f70ae49"
-    },
-    {
-      "path": "Eole/img/controls_Dark/more_vert_hover.png",
-      "mtime": 1791648000,
-      "md5": "fcc0ed976c0e15b2c8fb73171d44878f",
-      "md5lf": "fcc0ed976c0e15b2c8fb73171d44878f"
-    },
-    {
-      "path": "Eole/img/controls_Dark/more_vert.png",
-      "mtime": 1791648000,
-      "md5": "d3972e97f76d100ee33d41cd8d3c9864",
-      "md5lf": "d3972e97f76d100ee33d41cd8d3c9864"
-    },
-    {
-      "path": "Eole/img/controls_Dark/more.png",
-      "mtime": 1791648000,
-      "md5": "a104f0ed626541352c1148f555ac6b7b",
-      "md5lf": "a104f0ed626541352c1148f555ac6b7b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mute_hover.png",
-      "mtime": 1791648000,
-      "md5": "e64703108969fc278c5fb894dcd33d83",
-      "md5lf": "e64703108969fc278c5fb894dcd33d83"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mute_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "ae79e376396a428f83e26dec5cba96be",
-      "md5lf": "ae79e376396a428f83e26dec5cba96be"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mute_mini.png",
-      "mtime": 1791648000,
-      "md5": "681e4884cf884a9cc72c640b773ac358",
-      "md5lf": "681e4884cf884a9cc72c640b773ac358"
-    },
-    {
-      "path": "Eole/img/controls_Dark/mute.png",
-      "mtime": 1791648000,
-      "md5": "69f88bf44d3de070d1b5590579a6317b",
-      "md5lf": "69f88bf44d3de070d1b5590579a6317b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/next_hover.png",
-      "mtime": 1791648000,
-      "md5": "69f23b7a260c9c1d57b13b66a7f05f25",
-      "md5lf": "69f23b7a260c9c1d57b13b66a7f05f25"
-    },
-    {
-      "path": "Eole/img/controls_Dark/next.png",
-      "mtime": 1791648000,
-      "md5": "4045a9e23a9eeb5a68c8c89c75e56c60",
-      "md5lf": "4045a9e23a9eeb5a68c8c89c75e56c60"
-    },
-    {
-      "path": "Eole/img/controls_Dark/nothing_played_compact.png",
-      "mtime": 1791648000,
-      "md5": "3ede2817ec3c2f0aa21722862922c661",
-      "md5lf": "3ede2817ec3c2f0aa21722862922c661"
-    },
-    {
-      "path": "Eole/img/controls_Dark/nothing_played_mini.png",
-      "mtime": 1791648000,
-      "md5": "a7630676f5164659bb4fed7f8e3a6c30",
-      "md5lf": "a7630676f5164659bb4fed7f8e3a6c30"
-    },
-    {
-      "path": "Eole/img/controls_Dark/nothing_played_supercompact.png",
-      "mtime": 1791648000,
-      "md5": "a1b286e32f6900e6221f00b2d35c5477",
-      "md5lf": "a1b286e32f6900e6221f00b2d35c5477"
-    },
-    {
-      "path": "Eole/img/controls_Dark/nothing_played.png",
-      "mtime": 1791648000,
-      "md5": "de2fa642ee83b15baac7c5a47b372195",
-      "md5lf": "de2fa642ee83b15baac7c5a47b372195"
-    },
-    {
-      "path": "Eole/img/controls_Dark/nothing_played2.png",
-      "mtime": 1791648000,
-      "md5": "db5583dca9fc46df6705aa4406ecbe00",
-      "md5lf": "db5583dca9fc46df6705aa4406ecbe00"
-    },
-    {
-      "path": "Eole/img/controls_Dark/open_hover.png",
-      "mtime": 1791648000,
-      "md5": "85a4b69ddc02f43755c2d99e94127f54",
-      "md5lf": "85a4b69ddc02f43755c2d99e94127f54"
-    },
-    {
-      "path": "Eole/img/controls_Dark/open.png",
-      "mtime": 1791648000,
-      "md5": "27483c3eacd66e2e5abff41d5838858b",
-      "md5lf": "27483c3eacd66e2e5abff41d5838858b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/output_hover.png",
-      "mtime": 1791648000,
-      "md5": "f42dfa865efdfd24c55437d38a40d9b2",
-      "md5lf": "f42dfa865efdfd24c55437d38a40d9b2"
-    },
-    {
-      "path": "Eole/img/controls_Dark/output.png",
-      "mtime": 1791648000,
-      "md5": "1c0edf1cdb919517e135627af6dfe475",
-      "md5lf": "1c0edf1cdb919517e135627af6dfe475"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_btn_bigger.png",
-      "mtime": 1791648000,
-      "md5": "cfd19238382ed73bf3f0cb1b18072c5b",
-      "md5lf": "cfd19238382ed73bf3f0cb1b18072c5b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_btn_mini_mini.png",
-      "mtime": 1791648000,
-      "md5": "1ac5a70947bbdba51aa200593da90148",
-      "md5lf": "1ac5a70947bbdba51aa200593da90148"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_btn_mini.png",
-      "mtime": 1791648000,
-      "md5": "bde512e0491816015e31b3b0a812d78e",
-      "md5lf": "bde512e0491816015e31b3b0a812d78e"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_btn.png",
-      "mtime": 1791648000,
-      "md5": "668a94f7d6d6b58934a0db280d88de61",
-      "md5lf": "668a94f7d6d6b58934a0db280d88de61"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_hover.png",
-      "mtime": 1791648000,
-      "md5": "9a8a51fe6ff62835c010e2911a62b848",
-      "md5lf": "9a8a51fe6ff62835c010e2911a62b848"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "71d04cfe8f5b60b72393198fbb634ba8",
-      "md5lf": "71d04cfe8f5b60b72393198fbb634ba8"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause_mini.png",
-      "mtime": 1791648000,
-      "md5": "a53886cddf61fadad485f610c96dfe24",
-      "md5lf": "a53886cddf61fadad485f610c96dfe24"
-    },
-    {
-      "path": "Eole/img/controls_Dark/pause.png",
-      "mtime": 1791648000,
-      "md5": "c19a7f1892de84b9a08fa93aebea5cd8",
-      "md5lf": "c19a7f1892de84b9a08fa93aebea5cd8"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play_hover.png",
-      "mtime": 1791648000,
-      "md5": "17ad75ac7afb3d3eabde60759cbb6103",
-      "md5lf": "17ad75ac7afb3d3eabde60759cbb6103"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "ac006d58d10159379b969a984b22bfa0",
-      "md5lf": "ac006d58d10159379b969a984b22bfa0"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play_mini.png",
-      "mtime": 1791648000,
-      "md5": "109882964e1509b53b94ac841194d419",
-      "md5lf": "109882964e1509b53b94ac841194d419"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play_random_mini.png",
-      "mtime": 1791648000,
-      "md5": "e1696b8eee34aa0b63d6acabc669dc59",
-      "md5lf": "e1696b8eee34aa0b63d6acabc669dc59"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play_random.png",
-      "mtime": 1791648000,
-      "md5": "07d4ad38da9d52a1897068752ea0ee3c",
-      "md5lf": "07d4ad38da9d52a1897068752ea0ee3c"
-    },
-    {
-      "path": "Eole/img/controls_Dark/play.png",
-      "mtime": 1791648000,
-      "md5": "e8b33bc5b071daafeae37f5e836ee316",
-      "md5lf": "e8b33bc5b071daafeae37f5e836ee316"
-    },
-    {
-      "path": "Eole/img/controls_Dark/prev_hover.png",
-      "mtime": 1791648000,
-      "md5": "f3df62b5248c1bd91a9b8ad6632f0e82",
-      "md5lf": "f3df62b5248c1bd91a9b8ad6632f0e82"
-    },
-    {
-      "path": "Eole/img/controls_Dark/prev.png",
-      "mtime": 1791648000,
-      "md5": "e6ef74bc95a12babf85ac3c2b138c45c",
-      "md5lf": "e6ef74bc95a12babf85ac3c2b138c45c"
-    },
-    {
-      "path": "Eole/img/controls_Dark/random_hover.png",
-      "mtime": 1791648000,
-      "md5": "218a9d6ff189d02af53ca2135db7ff02",
-      "md5lf": "218a9d6ff189d02af53ca2135db7ff02"
-    },
-    {
-      "path": "Eole/img/controls_Dark/random.png",
-      "mtime": 1791648000,
-      "md5": "5dbfa3f7b4321c38aa452b3f3c54246a",
-      "md5lf": "5dbfa3f7b4321c38aa452b3f3c54246a"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_0_hover.png",
-      "mtime": 1791648000,
-      "md5": "65fc00daf5fb4df82dddd7d897ce1ebd",
-      "md5lf": "65fc00daf5fb4df82dddd7d897ce1ebd"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_0.png",
-      "mtime": 1791648000,
-      "md5": "98b97ba2a3db1f892ab9481dc4a5ae94",
-      "md5lf": "98b97ba2a3db1f892ab9481dc4a5ae94"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_1_hover.png",
-      "mtime": 1791648000,
-      "md5": "9355f50c0a4d4740ae54d63fd6e270a0",
-      "md5lf": "9355f50c0a4d4740ae54d63fd6e270a0"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_1.png",
-      "mtime": 1791648000,
-      "md5": "38e58596036dac24ea5a6fa4eda43e39",
-      "md5lf": "38e58596036dac24ea5a6fa4eda43e39"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_2_hover.png",
-      "mtime": 1791648000,
-      "md5": "27eaa620d556a7c9956d94df3300b4dd",
-      "md5lf": "27eaa620d556a7c9956d94df3300b4dd"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_2.png",
-      "mtime": 1791648000,
-      "md5": "4f7d4d362f6f1f47a6192f2d00858b66",
-      "md5lf": "4f7d4d362f6f1f47a6192f2d00858b66"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_3_hover.png",
-      "mtime": 1791648000,
-      "md5": "e55509058aebcb7e79041c8e0e33d813",
-      "md5lf": "e55509058aebcb7e79041c8e0e33d813"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_3.png",
-      "mtime": 1791648000,
-      "md5": "ba375c316fb1bef555f14788c7a77863",
-      "md5lf": "ba375c316fb1bef555f14788c7a77863"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_4_hover.png",
-      "mtime": 1791648000,
-      "md5": "c5e05b57c576e5a86288705f619903d4",
-      "md5lf": "c5e05b57c576e5a86288705f619903d4"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_4.png",
-      "mtime": 1791648000,
-      "md5": "bebf9605c032893e10a315cc13cf6c2f",
-      "md5lf": "bebf9605c032893e10a315cc13cf6c2f"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_5_hover.png",
-      "mtime": 1791648000,
-      "md5": "62b591cfcb35219e3b2ef7a3585379e0",
-      "md5lf": "62b591cfcb35219e3b2ef7a3585379e0"
-    },
-    {
-      "path": "Eole/img/controls_Dark/rating_5.png",
-      "mtime": 1791648000,
-      "md5": "bb700645838c66c586ded86de30d6792",
-      "md5lf": "bb700645838c66c586ded86de30d6792"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat_all_hover.png",
-      "mtime": 1791648000,
-      "md5": "fe4d41bc3fdb5135f028a73cc9296513",
-      "md5lf": "fe4d41bc3fdb5135f028a73cc9296513"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat_all.png",
-      "mtime": 1791648000,
-      "md5": "b2c3df4f244e19e6f7b350ae3b2553a3",
-      "md5lf": "b2c3df4f244e19e6f7b350ae3b2553a3"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat_hover.png",
-      "mtime": 1791648000,
-      "md5": "4309d9e05c17ac7ae1da7a0b62764575",
-      "md5lf": "4309d9e05c17ac7ae1da7a0b62764575"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat_track_hover.png",
-      "mtime": 1791648000,
-      "md5": "f985e391083bf3b3a28193e2cf24ea19",
-      "md5lf": "f985e391083bf3b3a28193e2cf24ea19"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat_track.png",
-      "mtime": 1791648000,
-      "md5": "874360d897e0c856ab80309a3a5f3b91",
-      "md5lf": "874360d897e0c856ab80309a3a5f3b91"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeat.png",
-      "mtime": 1791648000,
-      "md5": "bf34ef41cd48e4a5878ac3914c3dc063",
-      "md5lf": "bf34ef41cd48e4a5878ac3914c3dc063"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeatandrandom_hover.png",
-      "mtime": 1791648000,
-      "md5": "7cc54bbc7f305ee125900b2da74b958a",
-      "md5lf": "7cc54bbc7f305ee125900b2da74b958a"
-    },
-    {
-      "path": "Eole/img/controls_Dark/repeatandrandom.png",
-      "mtime": 1791648000,
-      "md5": "7464cc04855049b046ffa568c6098074",
-      "md5lf": "7464cc04855049b046ffa568c6098074"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_donothing_hover.png",
-      "mtime": 1791648000,
-      "md5": "05953b234edd9a318797632f854146ee",
-      "md5lf": "05953b234edd9a318797632f854146ee"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_donothing.png",
-      "mtime": 1791648000,
-      "md5": "de2a1066e6b566938fd27761e1496619",
-      "md5lf": "de2a1066e6b566938fd27761e1496619"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_hibernate_hover.png",
-      "mtime": 1791648000,
-      "md5": "51604dde5b4b59cedd2ee9c30ccebf02",
-      "md5lf": "51604dde5b4b59cedd2ee9c30ccebf02"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_hibernate.png",
-      "mtime": 1791648000,
-      "md5": "25c6c5daf3b66dc82ffbc8197af095db",
-      "md5lf": "25c6c5daf3b66dc82ffbc8197af095db"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_stop_hover.png",
-      "mtime": 1791648000,
-      "md5": "3a4dbcca3f811f3f16ae619776543d67",
-      "md5lf": "3a4dbcca3f811f3f16ae619776543d67"
-    },
-    {
-      "path": "Eole/img/controls_Dark/scheduler_stop.png",
-      "mtime": 1791648000,
-      "md5": "b99c25494a9ed36b5e6aa6e159fb8416",
-      "md5lf": "b99c25494a9ed36b5e6aa6e159fb8416"
-    },
-    {
-      "path": "Eole/img/controls_Dark/search_icon_white.png",
-      "mtime": 1791648000,
-      "md5": "02baea87e297dede0f79911076c0f38e",
-      "md5lf": "02baea87e297dede0f79911076c0f38e"
-    },
-    {
-      "path": "Eole/img/controls_Dark/search_icon.png",
-      "mtime": 1791648000,
-      "md5": "5d73a958d2c5b853a3e728f2635aefc2",
-      "md5lf": "5d73a958d2c5b853a3e728f2635aefc2"
-    },
-    {
-      "path": "Eole/img/controls_Dark/settings_hover.png",
-      "mtime": 1791648000,
-      "md5": "ea34d6574d7657e649ac71fc5d585d5b",
-      "md5lf": "ea34d6574d7657e649ac71fc5d585d5b"
-    },
-    {
-      "path": "Eole/img/controls_Dark/settings.png",
-      "mtime": 1791648000,
-      "md5": "f2205d2dbb74617cbddffe8706441e81",
-      "md5lf": "f2205d2dbb74617cbddffe8706441e81"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shuffle_hover.png",
-      "mtime": 1791648000,
-      "md5": "af81e9fdd0ae1e4136d4ffddd5c4e1b1",
-      "md5lf": "af81e9fdd0ae1e4136d4ffddd5c4e1b1"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shuffle_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "25884e64e6641601760bfd515cc57a6a",
-      "md5lf": "25884e64e6641601760bfd515cc57a6a"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shuffle_off.png",
-      "mtime": 1791648000,
-      "md5": "eb36f80f52299e597220eed34470fbe5",
-      "md5lf": "eb36f80f52299e597220eed34470fbe5"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shuffle.png",
-      "mtime": 1791648000,
-      "md5": "ac6edbb3e402596fca1f06aa55d475bd",
-      "md5lf": "ac6edbb3e402596fca1f06aa55d475bd"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shutdown_hover.png",
-      "mtime": 1791648000,
-      "md5": "65c62999dc256e5fc43b1692c49be6c6",
-      "md5lf": "65c62999dc256e5fc43b1692c49be6c6"
-    },
-    {
-      "path": "Eole/img/controls_Dark/shutdown.png",
-      "mtime": 1791648000,
-      "md5": "8c6133332b317ad14da7beaa9038339d",
-      "md5lf": "8c6133332b317ad14da7beaa9038339d"
-    },
-    {
-      "path": "Eole/img/controls_Dark/stop_hover.png",
-      "mtime": 1791648000,
-      "md5": "412421859f60f15e7893dbc0e136e51c",
-      "md5lf": "412421859f60f15e7893dbc0e136e51c"
-    },
-    {
-      "path": "Eole/img/controls_Dark/stop.png",
-      "mtime": 1791648000,
-      "md5": "7f7a601924b871c84007a48bc0bc5b4c",
-      "md5lf": "7f7a601924b871c84007a48bc0bc5b4c"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "6b701325911580c91274aa8423d94bb1",
-      "md5lf": "6b701325911580c91274aa8423d94bb1"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume_mini.png",
-      "mtime": 1791648000,
-      "md5": "6fd3b36262a8debd01409d57f7d6b927",
-      "md5lf": "6fd3b36262a8debd01409d57f7d6b927"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume1_hover.png",
-      "mtime": 1791648000,
-      "md5": "069233eee9980a2cafdec604c1a3ed51",
-      "md5lf": "069233eee9980a2cafdec604c1a3ed51"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume1_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "4fb82dbc0aa0499135961f5a31eefe49",
-      "md5lf": "4fb82dbc0aa0499135961f5a31eefe49"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume1_mini.png",
-      "mtime": 1791648000,
-      "md5": "2d4a95f37c763778af5c7049a12db70e",
-      "md5lf": "2d4a95f37c763778af5c7049a12db70e"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume1.png",
-      "mtime": 1791648000,
-      "md5": "13111ef6596d90557eb0fb16bdd2bc44",
-      "md5lf": "13111ef6596d90557eb0fb16bdd2bc44"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume2_hover.png",
-      "mtime": 1791648000,
-      "md5": "9be9acfc710df575bb6f6d12974797cd",
-      "md5lf": "9be9acfc710df575bb6f6d12974797cd"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume2_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "aa83d66450ca3f2a4f5a363939f4d7d2",
-      "md5lf": "aa83d66450ca3f2a4f5a363939f4d7d2"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume2_mini.png",
-      "mtime": 1791648000,
-      "md5": "12dadb5437e793d83fe2f70af17fec59",
-      "md5lf": "12dadb5437e793d83fe2f70af17fec59"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume2.png",
-      "mtime": 1791648000,
-      "md5": "45978fd0f680346b65baf29d113c51ea",
-      "md5lf": "45978fd0f680346b65baf29d113c51ea"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume3_hover.png",
-      "mtime": 1791648000,
-      "md5": "80c0344e126c2c8d7282c5b1e77f6aba",
-      "md5lf": "80c0344e126c2c8d7282c5b1e77f6aba"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume3_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "371007f6dfa7cadc28d4dcbce814d08a",
-      "md5lf": "371007f6dfa7cadc28d4dcbce814d08a"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume3_mini.png",
-      "mtime": 1791648000,
-      "md5": "706ba72980e9fc8ca684456b612d4a37",
-      "md5lf": "706ba72980e9fc8ca684456b612d4a37"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume3.png",
-      "mtime": 1791648000,
-      "md5": "543bd41304230d32de3c512f1ce600bb",
-      "md5lf": "543bd41304230d32de3c512f1ce600bb"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume4_hover.png",
-      "mtime": 1791648000,
-      "md5": "ce7321ca120548adfd894442a5cd1352",
-      "md5lf": "ce7321ca120548adfd894442a5cd1352"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume4_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "ea4f2befa72cb09b0e909fb4144db001",
-      "md5lf": "ea4f2befa72cb09b0e909fb4144db001"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume4_mini.png",
-      "mtime": 1791648000,
-      "md5": "211e171a5c58fdf041b0a6ead0607908",
-      "md5lf": "211e171a5c58fdf041b0a6ead0607908"
-    },
-    {
-      "path": "Eole/img/controls_Dark/volume4.png",
-      "mtime": 1791648000,
-      "md5": "98f638f32c2fae30895ed61fb887701f",
-      "md5lf": "98f638f32c2fae30895ed61fb887701f"
-    },
-    {
-      "path": "Eole/img/controls_Light/equalizer_hover.png",
-      "mtime": 1791648000,
-      "md5": "8dc7c66562697f1b162f1b5b1fd9a040",
-      "md5lf": "8dc7c66562697f1b162f1b5b1fd9a040"
-    },
-    {
-      "path": "Eole/img/controls_Light/equalizer.png",
-      "mtime": 1791648000,
-      "md5": "964636a8b8b97559bc114527ef33498e",
-      "md5lf": "964636a8b8b97559bc114527ef33498e"
-    },
-    {
-      "path": "Eole/img/controls_Light/fullscreen_hover.png",
-      "mtime": 1791648000,
-      "md5": "25f00f339ea935fbd7c32c908b07d47a",
-      "md5lf": "25f00f339ea935fbd7c32c908b07d47a"
-    },
-    {
-      "path": "Eole/img/controls_Light/fullscreen.png",
-      "mtime": 1791648000,
-      "md5": "8cc2c3e9e2c13101033a93a683270869",
-      "md5lf": "8cc2c3e9e2c13101033a93a683270869"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_next_hover.png",
-      "mtime": 1791648000,
-      "md5": "c119cc62b9d1475c4fd14108104cbf10",
-      "md5lf": "c119cc62b9d1475c4fd14108104cbf10"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_next.png",
-      "mtime": 1791648000,
-      "md5": "a3affd3c4f41f94e83191cad337f2408",
-      "md5lf": "a3affd3c4f41f94e83191cad337f2408"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_pause.png",
-      "mtime": 1791648000,
-      "md5": "9269d937f71e67001973ff6d9e041345",
-      "md5lf": "9269d937f71e67001973ff6d9e041345"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_prev_hover.png",
-      "mtime": 1791648000,
-      "md5": "c2928015a44757e57b0182f8b15273bf",
-      "md5lf": "c2928015a44757e57b0182f8b15273bf"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_prev.png",
-      "mtime": 1791648000,
-      "md5": "1c64dbd44dc03e06b3aee82f79c6e0b1",
-      "md5lf": "1c64dbd44dc03e06b3aee82f79c6e0b1"
-    },
-    {
-      "path": "Eole/img/controls_Light/mini_volume.png",
-      "mtime": 1791648000,
-      "md5": "0b2b8cd1d8a82b623d08e21a9c10a2ab",
-      "md5lf": "0b2b8cd1d8a82b623d08e21a9c10a2ab"
-    },
-    {
-      "path": "Eole/img/controls_Light/more_hover.png",
-      "mtime": 1791648000,
-      "md5": "6aad95b9d11d17deeee6f15f16d90628",
-      "md5lf": "6aad95b9d11d17deeee6f15f16d90628"
-    },
-    {
-      "path": "Eole/img/controls_Light/more_vert_hover.png",
-      "mtime": 1791648000,
-      "md5": "6d43eba8e91c859bda5a8d77728e4a38",
-      "md5lf": "6d43eba8e91c859bda5a8d77728e4a38"
-    },
-    {
-      "path": "Eole/img/controls_Light/more_vert.png",
-      "mtime": 1791648000,
-      "md5": "ae15a72eec1dc7200170ee6e8a7bcf88",
-      "md5lf": "ae15a72eec1dc7200170ee6e8a7bcf88"
-    },
-    {
-      "path": "Eole/img/controls_Light/more.png",
-      "mtime": 1791648000,
-      "md5": "dc9894c3a39d8d2479d98181a75edbb8",
-      "md5lf": "dc9894c3a39d8d2479d98181a75edbb8"
-    },
-    {
-      "path": "Eole/img/controls_Light/mute_hover.png",
-      "mtime": 1791648000,
-      "md5": "2f02ba00991c05f4fc8e9b56527e3184",
-      "md5lf": "2f02ba00991c05f4fc8e9b56527e3184"
-    },
-    {
-      "path": "Eole/img/controls_Light/mute_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "3f41c370ab46aba507af80e897f0230f",
-      "md5lf": "3f41c370ab46aba507af80e897f0230f"
-    },
-    {
-      "path": "Eole/img/controls_Light/mute_mini.png",
-      "mtime": 1791648000,
-      "md5": "c1604f73f4296e573ff2d2957dd1bba9",
-      "md5lf": "c1604f73f4296e573ff2d2957dd1bba9"
-    },
-    {
-      "path": "Eole/img/controls_Light/mute.png",
-      "mtime": 1791648000,
-      "md5": "3b6693ced242ff57ce59538a9b01087f",
-      "md5lf": "3b6693ced242ff57ce59538a9b01087f"
-    },
-    {
-      "path": "Eole/img/controls_Light/next_hover.png",
-      "mtime": 1791648000,
-      "md5": "40c91c1fbf680c9f7676d284c0905ea5",
-      "md5lf": "40c91c1fbf680c9f7676d284c0905ea5"
-    },
-    {
-      "path": "Eole/img/controls_Light/next.png",
-      "mtime": 1791648000,
-      "md5": "294c973e68fc2aa17b6e41dd81b45aaa",
-      "md5lf": "294c973e68fc2aa17b6e41dd81b45aaa"
-    },
-    {
-      "path": "Eole/img/controls_Light/nothing_played_compact.png",
-      "mtime": 1791648000,
-      "md5": "62e8e2e9e33d21ecd01975b7645e6c2f",
-      "md5lf": "62e8e2e9e33d21ecd01975b7645e6c2f"
-    },
-    {
-      "path": "Eole/img/controls_Light/nothing_played_mini.png",
-      "mtime": 1791648000,
-      "md5": "be93299a9970fa0d742fd34ff4235d27",
-      "md5lf": "be93299a9970fa0d742fd34ff4235d27"
-    },
-    {
-      "path": "Eole/img/controls_Light/nothing_played_supercompact.png",
-      "mtime": 1791648000,
-      "md5": "27ea65eca2a5bc6c24c3466eb78ed37d",
-      "md5lf": "27ea65eca2a5bc6c24c3466eb78ed37d"
-    },
-    {
-      "path": "Eole/img/controls_Light/nothing_played.png",
-      "mtime": 1791648000,
-      "md5": "bc01eb3616b508aa90334a0c4f405ad0",
-      "md5lf": "bc01eb3616b508aa90334a0c4f405ad0"
-    },
-    {
-      "path": "Eole/img/controls_Light/open_hover.png",
-      "mtime": 1791648000,
-      "md5": "74ef8931ef88773520394b7e4aad2090",
-      "md5lf": "74ef8931ef88773520394b7e4aad2090"
-    },
-    {
-      "path": "Eole/img/controls_Light/open.png",
-      "mtime": 1791648000,
-      "md5": "fcc7405495da11b3ffa4bef8396d627b",
-      "md5lf": "fcc7405495da11b3ffa4bef8396d627b"
-    },
-    {
-      "path": "Eole/img/controls_Light/output_hover.png",
-      "mtime": 1791648000,
-      "md5": "ba089f5ba905a5a1ec7585b9b402772c",
-      "md5lf": "ba089f5ba905a5a1ec7585b9b402772c"
-    },
-    {
-      "path": "Eole/img/controls_Light/output.png",
-      "mtime": 1791648000,
-      "md5": "24bd5a140f51d21a681a206e01ca1948",
-      "md5lf": "24bd5a140f51d21a681a206e01ca1948"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_btn_bigger.png",
-      "mtime": 1791648000,
-      "md5": "5266eb031f985a4c8be90b190d557259",
-      "md5lf": "5266eb031f985a4c8be90b190d557259"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_btn_mini_mini.png",
-      "mtime": 1791648000,
-      "md5": "a3f75958a0d2697de2e748df207f281e",
-      "md5lf": "a3f75958a0d2697de2e748df207f281e"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_btn_mini.png",
-      "mtime": 1791648000,
-      "md5": "9e19c1c1405b668e316408422989f245",
-      "md5lf": "9e19c1c1405b668e316408422989f245"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_btn.png",
-      "mtime": 1791648000,
-      "md5": "6b1ee71c028b1bb9a9b35bb81d717d54",
-      "md5lf": "6b1ee71c028b1bb9a9b35bb81d717d54"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_hover.png",
-      "mtime": 1791648000,
-      "md5": "8b95c5e640cc5ceb3010c95a588cafbd",
-      "md5lf": "8b95c5e640cc5ceb3010c95a588cafbd"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "02b98330be8a9a7221cee8a6147a217c",
-      "md5lf": "02b98330be8a9a7221cee8a6147a217c"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause_mini.png",
-      "mtime": 1791648000,
-      "md5": "79f6689c4e5daf3163912dd41a812506",
-      "md5lf": "79f6689c4e5daf3163912dd41a812506"
-    },
-    {
-      "path": "Eole/img/controls_Light/pause.png",
-      "mtime": 1791648000,
-      "md5": "bb551015cfcb047bd6d181fdfec297aa",
-      "md5lf": "bb551015cfcb047bd6d181fdfec297aa"
-    },
-    {
-      "path": "Eole/img/controls_Light/play_hover.png",
-      "mtime": 1791648000,
-      "md5": "66b6842d803e7052acf7d637e9d98678",
-      "md5lf": "66b6842d803e7052acf7d637e9d98678"
-    },
-    {
-      "path": "Eole/img/controls_Light/play_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "c40566cf327cae5147a2b492452087ae",
-      "md5lf": "c40566cf327cae5147a2b492452087ae"
-    },
-    {
-      "path": "Eole/img/controls_Light/play_mini.png",
-      "mtime": 1791648000,
-      "md5": "44f64988a2151b4d7425958d6a8af2b3",
-      "md5lf": "44f64988a2151b4d7425958d6a8af2b3"
-    },
-    {
-      "path": "Eole/img/controls_Light/play_random_mini.png",
-      "mtime": 1791648000,
-      "md5": "774c5131223042c1670a36d139f82be6",
-      "md5lf": "774c5131223042c1670a36d139f82be6"
-    },
-    {
-      "path": "Eole/img/controls_Light/play_random.png",
-      "mtime": 1791648000,
-      "md5": "ad15e0fcf5b4f302f5678c5f9aa73cbc",
-      "md5lf": "ad15e0fcf5b4f302f5678c5f9aa73cbc"
-    },
-    {
-      "path": "Eole/img/controls_Light/play.png",
-      "mtime": 1791648000,
-      "md5": "6f7e686daca923cf282a5d5235d9fe9b",
-      "md5lf": "6f7e686daca923cf282a5d5235d9fe9b"
-    },
-    {
-      "path": "Eole/img/controls_Light/prev_hover.png",
-      "mtime": 1791648000,
-      "md5": "7416f3c122c316da848239f0a3a0c2d9",
-      "md5lf": "7416f3c122c316da848239f0a3a0c2d9"
-    },
-    {
-      "path": "Eole/img/controls_Light/prev.png",
-      "mtime": 1791648000,
-      "md5": "5a6a7ac3f4974a0341dd3cef08bb380a",
-      "md5lf": "5a6a7ac3f4974a0341dd3cef08bb380a"
-    },
-    {
-      "path": "Eole/img/controls_Light/random_hover.png",
-      "mtime": 1791648000,
-      "md5": "cb608b3a3025effa123c88e5e1e15dc7",
-      "md5lf": "cb608b3a3025effa123c88e5e1e15dc7"
-    },
-    {
-      "path": "Eole/img/controls_Light/random.png",
-      "mtime": 1791648000,
-      "md5": "d39059262760d4bb5b524827c4f50777",
-      "md5lf": "d39059262760d4bb5b524827c4f50777"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_0_hover.png",
-      "mtime": 1791648000,
-      "md5": "0822206516c1fa4071ff8456f09a34b1",
-      "md5lf": "0822206516c1fa4071ff8456f09a34b1"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_0.png",
-      "mtime": 1791648000,
-      "md5": "a99cfbbfe07ed6dd28b0669d538a14a2",
-      "md5lf": "a99cfbbfe07ed6dd28b0669d538a14a2"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_1_hover.png",
-      "mtime": 1791648000,
-      "md5": "9367bf42abb606186396e92c25742138",
-      "md5lf": "9367bf42abb606186396e92c25742138"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_1.png",
-      "mtime": 1791648000,
-      "md5": "295194c7ebd64a97181bc06db6f129e5",
-      "md5lf": "295194c7ebd64a97181bc06db6f129e5"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_2_hover.png",
-      "mtime": 1791648000,
-      "md5": "19ff5b64a6a2c4077b6a3028cf12ff46",
-      "md5lf": "19ff5b64a6a2c4077b6a3028cf12ff46"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_2.png",
-      "mtime": 1791648000,
-      "md5": "8ab541136f757dff0994f337eec6b418",
-      "md5lf": "8ab541136f757dff0994f337eec6b418"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_3_hover.png",
-      "mtime": 1791648000,
-      "md5": "a84bb8db52fa784c1c9c13be9dcece64",
-      "md5lf": "a84bb8db52fa784c1c9c13be9dcece64"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_3.png",
-      "mtime": 1791648000,
-      "md5": "c5ae2f279e6e08ca8306cc71d4f6c3e4",
-      "md5lf": "c5ae2f279e6e08ca8306cc71d4f6c3e4"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_4_hover.png",
-      "mtime": 1791648000,
-      "md5": "41f9ed5e17379891de937e3df6c4b0d6",
-      "md5lf": "41f9ed5e17379891de937e3df6c4b0d6"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_4.png",
-      "mtime": 1791648000,
-      "md5": "8eb5e378e5b6d5f96e49885dc8b87150",
-      "md5lf": "8eb5e378e5b6d5f96e49885dc8b87150"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_5_hover.png",
-      "mtime": 1791648000,
-      "md5": "6a3c87a06eb0f24ef1e677de749245f4",
-      "md5lf": "6a3c87a06eb0f24ef1e677de749245f4"
-    },
-    {
-      "path": "Eole/img/controls_Light/rating_5.png",
-      "mtime": 1791648000,
-      "md5": "905260b6e4919c9f2c9bb242931d274d",
-      "md5lf": "905260b6e4919c9f2c9bb242931d274d"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat_all_hover.png",
-      "mtime": 1791648000,
-      "md5": "139937f0eac1a4cc900b692c47f8c229",
-      "md5lf": "139937f0eac1a4cc900b692c47f8c229"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat_all.png",
-      "mtime": 1791648000,
-      "md5": "9e84f8f96c9721dd22fe345d06dcde6b",
-      "md5lf": "9e84f8f96c9721dd22fe345d06dcde6b"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat_hover.png",
-      "mtime": 1791648000,
-      "md5": "186b367882d2f495a76aa4746494168d",
-      "md5lf": "186b367882d2f495a76aa4746494168d"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat_track_hover.png",
-      "mtime": 1791648000,
-      "md5": "6ca344267b3a95681d87bb16f311baa1",
-      "md5lf": "6ca344267b3a95681d87bb16f311baa1"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat_track.png",
-      "mtime": 1791648000,
-      "md5": "39fed0527b66e84f6a8d2a2f031897da",
-      "md5lf": "39fed0527b66e84f6a8d2a2f031897da"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeat.png",
-      "mtime": 1791648000,
-      "md5": "b6ad4f384a61a5f82c443e304b04ba9c",
-      "md5lf": "b6ad4f384a61a5f82c443e304b04ba9c"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeatandrandom_hover.png",
-      "mtime": 1791648000,
-      "md5": "42563fb95aa8ec3a71d9dba6afc820a6",
-      "md5lf": "42563fb95aa8ec3a71d9dba6afc820a6"
-    },
-    {
-      "path": "Eole/img/controls_Light/repeatandrandom.png",
-      "mtime": 1791648000,
-      "md5": "98b4f97a6d6b4a561c6d9caeb7dfe767",
-      "md5lf": "98b4f97a6d6b4a561c6d9caeb7dfe767"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_donothing_hover.png",
-      "mtime": 1791648000,
-      "md5": "afa67226e3675668c243a6c3ab890a97",
-      "md5lf": "afa67226e3675668c243a6c3ab890a97"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_donothing.png",
-      "mtime": 1791648000,
-      "md5": "e3871c11f4ac51db1305ea9a99fe8862",
-      "md5lf": "e3871c11f4ac51db1305ea9a99fe8862"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_hibernate_hover.png",
-      "mtime": 1791648000,
-      "md5": "259e69464171d2048347af1676da863b",
-      "md5lf": "259e69464171d2048347af1676da863b"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_hibernate.png",
-      "mtime": 1791648000,
-      "md5": "0c1d438872b650e868eff6881f087002",
-      "md5lf": "0c1d438872b650e868eff6881f087002"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_stop_hover.png",
-      "mtime": 1791648000,
-      "md5": "0f1d325afe4cff98ba8e93792ed1c257",
-      "md5lf": "0f1d325afe4cff98ba8e93792ed1c257"
-    },
-    {
-      "path": "Eole/img/controls_Light/scheduler_stop.png",
-      "mtime": 1791648000,
-      "md5": "e7850cde27bf5d64dc9b87d740dbb4d8",
-      "md5lf": "e7850cde27bf5d64dc9b87d740dbb4d8"
-    },
-    {
-      "path": "Eole/img/controls_Light/settings_hover.png",
-      "mtime": 1791648000,
-      "md5": "fd96d8583395a4e6ea40aef66d391d32",
-      "md5lf": "fd96d8583395a4e6ea40aef66d391d32"
-    },
-    {
-      "path": "Eole/img/controls_Light/settings.png",
-      "mtime": 1791648000,
-      "md5": "46367eb6c008cb132389bde7aa7aaa3e",
-      "md5lf": "46367eb6c008cb132389bde7aa7aaa3e"
-    },
-    {
-      "path": "Eole/img/controls_Light/shuffle_hover.png",
-      "mtime": 1791648000,
-      "md5": "8ce60bf55a0941fc0aa8138d733a06e1",
-      "md5lf": "8ce60bf55a0941fc0aa8138d733a06e1"
-    },
-    {
-      "path": "Eole/img/controls_Light/shuffle_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "517839409963bf868063ce40388d8f45",
-      "md5lf": "517839409963bf868063ce40388d8f45"
-    },
-    {
-      "path": "Eole/img/controls_Light/shuffle_off.png",
-      "mtime": 1791648000,
-      "md5": "e5bcf329e4fc7c2862d42b87e0f5147e",
-      "md5lf": "e5bcf329e4fc7c2862d42b87e0f5147e"
-    },
-    {
-      "path": "Eole/img/controls_Light/shuffle.png",
-      "mtime": 1791648000,
-      "md5": "5a8eeb003b1ba52c24bfead54c0c120e",
-      "md5lf": "5a8eeb003b1ba52c24bfead54c0c120e"
-    },
-    {
-      "path": "Eole/img/controls_Light/shutdown_hover.png",
-      "mtime": 1791648000,
-      "md5": "2fb4418dffd9bdb3f63560b9eefb6d00",
-      "md5lf": "2fb4418dffd9bdb3f63560b9eefb6d00"
-    },
-    {
-      "path": "Eole/img/controls_Light/shutdown.png",
-      "mtime": 1791648000,
-      "md5": "46f4ff575a8e7482e6d24af1004d2e79",
-      "md5lf": "46f4ff575a8e7482e6d24af1004d2e79"
-    },
-    {
-      "path": "Eole/img/controls_Light/stop_hover.png",
-      "mtime": 1791648000,
-      "md5": "4079ba1243b9fb20c259b357d79a4d30",
-      "md5lf": "4079ba1243b9fb20c259b357d79a4d30"
-    },
-    {
-      "path": "Eole/img/controls_Light/stop.png",
-      "mtime": 1791648000,
-      "md5": "cb7f42db7a375997224b383914afadf3",
-      "md5lf": "cb7f42db7a375997224b383914afadf3"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume_hover.png",
-      "mtime": 1791648000,
-      "md5": "bef8ce14251c4f7e59f054a0336aeb5c",
-      "md5lf": "bef8ce14251c4f7e59f054a0336aeb5c"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume_mini_hover.png",
-      "mtime": 1791648000,
-      "md5": "ffae495128095574bf2afacdcec6b99a",
-      "md5lf": "ffae495128095574bf2afacdcec6b99a"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume_mini.png",
-      "mtime": 1791648000,
-      "md5": "e6907c0bb7349474352b5cf8d7c358c9",
-      "md5lf": "e6907c0bb7349474352b5cf8d7c358c9"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume.png",
-      "mtime": 1791648000,
-      "md5": "cea9c7b2494949d36a580322a3cd2a3e",
-      "md5lf": "cea9c7b2494949d36a580322a3cd2a3e"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume1_hover.png",
-      "mtime": 1791648000,
-      "md5": "fdbaab54f661352584d3cbc68346d1f0",
-      "md5lf": "fdbaab54f661352584d3cbc68346d1f0"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume1.png",
-      "mtime": 1791648000,
-      "md5": "0252b0fc85e737fdfc92a950009ee6a6",
-      "md5lf": "0252b0fc85e737fdfc92a950009ee6a6"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume2_hover.png",
-      "mtime": 1791648000,
-      "md5": "f1f63f4dc5aa9208523707367cb99de8",
-      "md5lf": "f1f63f4dc5aa9208523707367cb99de8"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume2.png",
-      "mtime": 1791648000,
-      "md5": "c4e23d6afd6886f0556db1dd49c6816c",
-      "md5lf": "c4e23d6afd6886f0556db1dd49c6816c"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume3_hover.png",
-      "mtime": 1791648000,
-      "md5": "592d1bc5e58e9c05f924332410104320",
-      "md5lf": "592d1bc5e58e9c05f924332410104320"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume3.png",
-      "mtime": 1791648000,
-      "md5": "3e41c35c3c461af4c8c2cd04f94bc7ff",
-      "md5lf": "3e41c35c3c461af4c8c2cd04f94bc7ff"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume4_hover.png",
-      "mtime": 1791648000,
-      "md5": "d136c8514c60e586b24e4370e22e9de4",
-      "md5lf": "d136c8514c60e586b24e4370e22e9de4"
-    },
-    {
-      "path": "Eole/img/controls_Light/volume4.png",
-      "mtime": 1791648000,
-      "md5": "245bb5a3db96af50bd0fda81eb93e304",
-      "md5lf": "245bb5a3db96af50bd0fda81eb93e304"
-    },
-    {
       "path": "Eole/img/genres/default_0.jpg",
       "mtime": 1791648000,
       "md5": "ced5e2ab936ee0bb20dd4c946356426e",
       "md5lf": "ced5e2ab936ee0bb20dd4c946356426e"
-    },
-    {
-      "path": "Eole/img/genres/default_0.png",
-      "mtime": 1791648000,
-      "md5": "83ec1e83932818b7583b6e0a132b11fd",
-      "md5lf": "83ec1e83932818b7583b6e0a132b11fd"
     },
     {
       "path": "Eole/img/genres/default_1.jpg",
@@ -3092,22 +1862,10 @@
       "md5lf": "69b8a1bcc56652767957d71da2ef57d2"
     },
     {
-      "path": "Eole/img/genres/default_1.png",
-      "mtime": 1791648000,
-      "md5": "84b91d3fd2c251f7c9988eb9f1a35a4e",
-      "md5lf": "84b91d3fd2c251f7c9988eb9f1a35a4e"
-    },
-    {
       "path": "Eole/img/genres/default_10.jpg",
       "mtime": 1791648000,
       "md5": "ff0bc014cf1b78c7da8791ab88d2e838",
       "md5lf": "ff0bc014cf1b78c7da8791ab88d2e838"
-    },
-    {
-      "path": "Eole/img/genres/default_10.png",
-      "mtime": 1791648000,
-      "md5": "d8eb913c13141788fca04ea101a953f7",
-      "md5lf": "d8eb913c13141788fca04ea101a953f7"
     },
     {
       "path": "Eole/img/genres/default_11.jpg",
@@ -3116,22 +1874,10 @@
       "md5lf": "b19d962bbc69b4e720562cdf415cb815"
     },
     {
-      "path": "Eole/img/genres/default_11.png",
-      "mtime": 1791648000,
-      "md5": "5bf5f6d66c845ae756e4cf104ce6576b",
-      "md5lf": "5bf5f6d66c845ae756e4cf104ce6576b"
-    },
-    {
       "path": "Eole/img/genres/default_12.jpg",
       "mtime": 1791648000,
       "md5": "09626c30166dde7972ec2555a995b225",
       "md5lf": "09626c30166dde7972ec2555a995b225"
-    },
-    {
-      "path": "Eole/img/genres/default_12.png",
-      "mtime": 1791648000,
-      "md5": "4925255f704f5baa309c4e66b47e118a",
-      "md5lf": "4925255f704f5baa309c4e66b47e118a"
     },
     {
       "path": "Eole/img/genres/default_13.jpg",
@@ -3140,22 +1886,10 @@
       "md5lf": "0fa8dd13c9bf75bea77309f309457899"
     },
     {
-      "path": "Eole/img/genres/default_13.png",
-      "mtime": 1791648000,
-      "md5": "6c5962082b87bc3b99d550d965fca981",
-      "md5lf": "6c5962082b87bc3b99d550d965fca981"
-    },
-    {
       "path": "Eole/img/genres/default_14.jpg",
       "mtime": 1791648000,
       "md5": "bcf79e8eec7550e49e12b3a8ece6ab2a",
       "md5lf": "bcf79e8eec7550e49e12b3a8ece6ab2a"
-    },
-    {
-      "path": "Eole/img/genres/default_14.png",
-      "mtime": 1791648000,
-      "md5": "56ae628e56677bf5a9d6f0e55d450407",
-      "md5lf": "56ae628e56677bf5a9d6f0e55d450407"
     },
     {
       "path": "Eole/img/genres/default_15.jpg",
@@ -3164,22 +1898,10 @@
       "md5lf": "56fb8c351c53f718fa227c063dc99c25"
     },
     {
-      "path": "Eole/img/genres/default_15.png",
-      "mtime": 1791648000,
-      "md5": "da0e2c6bdc3183b063028668956e3453",
-      "md5lf": "da0e2c6bdc3183b063028668956e3453"
-    },
-    {
       "path": "Eole/img/genres/default_16.jpg",
       "mtime": 1791648000,
       "md5": "3ba6957ae367945df7f28a79b9bd0cdd",
       "md5lf": "3ba6957ae367945df7f28a79b9bd0cdd"
-    },
-    {
-      "path": "Eole/img/genres/default_16.png",
-      "mtime": 1791648000,
-      "md5": "dc24821a97cad21bb19d0ea8db25c148",
-      "md5lf": "dc24821a97cad21bb19d0ea8db25c148"
     },
     {
       "path": "Eole/img/genres/default_17.jpg",
@@ -3188,22 +1910,10 @@
       "md5lf": "7520916321868274c85a212f071a9da2"
     },
     {
-      "path": "Eole/img/genres/default_17.png",
-      "mtime": 1791648000,
-      "md5": "f3bef6b96af623eecba2e971938370b3",
-      "md5lf": "f3bef6b96af623eecba2e971938370b3"
-    },
-    {
       "path": "Eole/img/genres/default_18.jpg",
       "mtime": 1791648000,
       "md5": "129f0c04e3686f7fef8ffc97d2013424",
       "md5lf": "129f0c04e3686f7fef8ffc97d2013424"
-    },
-    {
-      "path": "Eole/img/genres/default_18.png",
-      "mtime": 1791648000,
-      "md5": "93c915c9fcf062a4e10522f4fce57b33",
-      "md5lf": "93c915c9fcf062a4e10522f4fce57b33"
     },
     {
       "path": "Eole/img/genres/default_19.jpg",
@@ -3212,22 +1922,10 @@
       "md5lf": "873fd8ef3df8647124cbdb1bc63eb5bc"
     },
     {
-      "path": "Eole/img/genres/default_19.png",
-      "mtime": 1791648000,
-      "md5": "656da6754d2907f4c0fa9a973dddbfc8",
-      "md5lf": "656da6754d2907f4c0fa9a973dddbfc8"
-    },
-    {
       "path": "Eole/img/genres/default_2.jpg",
       "mtime": 1791648000,
       "md5": "1d54e1aed489073ff8dcf3f059b26d44",
       "md5lf": "1d54e1aed489073ff8dcf3f059b26d44"
-    },
-    {
-      "path": "Eole/img/genres/default_2.png",
-      "mtime": 1791648000,
-      "md5": "971330cffe5b9353ab79db982c1f18d5",
-      "md5lf": "971330cffe5b9353ab79db982c1f18d5"
     },
     {
       "path": "Eole/img/genres/default_3.jpg",
@@ -3236,22 +1934,10 @@
       "md5lf": "f61dba6d13b1c394213248b2749a1ab3"
     },
     {
-      "path": "Eole/img/genres/default_3.png",
-      "mtime": 1791648000,
-      "md5": "faacaa87af7263c50b171d09adf3bd2e",
-      "md5lf": "faacaa87af7263c50b171d09adf3bd2e"
-    },
-    {
       "path": "Eole/img/genres/default_4.jpg",
       "mtime": 1791648000,
       "md5": "e6db04cdca6784974401ee0b2cf12b13",
       "md5lf": "e6db04cdca6784974401ee0b2cf12b13"
-    },
-    {
-      "path": "Eole/img/genres/default_4.png",
-      "mtime": 1791648000,
-      "md5": "0130b79cef1ce2b4f510e3cddcd62998",
-      "md5lf": "0130b79cef1ce2b4f510e3cddcd62998"
     },
     {
       "path": "Eole/img/genres/default_5.jpg",
@@ -3260,22 +1946,10 @@
       "md5lf": "f8876deb1ad42027ab7d8337fca1bbf6"
     },
     {
-      "path": "Eole/img/genres/default_5.png",
-      "mtime": 1791648000,
-      "md5": "5ed74aae9dc664d9063ef27a6dfce42e",
-      "md5lf": "5ed74aae9dc664d9063ef27a6dfce42e"
-    },
-    {
       "path": "Eole/img/genres/default_6.jpg",
       "mtime": 1791648000,
       "md5": "62ed70771790abff161e57cc3ec9acff",
       "md5lf": "62ed70771790abff161e57cc3ec9acff"
-    },
-    {
-      "path": "Eole/img/genres/default_6.png",
-      "mtime": 1791648000,
-      "md5": "761906aa8f25c8afc83d18af1f7fb289",
-      "md5lf": "761906aa8f25c8afc83d18af1f7fb289"
     },
     {
       "path": "Eole/img/genres/default_7.jpg",
@@ -3284,22 +1958,10 @@
       "md5lf": "20f6db82fb05447c30d35c4e637190af"
     },
     {
-      "path": "Eole/img/genres/default_7.png",
-      "mtime": 1791648000,
-      "md5": "1531cf7d4569ee239d1d857826c61fc6",
-      "md5lf": "1531cf7d4569ee239d1d857826c61fc6"
-    },
-    {
       "path": "Eole/img/genres/default_8.jpg",
       "mtime": 1791648000,
       "md5": "abe39d16ae00b19a44a54da18880c220",
       "md5lf": "abe39d16ae00b19a44a54da18880c220"
-    },
-    {
-      "path": "Eole/img/genres/default_8.png",
-      "mtime": 1791648000,
-      "md5": "bb51051c4c563b025c9501b5e88308cb",
-      "md5lf": "bb51051c4c563b025c9501b5e88308cb"
     },
     {
       "path": "Eole/img/genres/default_9.jpg",
@@ -3308,22 +1970,10 @@
       "md5lf": "1eff35c4ab2f0b0166adf131248abd6a"
     },
     {
-      "path": "Eole/img/genres/default_9.png",
-      "mtime": 1791648000,
-      "md5": "1b276807eca6e1a9192e56fb9e43f19c",
-      "md5lf": "1b276807eca6e1a9192e56fb9e43f19c"
-    },
-    {
       "path": "Eole/img/genres/default.jpg",
       "mtime": 1791648000,
       "md5": "ced5e2ab936ee0bb20dd4c946356426e",
       "md5lf": "ced5e2ab936ee0bb20dd4c946356426e"
-    },
-    {
-      "path": "Eole/img/genres/default.png",
-      "mtime": 1791648000,
-      "md5": "b2f22bce717fae67ddb0c55d4318e9f9",
-      "md5lf": "b2f22bce717fae67ddb0c55d4318e9f9"
     },
     {
       "path": "Eole/img/genres/white/default_0.png",
@@ -3452,1180 +2102,124 @@
       "md5lf": "35b8d0711c1a21dae7397e92b831a211"
     },
     {
-      "path": "Eole/img/graphic_browser/btn_play.png",
-      "mtime": 1791648000,
-      "md5": "e5aa0101c1140d6c51f9f23a41c19048",
-      "md5lf": "e5aa0101c1140d6c51f9f23a41c19048"
-    },
-    {
-      "path": "Eole/img/graphic_browser/cover_extend2.png",
-      "mtime": 1791648000,
-      "md5": "58b1db6ce36c211188fe802cf0a3eca7",
-      "md5lf": "58b1db6ce36c211188fe802cf0a3eca7"
-    },
-    {
-      "path": "Eole/img/graphic_browser/cover_retract2.png",
-      "mtime": 1791648000,
-      "md5": "405672b7cc68188dda00d41825a9dece",
-      "md5lf": "405672b7cc68188dda00d41825a9dece"
-    },
-    {
-      "path": "Eole/img/graphic_browser/load.png",
-      "mtime": 1791648000,
-      "md5": "a4a9a2219ad1e6b456f93a707bc00bfa",
-      "md5lf": "a4a9a2219ad1e6b456f93a707bc00bfa"
-    },
-    {
-      "path": "Eole/img/graphic_browser/now_playing_progress0.png",
-      "mtime": 1791648000,
-      "md5": "dd734cc446ea734c5c585cc97417e5c9",
-      "md5lf": "dd734cc446ea734c5c585cc97417e5c9"
-    },
-    {
-      "path": "Eole/img/graphic_browser/now_playing_progress1.png",
-      "mtime": 1791648000,
-      "md5": "21d9df91872fec9f72c3cfbbafed19e3",
-      "md5lf": "21d9df91872fec9f72c3cfbbafed19e3"
-    },
-    {
-      "path": "Eole/img/graphic_browser/now_playing_track0.png",
-      "mtime": 1791648000,
-      "md5": "205e74ae990155878213a41f5c78b0f6",
-      "md5lf": "205e74ae990155878213a41f5c78b0f6"
-    },
-    {
-      "path": "Eole/img/graphic_browser/now_playing_track1.png",
-      "mtime": 1791648000,
-      "md5": "a06ce2e83810452186a60e96cd2392dd",
-      "md5lf": "a06ce2e83810452186a60e96cd2392dd"
-    },
-    {
-      "path": "Eole/img/icons/artist_bio_icon.png",
-      "mtime": 1791648000,
-      "md5": "3cd7fe6bb5da19dfa97285401ab98481",
-      "md5lf": "3cd7fe6bb5da19dfa97285401ab98481"
-    },
-    {
-      "path": "Eole/img/icons/auto_playlist_icon.png",
-      "mtime": 1791648000,
-      "md5": "4722d66721392ec0d8f0a8cea983da03",
-      "md5lf": "4722d66721392ec0d8f0a8cea983da03"
-    },
-    {
-      "path": "Eole/img/icons/close_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "06153ae5a17f98bb2ef46a95bf4a7f86",
-      "md5lf": "06153ae5a17f98bb2ef46a95bf4a7f86"
-    },
-    {
-      "path": "Eole/img/icons/close_btn.png",
-      "mtime": 1791648000,
-      "md5": "849729153fc06a1d0a73a2ed5a9fea98",
-      "md5lf": "849729153fc06a1d0a73a2ed5a9fea98"
-    },
-    {
-      "path": "Eole/img/icons/close_icon.png",
-      "mtime": 1791648000,
-      "md5": "a3561ac3e7aa83c750ba691898226a5a",
-      "md5lf": "a3561ac3e7aa83c750ba691898226a5a"
-    },
-    {
-      "path": "Eole/img/icons/create_playlist.png",
-      "mtime": 1791648000,
-      "md5": "cc5d3fad66aa67a83993714c06f0e446",
-      "md5lf": "cc5d3fad66aa67a83993714c06f0e446"
-    },
-    {
-      "path": "Eole/img/icons/external_files_icon.png",
-      "mtime": 1791648000,
-      "md5": "680631ca6027230baf4be194488ea104",
-      "md5lf": "680631ca6027230baf4be194488ea104"
-    },
-    {
-      "path": "Eole/img/icons/fav_icon.png",
-      "mtime": 1791648000,
-      "md5": "45375f524b01f3b3237a38026d21e2ef",
-      "md5lf": "45375f524b01f3b3237a38026d21e2ef"
-    },
-    {
-      "path": "Eole/img/icons/filters_decrease_hover.png",
-      "mtime": 1791648000,
-      "md5": "bcc91e916e7f483546fb78478e9443a4",
-      "md5lf": "bcc91e916e7f483546fb78478e9443a4"
-    },
-    {
-      "path": "Eole/img/icons/filters_decrease.png",
-      "mtime": 1791648000,
-      "md5": "80a15c33ecdca31e7b286dbc11ac7e1c",
-      "md5lf": "80a15c33ecdca31e7b286dbc11ac7e1c"
-    },
-    {
-      "path": "Eole/img/icons/filters_increase_hover.png",
-      "mtime": 1791648000,
-      "md5": "6c74f762210248d9adb0b8f83e81c849",
-      "md5lf": "6c74f762210248d9adb0b8f83e81c849"
-    },
-    {
-      "path": "Eole/img/icons/filters_increase.png",
-      "mtime": 1791648000,
-      "md5": "50b3df9330fd3c88392a9559f45a4dc5",
-      "md5lf": "50b3df9330fd3c88392a9559f45a4dc5"
-    },
-    {
-      "path": "Eole/img/icons/fullscreen_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "0485a30657ac57120e0f207612696929",
-      "md5lf": "0485a30657ac57120e0f207612696929"
-    },
-    {
-      "path": "Eole/img/icons/fullscreen_btn.png",
-      "mtime": 1791648000,
-      "md5": "4583535f5fb29fc8a798d767ed371741",
-      "md5lf": "4583535f5fb29fc8a798d767ed371741"
-    },
-    {
-      "path": "Eole/img/icons/fullscreen_icon.png",
-      "mtime": 1791648000,
-      "md5": "56540a79aa5131c5050121868b3612a0",
-      "md5lf": "56540a79aa5131c5050121868b3612a0"
-    },
-    {
-      "path": "Eole/img/icons/global_settings_big.png",
-      "mtime": 1791648000,
-      "md5": "5e9cd96178191140ee0221497f35e951",
-      "md5lf": "5e9cd96178191140ee0221497f35e951"
-    },
-    {
-      "path": "Eole/img/icons/global_settings.png",
-      "mtime": 1791648000,
-      "md5": "73444dcf4878ebe58734f4d6ae457454",
-      "md5lf": "73444dcf4878ebe58734f4d6ae457454"
-    },
-    {
-      "path": "Eole/img/icons/gridmode_off_icon.png",
-      "mtime": 1791648000,
-      "md5": "976c3461959f0f8caf059ffa446d2a88",
-      "md5lf": "976c3461959f0f8caf059ffa446d2a88"
-    },
-    {
-      "path": "Eole/img/icons/gridmode_on_icon.png",
-      "mtime": 1791648000,
-      "md5": "060395f869f591776789aacc2ff4c481",
-      "md5lf": "060395f869f591776789aacc2ff4c481"
-    },
-    {
-      "path": "Eole/img/icons/history_icon.png",
-      "mtime": 1791648000,
-      "md5": "6792d5a3d5ac3ff062132d50a1e3c4e8",
-      "md5lf": "6792d5a3d5ac3ff062132d50a1e3c4e8"
-    },
-    {
-      "path": "Eole/img/icons/icon_filters.png",
-      "mtime": 1791648000,
-      "md5": "6151f0d661c6d7fa9e0dd52f624304f4",
-      "md5lf": "6151f0d661c6d7fa9e0dd52f624304f4"
-    },
-    {
-      "path": "Eole/img/icons/icon_foobar.png",
-      "mtime": 1791648000,
-      "md5": "3e44475bfe8aff933edcced415a2fc6a",
-      "md5lf": "3e44475bfe8aff933edcced415a2fc6a"
-    },
-    {
-      "path": "Eole/img/icons/icon_speaker_off.png",
-      "mtime": 1791648000,
-      "md5": "33ba696c3408070daf5b59163b5c2dbc",
-      "md5lf": "33ba696c3408070daf5b59163b5c2dbc"
-    },
-    {
-      "path": "Eole/img/icons/icon_speaker_on.png",
-      "mtime": 1791648000,
-      "md5": "91ff213042e163db08c18b7debc0e0a2",
-      "md5lf": "91ff213042e163db08c18b7debc0e0a2"
-    },
-    {
-      "path": "Eole/img/icons/icon_tree.png",
-      "mtime": 1791648000,
-      "md5": "e09ac1cd8c039b5de9e2ea936d3b6fdb",
-      "md5lf": "e09ac1cd8c039b5de9e2ea936d3b6fdb"
-    },
-    {
-      "path": "Eole/img/icons/idle_icon.png",
-      "mtime": 1791648000,
-      "md5": "bfc3547fa27e631350a770832af5385e",
-      "md5lf": "bfc3547fa27e631350a770832af5385e"
-    },
-    {
-      "path": "Eole/img/icons/library_filter_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "1687c8e4aa2c4cc82ed77378c3a213b0",
-      "md5lf": "1687c8e4aa2c4cc82ed77378c3a213b0"
-    },
-    {
-      "path": "Eole/img/icons/library_filter_off.png",
-      "mtime": 1791648000,
-      "md5": "cafbdf582e387049b58f588685526c45",
-      "md5lf": "cafbdf582e387049b58f588685526c45"
-    },
-    {
-      "path": "Eole/img/icons/library_filter_on_hover.png",
-      "mtime": 1791648000,
-      "md5": "77d47036c8bc5ba7d37140e196d0248e",
-      "md5lf": "77d47036c8bc5ba7d37140e196d0248e"
-    },
-    {
-      "path": "Eole/img/icons/library_filter_on.png",
-      "mtime": 1791648000,
-      "md5": "943ae2bb2705b40b3ecde6cbe3ffc084",
-      "md5lf": "943ae2bb2705b40b3ecde6cbe3ffc084"
-    },
-    {
-      "path": "Eole/img/icons/library_icon.png",
-      "mtime": 1791648000,
-      "md5": "7b5d3673d2a4c2c840c6ef8a306b5560",
-      "md5lf": "7b5d3673d2a4c2c840c6ef8a306b5560"
-    },
-    {
-      "path": "Eole/img/icons/library_playback_icon.png",
-      "mtime": 1791648000,
-      "md5": "7b0098ce03c488aaf280b4bc5765244c",
-      "md5lf": "7b0098ce03c488aaf280b4bc5765244c"
-    },
-    {
-      "path": "Eole/img/icons/lightswitch_icon.png",
-      "mtime": 1791648000,
-      "md5": "0f9cb39a056fd666dab59c274effb1ad",
-      "md5lf": "0f9cb39a056fd666dab59c274effb1ad"
-    },
-    {
-      "path": "Eole/img/icons/lightswitch_icon2.png",
-      "mtime": 1791648000,
-      "md5": "59b466d44c6954c3da794727e49705e4",
-      "md5lf": "59b466d44c6954c3da794727e49705e4"
-    },
-    {
-      "path": "Eole/img/icons/lightswitch_icon3.png",
-      "mtime": 1791648000,
-      "md5": "3a006826121293f2f4f4218fcde37c95",
-      "md5lf": "3a006826121293f2f4f4218fcde37c95"
-    },
-    {
-      "path": "Eole/img/icons/lyrics_icon.png",
-      "mtime": 1791641198,
-      "md5": "0899f9903985ff71c0b1f9a986949a85",
-      "md5lf": "0899f9903985ff71c0b1f9a986949a85"
-    },
-    {
-      "path": "Eole/img/icons/max_icon.png",
-      "mtime": 1791648000,
-      "md5": "8ac73c41ca0bc6a37f4b42f30495b787",
-      "md5lf": "8ac73c41ca0bc6a37f4b42f30495b787"
-    },
-    {
-      "path": "Eole/img/icons/maxon_icon.png",
-      "mtime": 1791648000,
-      "md5": "9be3a111fdf95aa0a1d51b7097828ff2",
-      "md5lf": "9be3a111fdf95aa0a1d51b7097828ff2"
-    },
-    {
-      "path": "Eole/img/icons/miniclose_icon.png",
-      "mtime": 1791648000,
-      "md5": "c06ac62d9500fc97c0ddd84402680f32",
-      "md5lf": "c06ac62d9500fc97c0ddd84402680f32"
-    },
-    {
-      "path": "Eole/img/icons/minimax_icon.png",
-      "mtime": 1791648000,
-      "md5": "d08023272b95f0f7030e346fb03fdf30",
-      "md5lf": "d08023272b95f0f7030e346fb03fdf30"
-    },
-    {
-      "path": "Eole/img/icons/minimode_icon.png",
-      "mtime": 1791648000,
-      "md5": "7414a3f4f55b8c001f3b08093761ce4f",
-      "md5lf": "7414a3f4f55b8c001f3b08093761ce4f"
-    },
-    {
-      "path": "Eole/img/icons/minimode_off_icon.png",
-      "mtime": 1791648000,
-      "md5": "9a596cd3e231d2c95d36303cc268e2db",
-      "md5lf": "9a596cd3e231d2c95d36303cc268e2db"
-    },
-    {
-      "path": "Eole/img/icons/minimode_on_icon.png",
-      "mtime": 1791648000,
-      "md5": "88dc75c00449cc6cfcd4725c171b6dbb",
-      "md5lf": "88dc75c00449cc6cfcd4725c171b6dbb"
-    },
-    {
-      "path": "Eole/img/icons/minireduce_icon.png",
-      "mtime": 1791648000,
-      "md5": "dddb1c2efd24cd125260e6e2c4689210",
-      "md5lf": "dddb1c2efd24cd125260e6e2c4689210"
-    },
-    {
-      "path": "Eole/img/icons/most_played_icon.png",
-      "mtime": 1791648000,
-      "md5": "b7bf68630a5f095f4977ce1266c7ba1a",
-      "md5lf": "b7bf68630a5f095f4977ce1266c7ba1a"
-    },
-    {
-      "path": "Eole/img/icons/newly_added_icon.png",
-      "mtime": 1791648000,
-      "md5": "4c451d73f6aa3f03472b10192658ce9a",
-      "md5lf": "4c451d73f6aa3f03472b10192658ce9a"
-    },
-    {
-      "path": "Eole/img/icons/normalscreen_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "591e917891b72f0079dc4b74f3386a0e",
-      "md5lf": "591e917891b72f0079dc4b74f3386a0e"
-    },
-    {
-      "path": "Eole/img/icons/normalscreen_btn.png",
-      "mtime": 1791648000,
-      "md5": "f970289999cdc237380ddfb8ea3222bb",
-      "md5lf": "f970289999cdc237380ddfb8ea3222bb"
-    },
-    {
-      "path": "Eole/img/icons/now_playing_off.png",
-      "mtime": 1791648000,
-      "md5": "b6b6a36b8ed7a4e3ef7b91961ca7b4a7",
-      "md5lf": "b6b6a36b8ed7a4e3ef7b91961ca7b4a7"
-    },
-    {
-      "path": "Eole/img/icons/now_playing_on.png",
-      "mtime": 1791648000,
-      "md5": "ca3d69b06cc9423f4ff36abcd311de06",
-      "md5lf": "ca3d69b06cc9423f4ff36abcd311de06"
-    },
-    {
-      "path": "Eole/img/icons/nowplaying_icon.png",
-      "mtime": 1791648000,
-      "md5": "6ae93dd55c6452da137ed9a61eb18c1e",
-      "md5lf": "6ae93dd55c6452da137ed9a61eb18c1e"
-    },
-    {
-      "path": "Eole/img/icons/nowplaying_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "3945bd0773f0495eb748617c9124e9e4",
-      "md5lf": "3945bd0773f0495eb748617c9124e9e4"
-    },
-    {
-      "path": "Eole/img/icons/nowplaying_off.png",
-      "mtime": 1791648000,
-      "md5": "b52b2c7b6edae8439f2fc8f9bc0662c4",
-      "md5lf": "b52b2c7b6edae8439f2fc8f9bc0662c4"
-    },
-    {
-      "path": "Eole/img/icons/nowplaying_on_hover.png",
-      "mtime": 1791648000,
-      "md5": "f0ab39364dd6fb20af22acf43ca1ba90",
-      "md5lf": "f0ab39364dd6fb20af22acf43ca1ba90"
-    },
-    {
-      "path": "Eole/img/icons/nowplaying_on.png",
-      "mtime": 1791648000,
-      "md5": "935f71a4f0d4dc318a3e69ff959dabe2",
-      "md5lf": "935f71a4f0d4dc318a3e69ff959dabe2"
-    },
-    {
-      "path": "Eole/img/icons/panel_settings_hover.png",
-      "mtime": 1791648000,
-      "md5": "2730e3b0908b0f20f1d999df30f23f73",
-      "md5lf": "2730e3b0908b0f20f1d999df30f23f73"
-    },
-    {
-      "path": "Eole/img/icons/panel_settings.png",
-      "mtime": 1791648000,
-      "md5": "0bac68de6b90bc97a58b23e5096346ca",
-      "md5lf": "0bac68de6b90bc97a58b23e5096346ca"
-    },
-    {
-      "path": "Eole/img/icons/playing_playlist.png",
-      "mtime": 1791648000,
-      "md5": "872f5e8de522a48f650df06219d8bc01",
-      "md5lf": "872f5e8de522a48f650df06219d8bc01"
-    },
-    {
-      "path": "Eole/img/icons/playlist_decrease_hover_icon.png",
-      "mtime": 1791648000,
-      "md5": "3f513c394c67438153966b90c2df71d6",
-      "md5lf": "3f513c394c67438153966b90c2df71d6"
-    },
-    {
-      "path": "Eole/img/icons/playlist_decrease_icon.png",
-      "mtime": 1791648000,
-      "md5": "aaa05426e559a8ec69b64c657eea79c2",
-      "md5lf": "aaa05426e559a8ec69b64c657eea79c2"
-    },
-    {
-      "path": "Eole/img/icons/playlist_icon.png",
-      "mtime": 1791648000,
-      "md5": "9bd01f40fcb177c6988cf3a95135b5e2",
-      "md5lf": "9bd01f40fcb177c6988cf3a95135b5e2"
-    },
-    {
-      "path": "Eole/img/icons/playlist_icon2.png",
-      "mtime": 1791648000,
-      "md5": "2bc66a29b08af135e6f99d830806e734",
-      "md5lf": "2bc66a29b08af135e6f99d830806e734"
-    },
-    {
-      "path": "Eole/img/icons/playlist_increase_hover.png",
-      "mtime": 1791648000,
-      "md5": "cc95f2a6e5b9121a298fccfc823e58a1",
-      "md5lf": "cc95f2a6e5b9121a298fccfc823e58a1"
-    },
-    {
-      "path": "Eole/img/icons/playlist_increase.png",
-      "mtime": 1791648000,
-      "md5": "66288511744578d80dbeb96c1c3b16a7",
-      "md5lf": "66288511744578d80dbeb96c1c3b16a7"
-    },
-    {
-      "path": "Eole/img/icons/podcasts_icon.png",
-      "mtime": 1791648000,
-      "md5": "844387db535aa6765567557c24329b99",
-      "md5lf": "844387db535aa6765567557c24329b99"
-    },
-    {
-      "path": "Eole/img/icons/radios_icon.png",
-      "mtime": 1791648000,
-      "md5": "7f46abb6a299d63c38873837782a2e11",
-      "md5lf": "7f46abb6a299d63c38873837782a2e11"
-    },
-    {
-      "path": "Eole/img/icons/reduce_icon.png",
-      "mtime": 1791648000,
-      "md5": "6a8e10bac972856fd34c8c182a19d0f5",
-      "md5lf": "6a8e10bac972856fd34c8c182a19d0f5"
-    },
-    {
-      "path": "Eole/img/icons/search_history_hover.png",
-      "mtime": 1791648000,
-      "md5": "d66a2d6114e397a532fd4a4672f9b35e",
-      "md5lf": "d66a2d6114e397a532fd4a4672f9b35e"
-    },
-    {
-      "path": "Eole/img/icons/search_history.png",
-      "mtime": 1791648000,
-      "md5": "41b81d531517cb57cedeb257195656f3",
-      "md5lf": "41b81d531517cb57cedeb257195656f3"
-    },
-    {
-      "path": "Eole/img/icons/search_icon.png",
-      "mtime": 1791648000,
-      "md5": "9835c8bc480ca135b2074abb97aaf1fb",
-      "md5lf": "9835c8bc480ca135b2074abb97aaf1fb"
-    },
-    {
-      "path": "Eole/img/icons/theme_settings.png",
-      "mtime": 1795270733,
-      "md5": "4b0f643159a8a4463f33d296788803de",
-      "md5lf": "4b0f643159a8a4463f33d296788803de"
-    },
-    {
-      "path": "Eole/img/icons/track_infos_icon.png",
-      "mtime": 1791648000,
-      "md5": "01c76f7dac79f1cc39e2d2e1850c6561",
-      "md5lf": "01c76f7dac79f1cc39e2d2e1850c6561"
-    },
-    {
-      "path": "Eole/img/icons/trackinfos_off.png",
-      "mtime": 1791648000,
-      "md5": "0a9420c05be3aa072aea4d62c21a8d71",
-      "md5lf": "0a9420c05be3aa072aea4d62c21a8d71"
-    },
-    {
-      "path": "Eole/img/icons/trackinfos_on.png",
-      "mtime": 1791648000,
-      "md5": "9901ad37cc1016228564d7269088b8ed",
-      "md5lf": "9901ad37cc1016228564d7269088b8ed"
-    },
-    {
-      "path": "Eole/img/icons/whole_library_icon.png",
-      "mtime": 1791648000,
-      "md5": "deaf972ee580585719444f56a6e8aa21",
-      "md5lf": "deaf972ee580585719444f56a6e8aa21"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_0.png",
-      "mtime": 1791648000,
-      "md5": "eb1aba92eecf8d0d9adf0d2a034ef06d",
-      "md5lf": "eb1aba92eecf8d0d9adf0d2a034ef06d"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_1.png",
-      "mtime": 1791648000,
-      "md5": "c2c5b8aeea4c550994f1304c2f71770f",
-      "md5lf": "c2c5b8aeea4c550994f1304c2f71770f"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_2.png",
-      "mtime": 1791648000,
-      "md5": "1c50509876ab39cf5020c2206205567c",
-      "md5lf": "1c50509876ab39cf5020c2206205567c"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_3.png",
-      "mtime": 1791648000,
-      "md5": "18cbda0beb1ad6e782523098067e23fa",
-      "md5lf": "18cbda0beb1ad6e782523098067e23fa"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_4.png",
-      "mtime": 1791648000,
-      "md5": "06e552f993f0dbbf100f823c21636899",
-      "md5lf": "06e552f993f0dbbf100f823c21636899"
-    },
-    {
-      "path": "Eole/img/icons/rating/rating_5.png",
-      "mtime": 1791648000,
-      "md5": "bab7f55a827732f42ef2183048dc0b8f",
-      "md5lf": "bab7f55a827732f42ef2183048dc0b8f"
-    },
-    {
-      "path": "Eole/img/icons/white/artist_bio_icon.png",
-      "mtime": 1791648000,
-      "md5": "08750867b23fb7359b438ec9bab453d3",
-      "md5lf": "08750867b23fb7359b438ec9bab453d3"
-    },
-    {
-      "path": "Eole/img/icons/white/auto_playlist_icon.png",
-      "mtime": 1791648000,
-      "md5": "3ec215ad0803f52930e6d4ca72a6a82f",
-      "md5lf": "3ec215ad0803f52930e6d4ca72a6a82f"
-    },
-    {
-      "path": "Eole/img/icons/white/close_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "b13e4f821d5311e51a2f6b469f882f5f",
-      "md5lf": "b13e4f821d5311e51a2f6b469f882f5f"
-    },
-    {
-      "path": "Eole/img/icons/white/close_btn.png",
-      "mtime": 1791648000,
-      "md5": "568fbc6c257ad795b72633b05669202d",
-      "md5lf": "568fbc6c257ad795b72633b05669202d"
-    },
-    {
-      "path": "Eole/img/icons/white/close_icon.png",
-      "mtime": 1791648000,
-      "md5": "cab98879eae85a6f119ba3c99fede86e",
-      "md5lf": "cab98879eae85a6f119ba3c99fede86e"
-    },
-    {
-      "path": "Eole/img/icons/white/create_playlist.png",
-      "mtime": 1791648000,
-      "md5": "d0703422b01d7c977a2dd1a4dd8ecb92",
-      "md5lf": "d0703422b01d7c977a2dd1a4dd8ecb92"
-    },
-    {
-      "path": "Eole/img/icons/white/external_files_icon.png",
-      "mtime": 1791648000,
-      "md5": "2e9888073f37cfe1a4896d3e5f9a94f4",
-      "md5lf": "2e9888073f37cfe1a4896d3e5f9a94f4"
-    },
-    {
-      "path": "Eole/img/icons/white/fav_icon.png",
-      "mtime": 1791648000,
-      "md5": "bd801aeac56fab81ec8b572685f11c85",
-      "md5lf": "bd801aeac56fab81ec8b572685f11c85"
-    },
-    {
-      "path": "Eole/img/icons/white/filters_decrease_hover.png",
-      "mtime": 1791648000,
-      "md5": "32dfa831757d7ee6b2e195635939e962",
-      "md5lf": "32dfa831757d7ee6b2e195635939e962"
-    },
-    {
-      "path": "Eole/img/icons/white/filters_decrease.png",
-      "mtime": 1791648000,
-      "md5": "aa023914cdd81dd7d1dede109730e42c",
-      "md5lf": "aa023914cdd81dd7d1dede109730e42c"
-    },
-    {
-      "path": "Eole/img/icons/white/filters_increase_hover.png",
-      "mtime": 1791648000,
-      "md5": "992fedec0d485f9d05fbe3344a44724b",
-      "md5lf": "992fedec0d485f9d05fbe3344a44724b"
-    },
-    {
-      "path": "Eole/img/icons/white/filters_increase.png",
-      "mtime": 1791648000,
-      "md5": "4d090daa84852d82d7d10dce09c2de4b",
-      "md5lf": "4d090daa84852d82d7d10dce09c2de4b"
-    },
-    {
-      "path": "Eole/img/icons/white/fullscreen_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "48799a3e98b9ced16f29a3857a2ef38b",
-      "md5lf": "48799a3e98b9ced16f29a3857a2ef38b"
-    },
-    {
-      "path": "Eole/img/icons/white/fullscreen_btn.png",
-      "mtime": 1791648000,
-      "md5": "699b8781fec4613e1885b51ca0236c69",
-      "md5lf": "699b8781fec4613e1885b51ca0236c69"
-    },
-    {
-      "path": "Eole/img/icons/white/fullscreen_icon.png",
-      "mtime": 1791648000,
-      "md5": "4592ed2bdd2c5a04b4eae77280be420e",
-      "md5lf": "4592ed2bdd2c5a04b4eae77280be420e"
-    },
-    {
-      "path": "Eole/img/icons/white/global_settings_big.png",
-      "mtime": 1791648000,
-      "md5": "cd35d7093e13335ea8e81ec578b4a490",
-      "md5lf": "cd35d7093e13335ea8e81ec578b4a490"
-    },
-    {
-      "path": "Eole/img/icons/white/global_settings.png",
-      "mtime": 1791648000,
-      "md5": "77b257443ca3d40e8549efe06487f6c5",
-      "md5lf": "77b257443ca3d40e8549efe06487f6c5"
-    },
-    {
-      "path": "Eole/img/icons/white/history_icon.png",
-      "mtime": 1791648000,
-      "md5": "7555c380c570d99ac729faf5d075f7ae",
-      "md5lf": "7555c380c570d99ac729faf5d075f7ae"
-    },
-    {
-      "path": "Eole/img/icons/white/icon_filters.png",
-      "mtime": 1791648000,
-      "md5": "d64dccd17a86b5cae4bce363b9c9b474",
-      "md5lf": "d64dccd17a86b5cae4bce363b9c9b474"
-    },
-    {
-      "path": "Eole/img/icons/white/icon_foobar.png",
-      "mtime": 1791648000,
-      "md5": "6dde502cd4ae7991f53b788c3a938b8e",
-      "md5lf": "6dde502cd4ae7991f53b788c3a938b8e"
-    },
-    {
-      "path": "Eole/img/icons/white/icon_tree.png",
-      "mtime": 1791648000,
-      "md5": "d2d2aa42ad00d22cb47949f3d998977f",
-      "md5lf": "d2d2aa42ad00d22cb47949f3d998977f"
-    },
-    {
-      "path": "Eole/img/icons/white/idle_icon.png",
-      "mtime": 1791648000,
-      "md5": "e1e9c16b47c14abd2e998340da03243e",
-      "md5lf": "e1e9c16b47c14abd2e998340da03243e"
-    },
-    {
-      "path": "Eole/img/icons/white/library_filter_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "1a4e5ab4e33543fb36446a807c0fc0a1",
-      "md5lf": "1a4e5ab4e33543fb36446a807c0fc0a1"
-    },
-    {
-      "path": "Eole/img/icons/white/library_filter_off.png",
-      "mtime": 1791648000,
-      "md5": "6f75b6bd19eace055784ed7c716bb463",
-      "md5lf": "6f75b6bd19eace055784ed7c716bb463"
-    },
-    {
-      "path": "Eole/img/icons/white/library_filter_on_hover.png",
-      "mtime": 1791648000,
-      "md5": "360ff8fb94a3886b6317abccb654cee1",
-      "md5lf": "360ff8fb94a3886b6317abccb654cee1"
-    },
-    {
-      "path": "Eole/img/icons/white/library_filter_on.png",
-      "mtime": 1791648000,
-      "md5": "f2ac128e70ab11512e2fd4bf5d63b0da",
-      "md5lf": "f2ac128e70ab11512e2fd4bf5d63b0da"
-    },
-    {
-      "path": "Eole/img/icons/white/library_icon.png",
-      "mtime": 1791648000,
-      "md5": "cfca21a3d4b3ae2765052e22c9495983",
-      "md5lf": "cfca21a3d4b3ae2765052e22c9495983"
-    },
-    {
-      "path": "Eole/img/icons/white/library_playback_icon.png",
-      "mtime": 1791648000,
-      "md5": "a77148310883c0f8271f3a605b4eeae6",
-      "md5lf": "a77148310883c0f8271f3a605b4eeae6"
-    },
-    {
-      "path": "Eole/img/icons/white/lightswitch_icon.png",
-      "mtime": 1791648000,
-      "md5": "635738e86beeb3658da7d2643ef50859",
-      "md5lf": "635738e86beeb3658da7d2643ef50859"
-    },
-    {
-      "path": "Eole/img/icons/white/lightswitch_icon2.png",
-      "mtime": 1791648000,
-      "md5": "94e976a9e121a70380403dcf59d023d2",
-      "md5lf": "94e976a9e121a70380403dcf59d023d2"
-    },
-    {
-      "path": "Eole/img/icons/white/lightswitch_icon3.png",
-      "mtime": 1791648000,
-      "md5": "df2ba967327211ebb63a912d566dd7ee",
-      "md5lf": "df2ba967327211ebb63a912d566dd7ee"
-    },
-    {
-      "path": "Eole/img/icons/white/lyrics_icon.png",
-      "mtime": 1791641198,
-      "md5": "5d3573fe1d0f274912a720942ded3147",
-      "md5lf": "5d3573fe1d0f274912a720942ded3147"
-    },
-    {
-      "path": "Eole/img/icons/white/max_icon.png",
-      "mtime": 1791648000,
-      "md5": "c484281b00d084ddf347c495e08d99f9",
-      "md5lf": "c484281b00d084ddf347c495e08d99f9"
-    },
-    {
-      "path": "Eole/img/icons/white/maxon_icon.png",
-      "mtime": 1791648000,
-      "md5": "0757dc67ec6cf8e9b611a836eda2039a",
-      "md5lf": "0757dc67ec6cf8e9b611a836eda2039a"
-    },
-    {
-      "path": "Eole/img/icons/white/miniclose_icon.png",
-      "mtime": 1791648000,
-      "md5": "29a4f68e6f92e607be4b89f139d8e7ff",
-      "md5lf": "29a4f68e6f92e607be4b89f139d8e7ff"
-    },
-    {
-      "path": "Eole/img/icons/white/minimax_icon.png",
-      "mtime": 1791648000,
-      "md5": "70b6e8c81cca15f82c1e8360e77e46d9",
-      "md5lf": "70b6e8c81cca15f82c1e8360e77e46d9"
-    },
-    {
-      "path": "Eole/img/icons/white/minimode_icon.png",
-      "mtime": 1791648000,
-      "md5": "2a1d58ec0ccfec878b77abf6c6e7a68c",
-      "md5lf": "2a1d58ec0ccfec878b77abf6c6e7a68c"
-    },
-    {
-      "path": "Eole/img/icons/white/minimode_off_icon.png",
-      "mtime": 1791648000,
-      "md5": "02dcb995583cf55e0150721a8dbb838a",
-      "md5lf": "02dcb995583cf55e0150721a8dbb838a"
-    },
-    {
-      "path": "Eole/img/icons/white/minimode_on_icon.png",
-      "mtime": 1791648000,
-      "md5": "87d69b8b80bde13962af4c05dc24b3dc",
-      "md5lf": "87d69b8b80bde13962af4c05dc24b3dc"
-    },
-    {
-      "path": "Eole/img/icons/white/minireduce_icon.png",
-      "mtime": 1791648000,
-      "md5": "70f8786475c6335cca7ec2569bb6eb53",
-      "md5lf": "70f8786475c6335cca7ec2569bb6eb53"
-    },
-    {
-      "path": "Eole/img/icons/white/most_played_icon.png",
-      "mtime": 1791648000,
-      "md5": "293c7592df8e22361565762b0f09d3f1",
-      "md5lf": "293c7592df8e22361565762b0f09d3f1"
-    },
-    {
-      "path": "Eole/img/icons/white/newly_added_icon.png",
-      "mtime": 1791648000,
-      "md5": "2dd93efc279d2541b8d650f8855133ad",
-      "md5lf": "2dd93efc279d2541b8d650f8855133ad"
-    },
-    {
-      "path": "Eole/img/icons/white/normalscreen_btn_hover.png",
-      "mtime": 1791648000,
-      "md5": "fff22f362f02038bada48765b4d0a1d2",
-      "md5lf": "fff22f362f02038bada48765b4d0a1d2"
-    },
-    {
-      "path": "Eole/img/icons/white/normalscreen_btn.png",
-      "mtime": 1791648000,
-      "md5": "508dc8c26b93c17d98841fdc00ab6155",
-      "md5lf": "508dc8c26b93c17d98841fdc00ab6155"
-    },
-    {
-      "path": "Eole/img/icons/white/now_playing_off.png",
-      "mtime": 1791648000,
-      "md5": "ccbb00c473ca068656302f6a4eed9971",
-      "md5lf": "ccbb00c473ca068656302f6a4eed9971"
-    },
-    {
-      "path": "Eole/img/icons/white/now_playing_on.png",
-      "mtime": 1791648000,
-      "md5": "e444d4e25600065982035f3d57c51691",
-      "md5lf": "e444d4e25600065982035f3d57c51691"
-    },
-    {
-      "path": "Eole/img/icons/white/nowplaying_icon.png",
-      "mtime": 1791648000,
-      "md5": "168a06644946fc289247781e4a9430a9",
-      "md5lf": "168a06644946fc289247781e4a9430a9"
-    },
-    {
-      "path": "Eole/img/icons/white/nowplaying_off_hover.png",
-      "mtime": 1791648000,
-      "md5": "3fa3b81a696ab9968523c7aa2c3c73fd",
-      "md5lf": "3fa3b81a696ab9968523c7aa2c3c73fd"
-    },
-    {
-      "path": "Eole/img/icons/white/nowplaying_off.png",
-      "mtime": 1791648000,
-      "md5": "247aaf4d9adc613f1e3a6c52c36f6073",
-      "md5lf": "247aaf4d9adc613f1e3a6c52c36f6073"
-    },
-    {
-      "path": "Eole/img/icons/white/nowplaying_on_hover.png",
-      "mtime": 1791648000,
-      "md5": "a2b185a5d6863064a72d57c484a4012e",
-      "md5lf": "a2b185a5d6863064a72d57c484a4012e"
-    },
-    {
-      "path": "Eole/img/icons/white/nowplaying_on.png",
-      "mtime": 1791648000,
-      "md5": "59df2d85e05a4abeb29a788f7733bf8b",
-      "md5lf": "59df2d85e05a4abeb29a788f7733bf8b"
-    },
-    {
-      "path": "Eole/img/icons/white/panel_settings_hover.png",
-      "mtime": 1791648000,
-      "md5": "55ff5e6b16c94bf8ba50acc4222f959d",
-      "md5lf": "55ff5e6b16c94bf8ba50acc4222f959d"
-    },
-    {
-      "path": "Eole/img/icons/white/panel_settings.png",
-      "mtime": 1791648000,
-      "md5": "e9e8d1061696ae01ef31035d872cfb0b",
-      "md5lf": "e9e8d1061696ae01ef31035d872cfb0b"
-    },
-    {
-      "path": "Eole/img/icons/white/playing_playlist.png",
-      "mtime": 1791648000,
-      "md5": "d738f3298121207d3a16fd825e2a3786",
-      "md5lf": "d738f3298121207d3a16fd825e2a3786"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_decrease_hover_icon.png",
-      "mtime": 1791648000,
-      "md5": "7b21c2a467152debbcb2928c704d40e9",
-      "md5lf": "7b21c2a467152debbcb2928c704d40e9"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_decrease_icon.png",
-      "mtime": 1791648000,
-      "md5": "b0b28f4b68521b18527b82c00db6a2c7",
-      "md5lf": "b0b28f4b68521b18527b82c00db6a2c7"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_icon.png",
-      "mtime": 1791648000,
-      "md5": "9a384ced16b79fa305f204f1152e0bbc",
-      "md5lf": "9a384ced16b79fa305f204f1152e0bbc"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_icon2.png",
-      "mtime": 1791648000,
-      "md5": "64e056da965658158bcb133aad8028fb",
-      "md5lf": "64e056da965658158bcb133aad8028fb"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_increase_hover.png",
-      "mtime": 1791648000,
-      "md5": "ac411b1dc57ab1d3f798ee34e252d687",
-      "md5lf": "ac411b1dc57ab1d3f798ee34e252d687"
-    },
-    {
-      "path": "Eole/img/icons/white/playlist_increase.png",
-      "mtime": 1791648000,
-      "md5": "b7d7bd2e7d3d9b60d57edbab43fa0a48",
-      "md5lf": "b7d7bd2e7d3d9b60d57edbab43fa0a48"
-    },
-    {
-      "path": "Eole/img/icons/white/podcasts_icon.png",
-      "mtime": 1791648000,
-      "md5": "2b2f6dba31a4898439ef2d0e343361ab",
-      "md5lf": "2b2f6dba31a4898439ef2d0e343361ab"
-    },
-    {
-      "path": "Eole/img/icons/white/radios_icon.png",
-      "mtime": 1791648000,
-      "md5": "b2e78bf2ddc792573ffc2c118106553e",
-      "md5lf": "b2e78bf2ddc792573ffc2c118106553e"
-    },
-    {
-      "path": "Eole/img/icons/white/reduce_icon.png",
-      "mtime": 1791648000,
-      "md5": "01eef537a983893b797e25ad7c1aacde",
-      "md5lf": "01eef537a983893b797e25ad7c1aacde"
-    },
-    {
-      "path": "Eole/img/icons/white/search_history_hover.png",
-      "mtime": 1791648000,
-      "md5": "ac0af736ac732317430a72e8004fc880",
-      "md5lf": "ac0af736ac732317430a72e8004fc880"
-    },
-    {
-      "path": "Eole/img/icons/white/search_history.png",
-      "mtime": 1791648000,
-      "md5": "1ca6e7c46de95d0b370954134621cd04",
-      "md5lf": "1ca6e7c46de95d0b370954134621cd04"
-    },
-    {
-      "path": "Eole/img/icons/white/search_icon.png",
-      "mtime": 1791648000,
-      "md5": "47fe1c2bc3d790d613b5f01e910284e3",
-      "md5lf": "47fe1c2bc3d790d613b5f01e910284e3"
-    },
-    {
-      "path": "Eole/img/icons/white/theme_settings.png",
-      "mtime": 1795270733,
-      "md5": "3559158ff89978903ab4a53ae2440ab6",
-      "md5lf": "3559158ff89978903ab4a53ae2440ab6"
-    },
-    {
-      "path": "Eole/img/icons/white/track_infos_icon.png",
-      "mtime": 1791648000,
-      "md5": "4aa31a97614e22ede533e96b81e53b77",
-      "md5lf": "4aa31a97614e22ede533e96b81e53b77"
-    },
-    {
-      "path": "Eole/img/icons/white/trackinfos_off.png",
-      "mtime": 1791648000,
-      "md5": "cadb30c82d810b31e4461b930c41db86",
-      "md5lf": "cadb30c82d810b31e4461b930c41db86"
-    },
-    {
-      "path": "Eole/img/icons/white/trackinfos_on.png",
-      "mtime": 1791648000,
-      "md5": "41f435a3c3b3b32b7f483c09c5e5b2dd",
-      "md5lf": "41f435a3c3b3b32b7f483c09c5e5b2dd"
-    },
-    {
-      "path": "Eole/img/icons/white/whole_library_icon.png",
-      "mtime": 1791648000,
-      "md5": "e6ea145009cf4d3ab06dba638f631fa8",
-      "md5lf": "e6ea145009cf4d3ab06dba638f631fa8"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_0.png",
-      "mtime": 1791648000,
-      "md5": "f785e3df39ff149762f60c8d71ee31ef",
-      "md5lf": "f785e3df39ff149762f60c8d71ee31ef"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_1.png",
-      "mtime": 1791648000,
-      "md5": "d8507152cf8b045a5822143e3ea320e9",
-      "md5lf": "d8507152cf8b045a5822143e3ea320e9"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_2.png",
-      "mtime": 1791648000,
-      "md5": "5bf024767a2ebc643a9356a9f2ea1f52",
-      "md5lf": "5bf024767a2ebc643a9356a9f2ea1f52"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_3.png",
-      "mtime": 1791648000,
-      "md5": "9cf9592111cda926fd113d1a70f9bd6a",
-      "md5lf": "9cf9592111cda926fd113d1a70f9bd6a"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_4.png",
-      "mtime": 1791648000,
-      "md5": "2b5e9b5c7e88e875e1e19dd9496aae3e",
-      "md5lf": "2b5e9b5c7e88e875e1e19dd9496aae3e"
-    },
-    {
-      "path": "Eole/img/icons/white/rating/rating_5.png",
-      "mtime": 1791648000,
-      "md5": "d7b486e4fbbb8b9dd3763559a207066f",
-      "md5lf": "d7b486e4fbbb8b9dd3763559a207066f"
-    },
-    {
-      "path": "Eole/img/systray icons/systray_icon.ico",
-      "mtime": 1791648000,
-      "md5": "a715a2f005fdc3b47e11153bdc311dd4",
-      "md5lf": "a715a2f005fdc3b47e11153bdc311dd4"
-    },
-    {
-      "path": "Eole/img/systray icons/black/uniE189.ico",
-      "mtime": 1791648000,
-      "md5": "c5a2635b473c9d864c192fdc1d940745",
-      "md5lf": "c5a2635b473c9d864c192fdc1d940745"
-    },
-    {
-      "path": "Eole/img/systray icons/black/uniE7F6.ico",
-      "mtime": 1791648000,
-      "md5": "5b93b405de1775077760441347ffd5d3",
-      "md5lf": "5b93b405de1775077760441347ffd5d3"
-    },
-    {
-      "path": "Eole/img/systray icons/black/uniEC4F.ico",
-      "mtime": 1791648000,
-      "md5": "b9ca077a95ac8f784f0d931870ff0b4f",
-      "md5lf": "b9ca077a95ac8f784f0d931870ff0b4f"
-    },
-    {
-      "path": "Eole/img/systray icons/SVG/uniE189.svg",
-      "mtime": 1791648000,
-      "md5": "e26af035ffbf0f05b85f0eff271360d0",
-      "md5lf": "2824ab92b109dd1a889b34af62f5eb70"
-    },
-    {
-      "path": "Eole/img/systray icons/SVG/uniE7F6.svg",
-      "mtime": 1791648000,
-      "md5": "de44b41e8fa9bafd1c9a36f09e828f8b",
-      "md5lf": "970276861c668e951301ce0043d13f41"
-    },
-    {
-      "path": "Eole/img/systray icons/SVG/uniEC4F.svg",
-      "mtime": 1791648000,
-      "md5": "4a8c9cd4702fda845f12fff36168a21f",
-      "md5lf": "7e7eec7875acf5321fd805317fef35e1"
-    },
-    {
-      "path": "Eole/img/systray icons/white/uniE189.ico",
-      "mtime": 1791648000,
-      "md5": "a687852a9360bddac5c94f0bcf9bb7f9",
-      "md5lf": "a687852a9360bddac5c94f0bcf9bb7f9"
-    },
-    {
-      "path": "Eole/img/systray icons/white/uniE7F6.ico",
-      "mtime": 1791648000,
-      "md5": "6439470e75b78516554e6b5711f02088",
-      "md5lf": "6439470e75b78516554e6b5711f02088"
-    },
-    {
-      "path": "Eole/img/systray icons/white/uniEC4F.ico",
-      "mtime": 1791648000,
-      "md5": "ce9be148bebbb58d0bb843f05e759de3",
-      "md5lf": "ce9be148bebbb58d0bb843f05e759de3"
-    },
-    {
       "path": "Eole/js/biography.js",
-      "mtime": 1796088111,
+      "mtime": 1796263936,
       "md5": "8c50380740adf4b5b9aaed7bf62a9cdd",
       "md5lf": "8c50380740adf4b5b9aaed7bf62a9cdd"
     },
     {
       "path": "Eole/js/button.js",
-      "mtime": 1796088111,
-      "md5": "1462b5ae9659759982f4dcb5fa5bbe75",
-      "md5lf": "1462b5ae9659759982f4dcb5fa5bbe75"
+      "mtime": 1796263936,
+      "md5": "9f504ea76c59bcb6d1e7e1ad3d6ff8aa",
+      "md5lf": "9f504ea76c59bcb6d1e7e1ad3d6ff8aa"
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1796118932,
-      "md5": "321c6105a5f3e10e7f09189856617ebc",
-      "md5lf": "10d7528dbc5000d1821423e05d8f895b"
+      "mtime": 1796263936,
+      "md5": "83601583b6f5377e17a06be3ab8345c5",
+      "md5lf": "dc7cc53dd57348b69efea1f49b85fe4e"
     },
     {
       "path": "Eole/js/coverpanel.js",
-      "mtime": 1796120176,
-      "md5": "a0c5151118d455bd6137cbd8a61bcfdf",
-      "md5lf": "4e7c0bb373daeabf4e4d46af0941e555"
+      "mtime": 1796263936,
+      "md5": "81c0e161d9549136ca0ba57fe557c6e1",
+      "md5lf": "641f4b014bf255134d7fee4c7833560c"
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1796113239,
-      "md5": "0cd2811d6425f8dc1e56236c7bc04ffe",
-      "md5lf": "8bec5af011687032b7f4d067850cae5f"
+      "mtime": 1796263936,
+      "md5": "3712847943219752908acd2e12501836",
+      "md5lf": "aba40c0e0683ae9f7978a5759c907a8d"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1796120176,
-      "md5": "9831fe994385dfc45c0e20ada24cfeec",
-      "md5lf": "7cd49aea75d188b38bf443bab4d6973f"
+      "mtime": 1796263936,
+      "md5": "bf5a7fe34685473e9df57254fd5f1d84",
+      "md5lf": "0ef94fadcfbabbbf84a4ef21aa7516e2"
     },
     {
       "path": "Eole/js/inputbox.js",
-      "mtime": 1796088111,
+      "mtime": 1796263936,
       "md5": "62ed55e651d91812dadfd822d0dbb5b9",
       "md5lf": "62ed55e651d91812dadfd822d0dbb5b9"
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1796119456,
-      "md5": "02fdb907d9d08b03a36bda9b66a4bd5b",
-      "md5lf": "f2592dae6c6e1eb367762e8fc053534c"
+      "mtime": 1796263936,
+      "md5": "404cf2a931415bf6feeb43c6fd3856fd",
+      "md5lf": "f6462908e0732a4df3c361ca205d736e"
     },
     {
       "path": "Eole/js/lyrics_title.js",
-      "mtime": 1796120176,
-      "md5": "43203abf82c277aebe8353cf4c1d41cb",
-      "md5lf": "facdfb87fd993041361a8b235f51e389"
+      "mtime": 1796263936,
+      "md5": "8fdcf627c096034e42ccf783ba98e532",
+      "md5lf": "8b985d76afe31221bfd4be1b08c73a93"
     },
     {
       "path": "Eole/js/milkdrop_panel.js",
-      "mtime": 1796088111,
+      "mtime": 1796263936,
       "md5": "40c13ee01ebb4b5390c3968e4d9f2fc1",
       "md5lf": "40c13ee01ebb4b5390c3968e4d9f2fc1"
     },
     {
       "path": "Eole/js/playlistheader.js",
-      "mtime": 1796132614,
-      "md5": "fdbce0c7d336dcb6e9021d3589cf0a4c",
-      "md5lf": "fdbce0c7d336dcb6e9021d3589cf0a4c"
+      "mtime": 1796263936,
+      "md5": "04b0bbeb3a3e8a700e795fc5f1648c24",
+      "md5lf": "04b0bbeb3a3e8a700e795fc5f1648c24"
     },
     {
       "path": "Eole/js/pss_switch.js",
-      "mtime": 1796088111,
+      "mtime": 1796263936,
       "md5": "86909813dc283aef2184ef958df6b591",
       "md5lf": "86909813dc283aef2184ef958df6b591"
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1796120176,
-      "md5": "c3c894fc2a083f1a8e5e39ae052b1fe6",
-      "md5lf": "8daf0b65a4d87ca47f08374410ce6c63"
+      "mtime": 1796263936,
+      "md5": "c07266a7cf8ccff1ce8ea089206d35bd",
+      "md5lf": "f66749205c33eedc7392a5fc42ba99f9"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1796113211,
+      "mtime": 1796263936,
       "md5": "f3ae830deba78b6df5402cc541453a47",
       "md5lf": "cd99b3303a384b52b38308580d4f993d"
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1796132588,
-      "md5": "6f39d7ed5d8ff114b42004698b4571c6",
-      "md5lf": "6f39d7ed5d8ff114b42004698b4571c6"
+      "mtime": 1796263936,
+      "md5": "10cef18bdee28a612933c971f65ecde6",
+      "md5lf": "10cef18bdee28a612933c971f65ecde6"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
-      "mtime": 1796119581,
-      "md5": "11f8cd8551de4036f687d7eb4a963bee",
-      "md5lf": "1e509c4aaf171795ef878a0fb08ae35c"
+      "mtime": 1796263936,
+      "md5": "bf28ab85fca7ee7e5d224327733562e9",
+      "md5lf": "f7944eb3cde5882f7fd517b6524344ab"
     },
     {
       "path": "Eole/js/theme_common.js",
-      "mtime": 1796120040,
-      "md5": "369c4c938e9074af8f1c6beff274216e",
-      "md5lf": "eb43d3d36786d72968a2a3b66e327044"
+      "mtime": 1796263936,
+      "md5": "19e168d995f01140bcaff59995275629",
+      "md5lf": "5373b45339cb4a0a4d716619e3c6e97e"
     },
     {
       "path": "Eole/js/theme_settings.js",
-      "mtime": 1796109086,
-      "md5": "3e00f9ecedff145a38e2a3ec2323f957",
-      "md5lf": "ca3731d198970efe7adcd773e45e27a4"
+      "mtime": 1796263936,
+      "md5": "acd99f27e8d48c4b49ec13720779c479",
+      "md5lf": "a00cbbe0ada5ebb2eaf5b7dc0558d6fa"
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1796120249,
-      "md5": "ffd99081780bee8f31da33beb009a752",
-      "md5lf": "dd4024c4e0bcf3c263fdf2569fc3085f"
+      "mtime": 1796263936,
+      "md5": "0e15730a958da7627d5ff2d928d74e5b",
+      "md5lf": "ca499678fcdb66f59fc0a9c95dcf7ad7"
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1796120176,
-      "md5": "82ef0ab3c468f298e60682c8af853eda",
-      "md5lf": "f9e795c6252ed5d0eb4b76031d4006de"
+      "mtime": 1796263936,
+      "md5": "5b5ffeaeadcf7dbad54dec730668affa",
+      "md5lf": "6622b90791ae9305f5bae18ce6254f73"
     },
     {
       "path": "Lxbox/放到profile文件夹下然后用jsplitter面板加载.js",

@@ -1,4 +1,4 @@
-﻿var colors = {};
+var colors = {};
 var properties = {
 	panelName: 'coverpanel',
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
@@ -25,6 +25,7 @@ var properties = {
     wallpapermode: window.GetProperty("系统·壁纸模式", 0),
     wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
 	showRating: window.GetProperty("显示·显示评级", true),
+	showSpectrum: window.GetProperty("显示·曲目信息频谱", true),
 	tintOnHover : true,
 	coverNoPadding : window.GetProperty("显示·封面无留白", true),
 	disableCoverCache : window.GetProperty("显示·禁用封面缓存", false),
@@ -36,6 +37,7 @@ if(properties.single_click_action>1) properties.single_click_action=1;
 
 var track_infos_height = 88;
 var rating_height = 12;
+var TI_SPEC_GAP = 5;
 var track_infos_margin_top = 0;
 var visu_margin_left = 0;
 var g_genre_cache = null;
@@ -84,17 +86,23 @@ timers = {
     SetRating: false,
     hideVolume: false,
 };
+function ti_rating_expr(){
+	return globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%";
+}
+function ti_defaultinfos_tf(){
+	return fb.TitleFormat(ti_rating_expr() + " ^^ $if2(%title%,) ^^ $if2(%artist%,)$if(%album%,  |  %album%,)$if(%date%,' ('%date%')') ^^ %codec%$if(%codec_profile%, | %codec_profile%)$if(%bitrate%, | %bitrate%K) ^^ $if2(%play_count%,0)");
+}
 g_tfo = {
-	rating: fb.TitleFormat((globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%")),
+	rating: fb.TitleFormat(ti_rating_expr()),
 	rating_album: fb.TitleFormat("%rating_album%"),
 	title: fb.TitleFormat("$if2(%title%,)"),
 	artist: fb.TitleFormat("$if2(%artist%,)"),
 	album: fb.TitleFormat("$if(%album%,  |  %album%,)"),
 	bitrate: fb.TitleFormat("$if(%codec_profile%, | %codec_profile% | %bitrate%,  | %bitrate%)"),
-	defaultinfos: fb.TitleFormat((globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + " ^^ $if2(%title%,) ^^ $if2(%artist%,)$if(%album%,  |  %album%,)$if(%date%,' ('%date%')') ^^ %codec%$if(%codec_profile%, | %codec_profile%)$if(%bitrate%, | %bitrate%K) ^^ $if2(%play_count%,0)"),
+	defaultinfos: ti_defaultinfos_tf(),
 }
 function setCustominfos(){
-	g_tfo.customInfos = fb.TitleFormat((globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + " ^^ $if2(%title%,) ^^ "+properties.customInfos);
+	g_tfo.customInfos = fb.TitleFormat(ti_rating_expr() + " ^^ $if2(%title%,) ^^ "+properties.customInfos);
 }
 setCustominfos();
 function setButtons(){
@@ -160,6 +168,16 @@ function positionButtons(){
 		buttons[i].y = g_cover.y;
     }
 }
+var g_ti_glyph_fonts = {};
+function tiGlyphFont(size) {
+    size = Math.max(10, Math.round(size));
+    if (!g_ti_glyph_fonts[size]) {
+        try { g_ti_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+        catch (eTGF) { g_ti_glyph_fonts[size] = null; }
+    }
+    return g_ti_glyph_fonts[size];
+}
+
 function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -229,6 +247,16 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 				return;
         }
 
+        if (b_img && b_img.glyph) {
+            if (opacity <= 0) return;
+            var gf = tiGlyphFont(b_img.size || 26);
+            if (!gf) return;
+            var gw = b_img.Width || 68, gh = b_img.Height || 68;
+            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? colors.btns : 0xFFFFFF,
+                this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
+                gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+            return;
+        }
         gr.DrawImage(b_img, this.x+Math.round((this.w-b_img.Width)/2), this.y+Math.round((this.h-b_img.Height)/2), b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height,0,opacity);
     }
 
@@ -322,14 +350,19 @@ function on_paint(gr) {
 	
 	drawAllButtons(gr);
 
-	if(trackinfostext_state.isActive()) g_infos.draw(gr, 0, wh-track_infos_height-(properties.showRating?rating_height:0));
+	var tiSpecH = tiSpecAreaHeight();
+	var tiSpecReserve = tiSpecH > 0 ? tiSpecH + TI_SPEC_GAP : 0;
+	if(trackinfostext_state.isActive()) g_infos.draw(gr, 0, wh-track_infos_height-(properties.showRating?rating_height:0)-tiSpecReserve);
+	if(tiSpecH > 0) tiSpecDraw(gr, 10, wh-tiSpecH, Math.max(20, ww-20), tiSpecH);
 	if(g_resizing.showResizeBorder()) gr.FillSolidRect(0, 0, 1, wh, colors.dragdrop_marker_line);
 }
 function on_size(w, h) {
     ww = w;
     wh = h;
 	calculate_visu_margin_left();
-	g_cover.setSize(ww,wh-(trackinfostext_state.isActive()?track_infos_height+(properties.showRating?rating_height:0):0));
+	var tiSpecH = tiSpecAreaHeight();
+	var tiSpecReserve = tiSpecH > 0 ? tiSpecH + TI_SPEC_GAP : 0;
+	g_cover.setSize(ww,wh-(trackinfostext_state.isActive()?track_infos_height+(properties.showRating?rating_height:0):0)-tiSpecReserve);
 
 	g_infos.setSize(w,track_infos_height+(properties.showRating?rating_height:0));
 
@@ -341,7 +374,7 @@ function on_size(w, h) {
 		index=i-1;
 		rbutton[i].setx(rating_x + imgw * index + rating_spacing * index);
 	}
-	TextBtn_info.setSize(0, wh-track_infos_height-rating_height, ww, track_infos_height+rating_height);
+	TextBtn_info.setSize(0, wh-track_infos_height-rating_height-tiSpecReserve, ww, track_infos_height+rating_height);
 }
 
 function on_mouse_lbtn_up(x, y, m) {
@@ -448,7 +481,12 @@ function on_playback_new_track(metadb) {
 		g_cover.getArtwork(metadb, true, plman.PlayingPlaylist);
 		g_infos.on_item_focus_change(plman.PlayingPlaylist,-1,-1,metadb);
 	}
+	if(tiSpec) { tiSpecCover.key = null; tiSpecCoverRequest(true); }
+	if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
 	window.Repaint();
+}
+function on_playback_start() {
+	if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
 }
 
 /* 广播到了以后，把「正在播放」这一块重算一遍 */
@@ -457,6 +495,7 @@ function lxRefresh() {
 }
 
 function on_playback_stop(reason) {
+	tiSpecStop();
 	switch(reason) {
 	case 0: // user stop
 	case 1: // eof (e.g. end of playlist)
@@ -467,8 +506,16 @@ function on_playback_stop(reason) {
 		break;
 	};
 }
-function on_playback_pause(){
+function on_playback_pause(is_paused){
+	var paused = (typeof is_paused === 'boolean') ? is_paused : fb.IsPaused;
+	if(paused) tiSpecStop();
+	else if(properties.showSpectrum && fb.IsPlaying) tiSpecStart();
 	window.Repaint();
+}
+function on_visibility_changed(is_visible){
+	var vis = (typeof is_visible !== 'undefined') ? is_visible : window.IsVisible;
+	if(vis && fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
+	else tiSpecStop();
 }
 //=================================================// Drag'n'Drop Callbacks
 function on_drag_enter() {
@@ -781,8 +828,10 @@ oCover = function() {
 		this.x = Math.round(ww/2-this.w_resized/2);
 		if(trackinfostext_state.isActive())
 			this.y = y + this.padding[0] -1;
-		else
-			this.y = Math.round(wh/2-this.h_resized/2);
+		else {
+			var tiSpecReserve = (typeof tiSpecReserveHeight === 'function') ? tiSpecReserveHeight() : 0;
+			this.y = Math.round((wh-tiSpecReserve)/2-this.h_resized/2);
+		}
 		
 		if(!this.buttons_positioned){
 			positionButtons();
@@ -1280,6 +1329,22 @@ var TextBtn_info = new TextBtn();
 /****************************************
  * DEFINE CLASS ButtonUI  for RATING
  *****************************************/
+function tiRatingResult(ret){
+	if(ret === false || ret === null || typeof ret === 'undefined' || ret === '') return false;
+	var n = Number(ret);
+	if(isNaN(n)) return false;
+	g_infos.rating = Math.max(0, Math.min(5, Math.round(n))) + 1;
+	return true;
+}
+function tiRefreshRatingFromMetadb(){
+	try {
+		if(!g_infos || !g_infos.metadb || !g_tfo || !g_tfo.rating) return;
+		var n = Number(g_tfo.rating.EvalWithMetadb(g_infos.metadb));
+		if(isNaN(n)) return;
+		g_infos.rating = Math.max(0, Math.min(5, Math.round(n))) + 1;
+		window.Repaint();
+	} catch(eTRR) {}
+}
 function ButtonUI_R() {
 	this.y = 10;
 	this.x = 10;	
@@ -1292,9 +1357,18 @@ function ButtonUI_R() {
 
 	this.Paint = function(gr, button_n, y) {
 		this.y = y;
+		if(button_n == 1) return;
 		var rating_to_draw = (rating_hover_id!==false?rating_hover_id:g_infos.rating);
-		this.img = ((rating_to_draw - button_n) >= 0) ? img_rating_on : img_rating_off;
-		if(button_n!=1)
+		var lit = (rating_to_draw - button_n) >= 0;
+		var gf = tiGlyphFont(Math.max(12, Math.round(this.height)-1));
+		if(gf) {
+			gr.GdiDrawText(lit ? '\uE735' : '\uE734', gf,
+				lit ? colors.normal_txt : colors.faded_txt,
+				this.x, this.y, this.width, this.height,
+				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+			return;
+		}
+		this.img = lit ? img_rating_on : img_rating_off;
 		gr.DrawImage(this.img, this.x, this.y, this.width, this.height, 0, 0, this.width, this.height, 0);
 	}
 
@@ -1319,19 +1393,22 @@ function ButtonUI_R() {
 			if (x > this.x - half_rating_space && x < this.x + this.width + half_rating_space && y > this.y && y < this.y + this.height) {
 				var derating_flag = (i == g_infos.rating ? true : false);
 				g_avoid_metadb_updated = true;
+				var ret;
 				if (derating_flag) {
 					if(g_infos.album_infos) {
-						g_infos.rating = rateAlbum(0,g_infos.rating-1, new FbMetadbHandleList(g_infos.metadb))+1;
+						ret = rateAlbum(0,g_infos.rating-1, new FbMetadbHandleList(g_infos.metadb));
 					} else {
-						g_infos.rating = rateSong(0,g_infos.rating-1, g_infos.metadb)+1;
+						ret = rateSong(0,g_infos.rating-1, g_infos.metadb);
 					}
 				} else {
 					if(g_infos.album_infos) {
-						g_infos.rating = rateAlbum(i-1,g_infos.rating-1, new FbMetadbHandleList(g_infos.metadb))+1;
+						ret = rateAlbum(i-1,g_infos.rating-1, new FbMetadbHandleList(g_infos.metadb));
 					} else {
-						g_infos.rating = rateSong(i-1,g_infos.rating-1, g_infos.metadb)+1;
+						ret = rateSong(i-1,g_infos.rating-1, g_infos.metadb);
 					}
 				}
+				tiRatingResult(ret);
+				setTimeout(tiRefreshRatingFromMetadb, 350);
 			}
 		}
 	}
@@ -1589,6 +1666,7 @@ function oInfos() {
     }
 }
 function on_script_unload() {
+	tiSpecStop();
 	g_infos.time_circle && window.ClearInterval(g_infos.time_circle);
 	g_infos.time_circle = false;
 }
@@ -1629,6 +1707,8 @@ function on_mouse_rbtn_up(x, y){
 		quickSearchMenu.AppendTo(main_menu, MF_STRING, "快速搜索...");
 	}
 	main_menu.AppendMenuItem(MF_STRING, 9, "显示正在播放");
+	main_menu.AppendMenuItem(MF_STRING, 36, "显示频谱");
+	main_menu.CheckMenuItem(36, properties.showSpectrum);
 	main_menu.AppendMenuItem(MF_STRING, 2, "属性");
 	if(utils.IsKeyPressed(VK_SHIFT)) {
 		main_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
@@ -1680,6 +1760,14 @@ function on_mouse_rbtn_up(x, y){
 		case (idx == 35):
 			draw_settings_menu(x,y);
 			break;
+		case (idx == 36):
+			properties.showSpectrum = !properties.showSpectrum;
+			window.SetProperty("显示·曲目信息频谱", properties.showSpectrum);
+			if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
+			else tiSpecStop();
+			on_size(window.Width,window.Height);
+			window.Repaint();
+			break;
 		default:
 			return true;
 	}
@@ -1712,6 +1800,8 @@ function draw_settings_menu(x,y){
 		_menu.CheckMenuItem(19, properties.customInfos!="");
 		_menu.AppendMenuItem(trackinfostext_state.isActive()?MF_STRING:MF_GRAYED, 16, "显示评级");
 		_menu.CheckMenuItem(16,properties.showRating);		
+		_menu.AppendMenuItem(MF_STRING, 21, "显示频谱");
+		_menu.CheckMenuItem(21, properties.showSpectrum);
 
 		var _single_click_menu = window.CreatePopupMenu();
 		_single_click_menu.AppendMenuItem(MF_STRING, 14, "播放 / 暂停");
@@ -1826,6 +1916,14 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·双行文本", properties.doubleRowText);
 				window.Repaint();
 				break;				
+			case (idx == 21):
+				properties.showSpectrum = !properties.showSpectrum;
+				window.SetProperty("显示·曲目信息频谱", properties.showSpectrum);
+				if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
+				else tiSpecStop();
+				on_size(window.Width,window.Height);
+				window.Repaint();
+				break;
 			case (idx == 18):
 				trackinfostext_state.toggleValue();
 				get_images();
@@ -1971,55 +2069,20 @@ function get_images(){
 		var theme_inverse_path = "controls_Dark";
 	}
 	var theme_btns = "controls_Dark";
-	images.mini_pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini.png");
-	images.mini_mini_pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn_mini_mini.png");
-	images.pause_img = themeImg(theme_img_path + "\\"+theme_btns+"\\pause_btn.png");
-	images.random_img = themeImg(theme_img_path + "\\"+theme_btns+"\\play_random.png");
-	images.random_img_mini = themeImg(theme_img_path + "\\"+theme_btns+"\\play_random_mini.png");
+	images.mini_pause_img = { glyph: 0xE769, size: 21, Width: 68, Height: 68, color: 'btns' };
+	images.mini_mini_pause_img = { glyph: 0xE769, size: 17, Width: 68, Height: 68, color: 'btns' };
+	images.pause_img = { glyph: 0xE769, size: 30, Width: 70, Height: 70, color: 'btns' };
+	images.random_img = { glyph: 0xE7AD, size: 30, Width: 68, Height: 68, color: 'btns' };
+	images.random_img_mini = { glyph: 0xE7AD, size: 23, Width: 68, Height: 68, color: 'btns' };
 	images.nothing_played = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
 	images.nothing_played_mini = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
 	images.nothing_played_compact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
 	images.nothing_played_supercompact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
 
-	images.rating0_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
-	images.rating0_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0.png");
-	images.rating1_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
-	images.rating1_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1.png");
-	images.rating2_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
-	images.rating2_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2.png");
-	images.rating3_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
-	images.rating3_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3.png");
-	images.rating4_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
-	images.rating4_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4.png");
-	images.rating5_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
-	images.rating5_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5.png");
 	
-	var img_width = 70;
-	var img_height = 70;
-	var pause_img = gdi.CreateImage(img_width, img_height);
-	gb = pause_img.GetGraphics();
-		var bar_space = 20;	
-		var pause_height = 32;		
-		var xpos = img_width/2-(bar_space+bar_width*2)/2;
-		var ypos = img_height/2-pause_height/2;		
-		var colors_anim = colors.btns;
-		gb.FillSolidRect(xpos, ypos, bar_width, pause_height, colors_anim);
-		gb.FillSolidRect(xpos + bar_space, ypos, bar_width, pause_height, colors_anim);
-	pause_img.ReleaseGraphics(gb);
-	images.pause_img = pause_img;
+	images.play_img = { glyph: 0xE768, size: 26, Width: 70, Height: 70, color: 'btns' };
 
-	var play_img = gdi.CreateImage(70, 70);
-	gb = play_img.GetGraphics();
-		var xpos = 25;
-		var ypos = 22;
-		var width = 22;
-		var height = 25;
-		gb.SetSmoothingMode(2);
-		gb.FillPolygon(colors.btns, 0, Array(xpos, ypos, xpos+width, ypos+height/2, xpos, ypos+height));
-		gb.SetSmoothingMode(0);
-	play_img.ReleaseGraphics(gb);
-	images.play_img = play_img;
-
+	var gb;
 	var nowplaying_img = gdi.CreateImage(68, 68);
 	gb = nowplaying_img.GetGraphics();
 		var xpos = 25;
@@ -2036,7 +2099,6 @@ function get_images(){
 	nowplaying_img.ReleaseGraphics(gb);
 	images.nowplaying_img = nowplaying_img;
 
-	var gb;
 	pointArr = {
 		p1: Array(9, 1, 6.4, 6, 1, 6.6, 4.6, 10.6, 4, 16.2, 9, 13.4, 14, 16.2, 13.6, 10.6, 17, 6.6, 11.6, 6),
 		p2: Array(2,1,2,16,8,12,14,16,14,1)
@@ -2074,6 +2136,7 @@ function toggleBlurWallpaper(wallpaper_blur_state){
 	on_colours_changed();
 }
 function on_colours_changed(){
+	if(tiSpec) tiSpecBuildPalette();
 	window.Repaint();
 }
 function on_init(){
@@ -2096,5 +2159,446 @@ function on_init(){
 	else g_infos.on_item_focus_change(-1,-1,-1,fb.GetFocusItem()); //g_cover.getArtwork(fb.GetFocusItem(), false);
 	if(fb.IsPlaying) g_cover.getArtwork(fb.GetNowPlaying(), true, plman.PlayingPlaylist);
 	else g_cover.getArtwork(fb.GetFocusItem(), false, plman.ActivePlaylist);
+	if(fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
 }
+
+/* ===================== 曲目信息频谱（移植自 lyrics_title.js） ===================== */
+var TI_SPEC_N = 2048;
+var TI_SPEC_FMIN = 30, TI_SPEC_FMAX = 16000;
+var TI_SPEC_MAXBARS = 96;
+var tiSpec = null;
+var tiSpecCover = { key: null, scheme: null, retry: 0, poll: 0 };
+var tiSpecHeightProp = window.GetProperty("频谱·曲目信息高度(px)", 0);
+
+function tiSpecRGB2HSL(c) {
+	var r = ((c >> 16) & 0xff) / 255, g = ((c >> 8) & 0xff) / 255, b = (c & 0xff) / 255;
+	var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+	var l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+	if (d > 0.00001) {
+		s = (l > 0.5) ? d / (2 - mx - mn) : d / (mx + mn);
+		if (mx === r) h = (g - b) / d + (g < b ? 6 : 0);
+		else if (mx === g) h = (b - r) / d + 2;
+		else h = (r - g) / d + 4;
+		h /= 6;
+	}
+	return [h, s, l];
+}
+function tiSpecHSL2RGB(h, s, l) {
+	h = ((h % 1) + 1) % 1;
+	if (s < 0) s = 0; else if (s > 1) s = 1;
+	if (l < 0) l = 0; else if (l > 1) l = 1;
+	var r, g, b;
+	if (s === 0) { r = g = b = l; }
+	else {
+		var q = (l < 0.5) ? l * (1 + s) : l + s - l * s;
+		var p = 2 * l - q;
+		var hue = function (t) {
+			if (t < 0) t += 1;
+			if (t > 1) t -= 1;
+			if (t < 1 / 6) return p + (q - p) * 6 * t;
+			if (t < 1 / 2) return q;
+			if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+			return p;
+		};
+		r = hue(h + 1 / 3); g = hue(h); b = hue(h - 1 / 3);
+	}
+	return (0xff000000 | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255)) >>> 0;
+}
+function tiSpecMixColour(c1, c2, t) {
+	if (t < 0) t = 0; else if (t > 1) t = 1;
+	var r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * t);
+	var g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * t);
+	var b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * t);
+	return (0xff000000 | (r << 16) | (g << 8) | b) >>> 0;
+}
+function tiSpecCoverScheme(img) {
+	if (!img) return null;
+	var size = 15;
+	var dark = true;
+	try { if (typeof fw_isDark === 'function') dark = !!fw_isDark(); } catch (eD) {}
+	try {
+		if (typeof img.GetThemeColourSchemeJSON === 'function') {
+			var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
+			if (cs && typeof cs === 'object' && Object.keys(cs).length) {
+				var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
+				var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
+				if (((hl ^ bg) & 0xffffff) === 0)
+					hl = tiSpecMixColour(bg, dark ? 0xffffffff : 0xff000000, 0.35);
+				return { hl: hl >>> 0, bg: bg >>> 0 };
+			}
+		}
+	} catch (e1) {}
+	try {
+		if (typeof img.GetColourSchemeJSON === 'function') {
+			var arr = JSON.parse(img.GetColourSchemeJSON(size));
+			if (arr && arr.length) {
+				var hl2 = (arr[0].col >>> 0) & 0xffffff;
+				for (var ai = 0; ai < arr.length && ai < 8; ai++) {
+					var a0 = tiSpecRGB2HSL(arr[ai].col >>> 0);
+					if (a0[2] > 0.12 && a0[2] < 0.92 && a0[1] > 0.12) {
+						hl2 = (arr[ai].col >>> 0) & 0xffffff; break;
+					}
+				}
+				hl2 |= 0xff000000;
+				var bg2 = tiSpecMixColour(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
+				return { hl: hl2 >>> 0, bg: bg2 >>> 0 };
+			}
+		}
+	} catch (e2) {}
+	return null;
+}
+function tiSpecCoverRequest(force) {
+	if (!tiSpec) return;
+	var img = null;
+	try { if (g_cover && g_cover.isSetArtwork()) img = g_cover.artwork; } catch (eImg) { img = null; }
+	if (!img) {
+		if (tiSpecCover.scheme) { tiSpecCover.scheme = null; tiSpecBuildPalette(); }
+		tiSpecCover.key = null;
+		return;
+	}
+	var key = "";
+	try { key = g_cover.cachekey || g_cover.playing_cachekey || ""; } catch (eKey) { key = ""; }
+	try { if (!key) key = (fb.GetNowPlaying() && fb.GetNowPlaying().Path) || ""; } catch (eKey2) { key = ""; }
+	if (!force && key && key === tiSpecCover.key && tiSpecCover.scheme) return;
+	tiSpecCover.key = key;
+	tiSpecCover.scheme = tiSpecCoverScheme(img);
+	tiSpecBuildPalette();
+}
+function tiSpecBuildPalette() {
+	if (!tiSpec) return;
+	var dark = true;
+	try { if (typeof fw_isDark === 'function') dark = !!fw_isDark(); } catch (eD) {}
+	var sc = tiSpecCover.scheme;
+	var hh = 0, topS = 0, topL, botL;
+	if (sc) {
+		var th = tiSpecRGB2HSL(sc.hl), bh = tiSpecRGB2HSL(sc.bg);
+		hh = th[0]; topS = th[1]; topL = th[2];
+		botL = bh[2] * 0.55 + th[2] * 0.45;
+		tiSpec.colourSrc = "封面";
+	} else {
+		topL = dark ? 0.76 : 0.16;
+		botL = dark ? 0.36 : 0.58;
+		tiSpec.colourSrc = "主题";
+	}
+	if (topS < 0.10) topS = 0;
+	else topS = Math.min(1, Math.max(0.45, topS));
+	var botS = topS * 0.85;
+	var delta = 0.18;
+	if (dark) {
+		if (topL < 0.58) topL = 0.58;
+		if (topL > 0.95) topL = 0.95;
+		if (botL > topL - delta) botL = topL - delta;
+		if (botL < 0.24) botL = 0.24;
+	} else {
+		if (topL > 0.42) topL = 0.42;
+		if (topL < 0.08) topL = 0.08;
+		if (botL < topL + delta) botL = topL + delta;
+		if (botL > 0.92) botL = 0.92;
+	}
+	tiSpec.topColour = tiSpecHSL2RGB(hh, topS, topL);
+	tiSpec.botColour = tiSpecHSL2RGB(hh, botS, botL);
+	tiSpec.peakColour = dark
+		? tiSpecMixColour(tiSpec.topColour, 0xfff7faff, 0.42)
+		: tiSpecMixColour(tiSpec.topColour, 0xff000000, 0.35);
+	tiSpec.ramp = null;
+}
+function tiSpecRamp(n) {
+	if (!tiSpec) return null;
+	if (n < 2) n = 2;
+	if (tiSpec.ramp && tiSpec.rampKey === n) return tiSpec.ramp;
+	var a = [];
+	for (var i = 0; i < n; i++) {
+		var t = i / (n - 1);
+		a.push(tiSpecMixColour(tiSpec.botColour, tiSpec.topColour, Math.pow(t, 0.72)));
+	}
+	tiSpec.ramp = a;
+	tiSpec.rampKey = n;
+	return a;
+}
+function tiSpecInit() {
+	if (tiSpec) return;
+	tiSpec = {
+		pcm: new Float32Array(131072),
+		info: { SampleCount: 0, ChannelCount: 0, SampleRate: 0, ChannelConfig: 0 },
+		re: new Float64Array(TI_SPEC_N),
+		im: new Float64Array(TI_SPEC_N),
+		mag: new Float64Array((TI_SPEC_N >> 1) + 1),
+		win: new Float64Array(TI_SPEC_N),
+		lo: new Int32Array(TI_SPEC_MAXBARS),
+		hi: new Int32Array(TI_SPEC_MAXBARS),
+		p0: new Float64Array(TI_SPEC_MAXBARS),
+		p1: new Float64Array(TI_SPEC_MAXBARS),
+		level: new Float64Array(TI_SPEC_MAXBARS),
+		peak: new Float64Array(TI_SPEC_MAXBARS),
+		pvel: new Float64Array(TI_SPEC_MAXBARS),
+		hold: new Float64Array(TI_SPEC_MAXBARS),
+		bands: 0, sr: 0, timer: null, lastTick: 0, quiet: true, ok: false,
+		topColour: 0, botColour: 0, peakColour: 0, colourSrc: "",
+		ramp: null, rampKey: 0
+	};
+	for (var i = 0; i < TI_SPEC_N; i++)
+		tiSpec.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / (TI_SPEC_N - 1));
+	tiSpecBuildPalette();
+	tiSpecCover.key = null;
+	tiSpecCover.retry = 0;
+	tiSpecCover.poll = 0;
+	tiSpecCoverRequest(true);
+}
+function tiSpecFFT(re, im, n) {
+	var i, j, k, len, half, wr, wi, cr, ci, tr, ti, ur, ui, vr, vi, bit, ang, ncr;
+	for (i = 1, j = 0; i < n; i++) {
+		bit = n >> 1;
+		for (; j & bit; bit >>= 1) j ^= bit;
+		j ^= bit;
+		if (i < j) {
+			tr = re[i]; re[i] = re[j]; re[j] = tr;
+			ti = im[i]; im[i] = im[j]; im[j] = ti;
+		}
+	}
+	for (len = 2; len <= n; len <<= 1) {
+		half = len >> 1;
+		ang = -2 * Math.PI / len;
+		wr = Math.cos(ang); wi = Math.sin(ang);
+		for (i = 0; i < n; i += len) {
+			cr = 1; ci = 0;
+			for (k = 0; k < half; k++) {
+				ur = re[i + k]; ui = im[i + k];
+				vr = re[i + k + half] * cr - im[i + k + half] * ci;
+				vi = re[i + k + half] * ci + im[i + k + half] * cr;
+				re[i + k] = ur + vr; im[i + k] = ui + vi;
+				re[i + k + half] = ur - vr; im[i + k + half] = ui - vi;
+				ncr = cr * wr - ci * wi;
+				ci = cr * wi + ci * wr;
+				cr = ncr;
+			}
+		}
+	}
+}
+function tiSpecConfigBands(count, sr) {
+	if (count > TI_SPEC_MAXBARS) count = TI_SPEC_MAXBARS;
+	if (count !== tiSpec.bands) {
+		for (var z = 0; z < TI_SPEC_MAXBARS; z++) {
+			tiSpec.level[z] = 0; tiSpec.peak[z] = 0; tiSpec.pvel[z] = 0; tiSpec.hold[z] = 0;
+		}
+	}
+	var half = TI_SPEC_N >> 1;
+	var scale = TI_SPEC_N / (sr || 44100);
+	var ratio = TI_SPEC_FMAX / TI_SPEC_FMIN;
+	for (var i = 0; i < count; i++) {
+		var f0 = TI_SPEC_FMIN * Math.pow(ratio, i / count);
+		var f1 = TI_SPEC_FMIN * Math.pow(ratio, (i + 1) / count);
+		var a = f0 * scale, b = f1 * scale;
+		tiSpec.p0[i] = a; tiSpec.p1[i] = b;
+		var b0 = Math.max(1, Math.floor(a));
+		var b1 = Math.min(half, Math.max(b0 + 1, Math.ceil(b)));
+		tiSpec.lo[i] = b0; tiSpec.hi[i] = b1;
+	}
+	tiSpec.bands = count;
+	tiSpec.sr = sr || 44100;
+}
+function tiSpecGrab() {
+	var info = tiSpec.info;
+	info.SampleCount = 0;
+	try {
+		if (typeof fb.GetAudioChunkTo === 'function') {
+			if (!fb.GetAudioChunkTo(tiSpec.pcm, 0.05, -0.02, info)) return false;
+		} else if (typeof fb.GetAudioChunk === 'function') {
+			var c = fb.GetAudioChunk(0.05, -0.02);
+			if (!c) return false;
+			info.SampleCount = c.SampleCount || 0;
+			info.ChannelCount = c.ChannelCount || 0;
+			info.SampleRate = c.SampleRate || 0;
+			if (typeof c.CopyDataTo === 'function') {
+				var need = info.SampleCount * info.ChannelCount;
+				if (need > 0) {
+					if (tiSpec.pcm.length < need) tiSpec.pcm = new Float32Array(need);
+					if (!c.CopyDataTo(tiSpec.pcm)) return false;
+				}
+			} else if (c.Data) {
+				tiSpec.pcm = c.Data;
+			} else return false;
+		} else return false;
+	} catch (e) { return false; }
+	return info.SampleCount > 0 && info.ChannelCount > 0 && info.SampleRate > 0;
+}
+function tiSpecAnalyse(dt) {
+	var info = tiSpec.info, n = TI_SPEC_N, half = n >> 1;
+	var ch = info.ChannelCount || 2;
+	var used = 0, i, k;
+	if (tiSpec.ok) {
+		used = Math.min(info.SampleCount, n);
+		if (used < 64) used = 0;
+	}
+	if (used > 0) {
+		var first = info.SampleCount - used;
+		for (i = 0; i < n; i++) { tiSpec.re[i] = 0; tiSpec.im[i] = 0; }
+		for (i = 0; i < used; i++) {
+			var sum = 0, off = (first + i) * ch;
+			for (k = 0; k < ch; k++) sum += tiSpec.pcm[off + k] || 0;
+			tiSpec.re[i] = (sum / ch) * tiSpec.win[i];
+		}
+		tiSpecFFT(tiSpec.re, tiSpec.im, n);
+		var gain = 4 / used;
+		for (i = 0; i <= half; i++)
+			tiSpec.mag[i] = Math.sqrt(tiSpec.re[i] * tiSpec.re[i] + tiSpec.im[i] * tiSpec.im[i]) * gain;
+	}
+	var attack = 1 - Math.exp(-dt / 0.018);
+	var release = 1 - Math.exp(-dt / 0.095);
+	var gravity = 3.0;
+	for (i = 0; i < tiSpec.bands; i++) {
+		var target = 0;
+		if (used > 0) {
+			var a = tiSpec.p0[i], b = tiSpec.p1[i], mag;
+			if (b - a < 1) {
+				var cPos = Math.max(1, Math.min(half - 1, Math.sqrt(a * b)));
+				var bIdx = Math.floor(cPos), frac = cPos - bIdx;
+				var m0 = tiSpec.mag[bIdx], m1 = tiSpec.mag[Math.min(half, bIdx + 1)];
+				mag = m0 + (m1 - m0) * frac;
+			} else {
+				var energy = 0, cnt = 0;
+				for (k = tiSpec.lo[i]; k < tiSpec.hi[i] && k <= half; k++) { energy += tiSpec.mag[k] * tiSpec.mag[k]; cnt++; }
+				mag = Math.sqrt(energy / Math.max(1, cnt));
+			}
+			var db = 20 * Math.log(Math.max(1e-12, mag)) / Math.LN10;
+			target = (db + 72) / 72;
+			if (target < 0) target = 0; else if (target > 0.98) target = 0.98;
+		}
+		var lv = tiSpec.level[i];
+		lv += (target - lv) * (target >= lv ? attack : release);
+		if (lv < 0) lv = 0; else if (lv > 0.98) lv = 0.98;
+		tiSpec.level[i] = lv;
+		var pk = tiSpec.peak[i];
+		if (lv >= pk) { pk = lv; tiSpec.pvel[i] = 0; tiSpec.hold[i] = 0.10; }
+		else {
+			var hd = tiSpec.hold[i] - dt;
+			if (hd < 0) hd = 0;
+			tiSpec.hold[i] = hd;
+			if (hd <= 0) {
+				var vel = tiSpec.pvel[i] + gravity * dt;
+				pk -= vel * dt;
+				tiSpec.pvel[i] = vel;
+				if (pk <= lv) { pk = lv; tiSpec.pvel[i] = 0; }
+			}
+		}
+		if (pk < lv) pk = lv; else if (pk > 0.98) pk = 0.98;
+		tiSpec.peak[i] = pk;
+	}
+}
+function tiSpecBarCount() {
+	var barW = 4, gap = 2;
+	var w = Math.max(20, ww - 20);
+	var c = Math.floor((w + gap) / (barW + gap));
+	if (c < 4) c = 4;
+	if (c > TI_SPEC_MAXBARS) c = TI_SPEC_MAXBARS;
+	return c;
+}
+function tiSpecAreaHeight() {
+	if (!properties.showSpectrum || !wh || wh < 120) return 0;
+	var infoH = trackinfostext_state.isActive() ? track_infos_height + (properties.showRating ? rating_height : 0) : 0;
+	var room = wh - infoH - TI_SPEC_GAP;
+	if (room < 90) return 0;
+	var h = tiSpecHeightProp > 0 ? tiSpecHeightProp : Math.round(wh * 0.18);
+	h = Math.max(28, Math.min(56, h));
+	if (h > room - 60) h = room - 60;
+	if (h < 24) return 0;
+	return h;
+}
+function tiSpecReserveHeight() {
+	var h = tiSpecAreaHeight();
+	return h > 0 ? h + TI_SPEC_GAP : 0;
+}
+function tiSpecFillBar(gr, px, barW, topY, baseY, bh, plotH, ramp, rampN) {
+	if (bh <= 1) { gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]); return; }
+	var segH = bh >= 30 ? 6 : (bh >= 12 ? 4 : 2);
+	var y = baseY;
+	var guard = 0;
+	while (y > topY && guard++ < 64) {
+		var sh = segH;
+		if (sh > y - topY) sh = y - topY;
+		var y2 = y - sh;
+		var tAbs = (baseY - y2) / plotH;
+		var tBar = (baseY - y2) / bh;
+		var t = tAbs * 0.62 + tBar * 0.38;
+		if (t > 1) t = 1; else if (t < 0) t = 0;
+		var ci = Math.round(t * (rampN - 1));
+		if (ci < 0) ci = 0; else if (ci > rampN - 1) ci = rampN - 1;
+		gr.FillSolidRect(px, y2, barW, sh, ramp[ci]);
+		y = y2;
+	}
+	if (barW >= 3) gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]);
+}
+function tiSpecDraw(gr, x0, y0, w, h) {
+	if (!tiSpec || w < 24 || h < 12) return;
+	var barW = 4, gap = 2;
+	var count = Math.floor((w + gap) / (barW + gap));
+	if (count < 4) return;
+	if (count > TI_SPEC_MAXBARS) count = TI_SPEC_MAXBARS;
+	if (count !== tiSpec.bands) tiSpecConfigBands(count, tiSpec.info.SampleRate || tiSpec.sr || 44100);
+	var totalW = count * barW + (count - 1) * gap;
+	var left = x0 + Math.floor((w - totalW) / 2);
+	if (left < x0) left = x0;
+	var plotH = h - 4;
+	if (plotH < 8) return;
+	var baseY = y0 + h - 2;
+	var ramp = tiSpecRamp(plotH);
+	if (!ramp) return;
+	var rampN = ramp.length;
+	var peakCol = tiSpec.peakColour || ramp[rampN - 1];
+	for (var i = 0; i < count; i++) {
+		var lv = tiSpec.level[i];
+		var px = left + i * (barW + gap);
+		if (lv > 0.003) {
+			var bh = Math.round(lv * plotH);
+			if (bh < 1) bh = 1;
+			tiSpecFillBar(gr, px, barW, baseY - bh, baseY, bh, plotH, ramp, rampN);
+		}
+		var pk = tiSpec.peak[i];
+		if (pk > lv + 0.008 && pk > 0.01)
+			gr.FillSolidRect(px, baseY - Math.round(pk * plotH), barW, 1, peakCol);
+	}
+}
+function tiSpecTick() {
+	if (!tiSpec || !properties.showSpectrum) return;
+	try {
+		if (window.IsVisible === false) return;
+		var now = Date.now();
+		var dt = tiSpec.lastTick ? (now - tiSpec.lastTick) / 1000 : 0.033;
+		tiSpec.lastTick = now;
+		if (dt < 0.002) dt = 0.002; else if (dt > 0.25) dt = 0.25;
+		tiSpec.ok = tiSpecGrab();
+		/* 封面取色可能晚于面板初始化；低频补一次，避免一直用主题色。 */
+		tiSpecCover.poll++;
+		if (tiSpecCover.poll >= 30) { tiSpecCover.poll = 0; tiSpecCoverRequest(false); }
+		var cnt = tiSpecBarCount();
+		if (cnt !== tiSpec.bands || !tiSpec.sr) tiSpecConfigBands(cnt, tiSpec.info.SampleRate || 44100);
+		tiSpecAnalyse(dt);
+		var active = tiSpec.ok;
+		if (!active) {
+			for (var i = 0; i < tiSpec.bands; i++) {
+				if (tiSpec.level[i] > 0.004 || tiSpec.peak[i] > 0.004) { active = true; break; }
+			}
+		}
+		if (active) {
+			tiSpec.quiet = false;
+			var h = tiSpecAreaHeight();
+			if (h > 0) window.RepaintRect(0, wh - h, ww, h);
+		} else if (!tiSpec.quiet) {
+			tiSpec.quiet = true;
+			var h2 = tiSpecAreaHeight();
+			if (h2 > 0) window.RepaintRect(0, wh - h2, ww, h2);
+		}
+	} catch (e) {}
+}
+function tiSpecStart() {
+	tiSpecStop();
+	if (!properties.showSpectrum) return;
+	tiSpecInit();
+	tiSpec.lastTick = 0;
+	tiSpec.quiet = true;
+	tiSpec.timer = setInterval(tiSpecTick, 33);
+}
+function tiSpecStop() {
+	if (tiSpec && tiSpec.timer) { clearInterval(tiSpec.timer); tiSpec.timer = null; }
+}
+
 on_init();

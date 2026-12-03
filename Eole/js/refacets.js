@@ -1,8 +1,9 @@
-﻿var images = {
+﻿/* 正在播放指示已字符化。 */
+var rfNowPlayingGlyph = "\uE993";
+var rfNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
+var images = {
     path: theme_img_path + "\\",
     glass_reflect: null,
-    loading_angle: 0,
-    loading_draw: null,
     noart: null,
     stream: null
 };
@@ -504,8 +505,11 @@ oPlaylistManager = function(name) {
 
 				//draw playing playlist icon
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
-					gr.DrawImage(images.playing_playlist, cx + bg_margin_left + txt_margin - 9, cy+6, images.playing_playlist.Width, images.playing_playlist.Height, 0, 0, images.playing_playlist.Width, images.playing_playlist.Height,0,255);
-					playlistname_padding_left = images.playing_playlist.Width - 6;
+					var pp = images.playing_playlist;
+					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
+						cx + bg_margin_left + txt_margin - 9, cy + 6, pp.Width, pp.Height,
+						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
                 // draw playlist name
@@ -744,7 +748,7 @@ oFilterBox = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
 
-		this.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选项目");
 
@@ -1001,10 +1005,9 @@ oTagSwitcherBar = function() {
     this.getImages = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
-		this.images.library_tree = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
 		if(this.hide_bt) this.setHideButton();
-		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
-		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
+		this.images.search_history_icon = { glyph: 0xE70D, size: 13, Width: 20, Height: 20 };
+		this.images.search_history_hover_icon = { glyph: 0xE70D, size: 13, Width: 20, Height: 20 };
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","更改分组");		
 	};
 	this.getImages();
@@ -1665,10 +1668,6 @@ oBrowser = function(name) {
                 this.thumbnailWidth = this.thumb_w + deltaToAdd;
                 // calc size of the cover art
                 cover.max_w = (this.thumbnailWidth - (this.marginSide * 2) - (this.marginCover * 2));
-				try {
-					images.loading_draw = images.loading.Resize(cover.max_w, cover.max_w, 7);
-				} catch (e) {
-				}
                 // Adjust Row & showList bloc Height
                 if(properties.displayMode == 1) {
                     this.rowHeight = 5 + cover.max_w + this.firstRowHeight + this.secondRowHeight + properties.botStampHeight; //properties.botStampHeight;
@@ -3450,7 +3449,6 @@ oBrowser = function(name) {
         if(repaint_1){
             repaintforced = true;
             repaint_main = true;
-            images.loading_angle = (images.loading_angle+30) % 360;
             window.Repaint();
         };
 
@@ -4595,11 +4593,10 @@ function get_images() {
 
 	if(properties.darklayout) {
 		var theme_path = "white\\";
-		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
 	} else {
-		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
 		var theme_path = "";
 	}
+	images.playing_playlist = { glyph: rfNowPlayingGlyph, font: rfNowPlayingFont, Width: 24, Height: 16 };
 
     if(properties.showHeaderBar) g_filterbox.getImages();
 	if(properties.showTagSwitcherBar) g_tagswitcherbar.getImages();
@@ -4609,14 +4606,10 @@ function get_images() {
     gb.FillSolidRect(0, 0, 150, 150, colors.normal_txt & 0x10ffffff);
     images.all.ReleaseGraphics(gb);
 
-	images.loading = themeImg(images.path+"load.png");
-	images.loading_draw = images.loading;
     images.noartist = themeImg(theme_img_path+"\\no_artist.png");
 
-	images.filters_increase_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_increase.png");
-	images.filters_increase_hover_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_increase_hover.png");
-	images.filters_decrease_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_decrease.png");
-	images.filters_decrease_hover_icon = themeImg(theme_img_path + "\\icons\\"+theme_path+"filters_decrease_hover.png");
+	images.filters_decrease_icon = { glyph: 0xE70E, size: 18, Width: 35, Height: 40 };
+	images.filters_decrease_hover_icon = { glyph: 0xE70E, size: 18, Width: 35, Height: 40 };
 };
 
 function get_colors() {
@@ -5497,6 +5490,16 @@ function updateIndividualFilterState(){
 var cur_btn = null;
 var g_down = false;
 
+var g_rf_glyph_fonts = {};
+function rfGlyphFont(size) {
+    size = Math.max(10, Math.round(size));
+    if (!g_rf_glyph_fonts[size]) {
+        try { g_rf_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+        catch (eRGF) { g_rf_glyph_fonts[size] = null; }
+    }
+    return g_rf_glyph_fonts[size];
+}
+
 function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -5539,6 +5542,15 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             break;
 
         case ButtonStates.hide:
+            return;
+        }
+        if (b_img && b_img.glyph) {
+            var gf = rfGlyphFont((b_img.size || 18) * glyphUiScale());
+            if (!gf) return;
+            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf,
+                this.state == ButtonStates.hover ? colors.full_txt : colors.normal_txt,
+                this.x, this.y, this.w, this.h,
+                0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
             return;
         }
         switch (this.state)
@@ -5624,7 +5636,7 @@ function setButtons(){
 	}
 }
 function positionButtons(){
-	buttons.filtersToggle.x=ww-45;
+	buttons.filtersToggle.x=ww-42;
 	buttons.filtersToggle.y=wh+PanelToggleButtons_height-30;
 	if(properties.displayToggleBtns || filters_panel_state.isMaximumValue()){
 		buttons.filtersToggle.changeState(ButtonStates.normal);

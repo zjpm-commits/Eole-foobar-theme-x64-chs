@@ -378,8 +378,6 @@ function get_colors() {
 		colors.btn_inactive_opacity = 255;
 		colors.inactive_txt = colors.normal_txt;
 	}
-	images.lyrics_off_icon = themeImg(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on.png");
-	images.lyrics_off_hover_icon = themeImg(theme_img_path + "\\icons\\"+colors.icons_folder+"\\nowplaying_on_hover.png");
 	specBuildPalette();
 	applyESLyricStyle();
 };

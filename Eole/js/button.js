@@ -45,6 +45,12 @@
 	this.img_y_adjustement = 0;		
 	this.txt_x_adjustement = 0;	
 	this.txt_y_adjustement = 0;
+	/* 可选字形模式：glyph_font 为空时仍走 N/H/D_img，旧按钮不受影响 */
+	this.glyph = '';
+	this.glyph_font = null;
+	this.glyph_color = null;
+	this.glyph_hover_color = null;
+	this.glyph_inline = false;   /* true：只占原图标槽位，右侧文字标签继续画 */
 	this.padding = [0,0,0,0];	
     this.containXY = function (x, y) {
 		if(this.x<0) return (window.Width+this.x <= x) && (x <= window.Width + this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
@@ -120,6 +126,10 @@
 		this.calculate_size=false;
 		
         if (!this.isVisible()) return;
+
+		/* 文本/字形共用一套颜色状态，避免空标签按钮首次绘制时拿到未定义值 */
+		var text_color = colors.normal_txt;
+		var btn_opacity = 255;
 				
         switch (this.state)
         {
@@ -176,6 +186,22 @@
 		if(!this.display_label || this.label=="") 
 			var btn_x = this.x+Math.floor((this.w-b_img.Width)/2)+this.img_x_adjustement;
 		else var btn_x = padding_x+this.img_x_adjustement;
+		var glyph_drawn = false;
+		if(this.glyph && this.glyph_font){
+			/* 字形按钮：默认按整个按钮矩形居中；glyph_inline 时只占原图标槽位，
+			   让“Foobar Eole”这类带文字的主菜单按钮保留右侧标签 */
+			var glyph_x = this.x, glyph_w = this.w;
+			if(this.glyph_inline){ glyph_x = btn_x; glyph_w = b_img.Width; }
+			/* 未显式指定颜色时跟按钮文字色走：标题栏主区图标才能像文字一样
+			   在选中/未选中之间变亮或变暗，而不是永远用 normal_txt */
+			var glyph_color = (this.glyph_color !== null) ? this.glyph_color : text_color;
+			if((this.state==ButtonStates.hover || this.state==ButtonStates.down) && this.glyph_hover_color !== null)
+				glyph_color = this.glyph_hover_color;
+			gr.GdiDrawText(this.glyph, this.glyph_font, glyph_color, glyph_x, this.y, glyph_w, this.h,
+				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+			glyph_drawn = true;
+		}
+		if(!glyph_drawn && !b_img.noImage) {
         switch (this.state)
         {    
         case ButtonStates.normal:            
@@ -185,6 +211,7 @@
             gr.DrawImage(b_img, btn_x, this.y+Math.floor((this.h-b_img.Height)/2)+this.img_y_adjustement, b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height,0,btn_opacity);
             break;            
         }   
+		}
 
 		if(this.display_label && this.label!="") {
 			var text2_draw = (this.upperCase) ? this.label_uppercase : this.label;

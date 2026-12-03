@@ -401,7 +401,9 @@ function arrange(arg) {
         try { p.ShowCaption = false; } catch (e) {}
     }
 
-    panel('CoverPanel', 0, h - bottom, coverWidth, bottom, true);
+    /* CoverPanel 不标 opaque：未播放时只画音符字符，不铺底色，
+       标成 opaque 会被强制关闭伪透明，字符背后就剩一块实心面板背景 */
+    panel('CoverPanel', 0, h - bottom, coverWidth, bottom, false);
     panel('Controls', coverWidth, h - bottom, w - coverWidth, bottom);
 
     if (!mini) {

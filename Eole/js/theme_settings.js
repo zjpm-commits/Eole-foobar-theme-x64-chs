@@ -525,6 +525,7 @@ function tsHeading(text, h, noFold) {
 var g_ctrl = {
     rows: 0, prefix: 0, volume: 0, cursor: 0, trackinfo: 0,
     btn_stop: 0, btn_repeat: 0, btn_shuffle: 0, btn_random: 0, btn_open: 0,
+    btn_desktoplyric: 0,
     btn_device: 0, btn_equalizer: 0, btn_rating: 0, btn_scheduler: 0,
     valid: false
 };
@@ -1039,13 +1040,13 @@ function tsRows() {
             id: 'tbbtns', label: '标题栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
             kind: 'iconbar',
             icons: [
-                { key: 'btn_nowplaying',    name: '右侧栏可见性按钮', file: 'nowplaying_off.png',  dir: 'tb' },
-                { key: 'btn_configlayout',  name: '面板布局按钮',     file: 'panel_settings.png',  dir: 'tb' },
-                { key: 'btn_themesettings', name: '主题设置按钮',     file: 'theme_settings.png',  dir: 'tb' },
-                { key: 'btn_rightsidebar',  name: '右侧栏功能按钮',   file: 'trackinfos_on.png',   dir: 'tb' },
-                { key: 'btn_lightswitch',   name: '明暗切换按钮',     file: 'lightswitch_icon3.png', dir: 'tb' },
-                { key: 'btn_fullscreen',    name: '全屏按钮',         file: 'fullscreen_icon.png', dir: 'tb' },
-                { key: 'btn_search',        name: '搜索按钮',         file: 'search_icon.png',     dir: 'tb' }
+                { key: 'btn_nowplaying',    name: '右侧栏可见性按钮', glyph: 'nowplaying' },
+                { key: 'btn_configlayout',  name: '面板布局按钮',     glyph: '\uE8C0' },
+                { key: 'btn_themesettings', name: '主题设置按钮',     glyph: '\uE713' },
+                { key: 'btn_rightsidebar',  name: '右侧栏功能按钮',   glyph: '\uE77B' },
+                { key: 'btn_lightswitch',   name: '明暗切换按钮',     glyph: 'lightswitch' },
+                { key: 'btn_fullscreen',    name: '全屏按钮',         glyph: '\uE9E3' },
+                { key: 'btn_search',        name: '搜索按钮',         glyph: '\uE721' }
             ],
             get: function (k) { return g_tb.valid ? tsInt(g_tb[k], 0) : 0; },
             set: function (k, v) { tsSetTitlebar(k, v ? 1 : 0); }
@@ -1107,20 +1108,21 @@ function tsRows() {
             get: function () { return g_ctrl.valid ? tsClamp(tsInt(g_ctrl.cursor, 0), 0, 2) : 0; },
             set: function (v) { tsSetControl('cursor', tsInt(v, 0)); }
         });
-        /* 9 个控制栏按钮：整排图标，选中＝显示、未选中＝隐藏（与右键「显示按钮」同源） */
+        /* 10 个控制栏按钮：整排图标，选中＝显示、未选中＝隐藏（与右键「显示按钮」同源） */
         R.push({
             id: 'ctlbtns', label: '控制栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
             kind: 'iconbar',
             icons: [
-                { key: 'btn_stop',      name: '停止按钮',        file: 'stop.png',        dir: 'ctl' },
-                { key: 'btn_repeat',    name: '循环按钮',        file: 'repeat.png',      dir: 'ctl' },
-                { key: 'btn_shuffle',   name: '乱序按钮',        file: 'shuffle.png',     dir: 'ctl' },
-                { key: 'btn_random',    name: '随机按钮',        file: 'random.png',      dir: 'ctl' },
-                { key: 'btn_open',      name: '打开文件按钮',    file: 'open.png',        dir: 'ctl' },
-                { key: 'btn_device',    name: '输出设备与 DSP',  file: 'output.png',      dir: 'ctl' },
-                { key: 'btn_equalizer', name: '均衡器',          file: 'equalizer.png',   dir: 'ctl' },
-                { key: 'btn_rating',    name: '评级',            file: 'rating_3.png',    dir: 'ctl' },
-                { key: 'btn_scheduler', name: '电源计划',        file: 'shutdown.png',    dir: 'ctl' }
+                { key: 'btn_stop',      name: '停止按钮',        glyph: '\uE71A' },
+                { key: 'btn_repeat',    name: '循环按钮',        glyph: '\uE8EE' },
+                { key: 'btn_shuffle',   name: '乱序按钮',        glyph: '\uE8AB' },
+                { key: 'btn_random',    name: '随机按钮',        glyph: '\uEA69' },
+                { key: 'btn_open',      name: '打开文件按钮',    glyph: '\uE838' },
+                { key: 'btn_desktoplyric', name: '桌面歌词按钮', glyph: '\uE775' },
+                { key: 'btn_device',    name: '输出设备与 DSP',  glyph: '\uE839' },
+                { key: 'btn_equalizer', name: '均衡器',          glyph: '\uE9D2' },
+                { key: 'btn_rating',    name: '评级',            glyph: '\uE735' },
+                { key: 'btn_scheduler', name: '电源计划',        glyph: '\uE7E8' }
             ],
             get: function (k) { return g_ctrl.valid ? tsInt(g_ctrl[k], 0) : 0; },
             set: function (k, v) { tsSetControl(k, v ? 1 : 0); }
@@ -1933,8 +1935,9 @@ function tsDrawMiniMenu(gr, c, row, rightX, y) {
 }
 
 /* ---- 图标条：标题栏 / 控制栏按钮的整排预览 ----
-   图标直接用主题自己的 PNG（标题栏在 img\icons\<配色>\，控制栏在 img\controls_<配色>\），
-   所以预览和真实按钮长得一样。缓存按“配色+文件名”分开，切深浅时整体清空。 */
+   标题栏 7 个按钮优先用与标题栏一致的 Segoe Fluent Icons 字形，
+   字体缺失时退回原 PNG；控制栏仍用 img\controls_<配色> 的 PNG。
+   缓存按“配色+文件名”分开，切深浅时整体清空。 */
 var g_ts_iconCache = {};
 function tsIconCacheClear() { g_ts_iconCache = {}; }
 
@@ -1963,6 +1966,30 @@ function tsIconImage(it) {
     }
     g_ts_iconCache[key] = img;
     return img;
+}
+
+/* 图标条优先用字形的条目：返回空串时继续走旧 PNG。
+   明暗切换跟设置页当前深浅走：浅色太阳 E706 / 深色月亮 E708。 */
+function tsIconGlyph(it) {
+    var g = it && it.glyph;
+    if (!g) return '';
+    if (g === 'lightswitch') return tsIsDark() ? '\uE708' : '\uE706';
+    if (g === 'nowplaying') {
+        /* 与标题栏同步：右栏展开 E89F / 收起 E8A0 */
+        try { return getNowPlayingState() == 1 ? '\uE89F' : '\uE8A0'; }
+        catch (eNP) { return '\uE8A0'; }
+    }
+    return g;
+}
+function tsIconGlyphFont() {
+    /* 设置页图标条比真实标题栏略大，20px 在 48 行高下看得清，形状也与 14px 一致。
+       单独缓存字号，避免和页头 18px 图标来回抢 tsMdl2Icon 的单一缓存。 */
+    var px = Math.max(12, Math.round(20 * tsK()));
+    if (!tsIconGlyphFont._f || tsIconGlyphFont._s !== px) {
+        try { tsIconGlyphFont._f = gdi.Font(TS_MDL2, px); } catch (eIG) { tsIconGlyphFont._f = null; }
+        tsIconGlyphFont._s = px;
+    }
+    return tsIconGlyphFont._f;
 }
 
 /* 画右侧控件，返回可点区域（含 choice 的分段、step 的加减） */
@@ -2161,21 +2188,35 @@ function tsDrawControl(gr, c, row, cr, y) {
                两排都不铺悬停底色（这里只是展示开关状态，不体现悬停效果） */
             /* 一律用常态素材：设置页只做状态展示，不体现悬停效果
                （_hover 那套 PNG 还自带淡灰圆底，避免带进来） */
-            var img = tsIconImage(it);
-            if (img) {
-                /* 1:1 原始像素居中，不做任何缩放 */
-                try {
-                    gr.DrawImage(img, ixI + Math.floor((cell - img.Width) / 2),
-                        syI + Math.floor((cell - img.Height) / 2),
-                        img.Width, img.Height, 0, 0, img.Width, img.Height, 0, onI ? 255 : 150);
-                } catch (eDI) {}
+            var gs = tsIconGlyph(it);
+            var gfI = gs ? tsIconGlyphFont() : null;
+            var img = null;
+            if (gs && gfI) {
+                /* 字形预览：与标题栏同一套 Segoe Fluent Icons 码位；
+                   关闭态用 sub 色，选中态用正文色，配合下方蓝线表示开关 */
+                var gcolI = onI ? c.text : c.sub;
+                tsText(gr, gs, gfI, gcolI, ixI, syI, cell, cell,
+                    DT_CENTER | DT_VCENTER | DT_NOPREFIX);
+            } else if (!gs) {
+                img = tsIconImage(it);
+                if (img) {
+                    /* 1:1 原始像素居中，不做任何缩放 */
+                    try {
+                        gr.DrawImage(img, ixI + Math.floor((cell - img.Width) / 2),
+                            syI + Math.floor((cell - img.Height) / 2),
+                            img.Width, img.Height, 0, 0, img.Width, img.Height, 0, onI ? 255 : 150);
+                    } catch (eDI) {}
+                } else {
+                    /* 缺图兜底：画个虚框占位，仍然可点 */
+                    gr.DrawRect(ixI + padI, syI + padI, cell - padI * 2, cell - padI * 2, 1.0, c.ctrlBorder);
+                }
             } else {
-                /* 缺图兜底：画个虚框占位，仍然可点 */
+                /* 字形字体缺失：不再回退 PNG，只画虚框占位 */
                 gr.DrawRect(ixI + padI, syI + padI, cell - padI * 2, cell - padI * 2, 1.0, c.ctrlBorder);
             }
             /* 选中态：图标下方一条蓝色下划线（宽度随图标，收在行内不越界） */
             if (onI) {
-                var lwI = img ? Math.min(cell - padI * 2, img.Width) : cell - padI * 2;
+                var lwI = (gs && gfI) ? Math.round(16 * ki) : (img ? Math.min(cell - padI * 2, img.Width) : cell - padI * 2);
                 if (lwI < Math.round(10 * ki)) lwI = Math.round(10 * ki);
                 var lyI = Math.min(y + row.h - Math.round(3 * ki), syI + cell);
                 gr.FillSolidRect(ixI + Math.floor((cell - lwI) / 2), lyI, lwI,
@@ -2867,7 +2908,7 @@ function on_mouse_rbtn_up(x, y) {
     var menu = window.CreatePopupMenu();
     menu.AppendMenuItem(MF_STRING, 9001, '重载所有面板');
     menu.AppendMenuItem(MF_STRING, 9002, '打开设置文件夹');
-    menu.AppendMenuItem(MF_GRAYED, 0, 'Eole 主题设置');
+    menu.AppendMenuItem(MF_GRAYED, 0, 'Eole主题设置');
     var idx = menu.TrackPopupMenu(x, y, 0x0020);
     menu = null;
     if (idx === 9001) tsReloadAll();
@@ -2964,6 +3005,7 @@ function on_notify_data(name, info) {
                 setC('btn_shuffle', info.btn_shuffle);
                 setC('btn_random', info.btn_random);
                 setC('btn_open', info.btn_open);
+                setC('btn_desktoplyric', info.btn_desktoplyric);
                 setC('btn_device', info.btn_device);
                 setC('btn_equalizer', info.btn_equalizer);
                 setC('btn_rating', info.btn_rating);

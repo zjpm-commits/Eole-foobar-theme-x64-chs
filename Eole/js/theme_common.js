@@ -116,11 +116,24 @@ var globalProperties = {
 	filter_playlist : "筛选结果",	
 	whole_library : "整个媒体库",
 	media_library : "媒体库",
-	default_wallpaper : theme_img_path+"\\Background\\np_Background.jpg",
+	default_wallpaper : theme_img_path+"\\Background\\玫瑰花.png",
     nocover_img: gdi.Image(theme_img_path+"\\no_cover.png"),
     stream_img: gdi.Image(theme_img_path+"\\stream_icon.png"),
 	ResizeQLY: 0,
-	use_ratings_file_tags: window.GetProperty("全局·评级存入文件标签", false)
+	use_ratings_file_tags: ReadRatingMode()
+}
+/* 评级保存模式统一存一份配置文件，避免各面板 window 属性不一致导致有的写数据库、有的写标签 */
+function RatingModeFile(){ return fb.ProfilePath + "Eole\\rating_mode.txt"; }
+function ReadRatingMode(){
+	try {
+		var v = String(utils.ReadTextFile(RatingModeFile(), 65001) || "").replace(/^\uFEFF/, "").trim().toLowerCase();
+		if (v === "file") return true;
+		if (v === "db") return false;
+	} catch(eRM) {}
+	return window.GetProperty("全局·评级存入文件标签", false);
+}
+function WriteRatingMode(use_file_tags){
+	try { utils.WriteTextFile(RatingModeFile(), use_file_tags ? "file" : "db"); } catch(eWM) {}
 }
 var PlaylistExclude = Array(globalProperties.whole_library,globalProperties.filter_playlist);
 globalProperties.tf_crc = fb.TitleFormat(globalProperties.crc);
@@ -2359,23 +2372,35 @@ function rateAlbum(new_rating, old_rating, metadbs){
 	window.NotifyOthers('rating_album_updated',metadbs);
 	return new_rating;
 }
+/* SMP 2.3 起上下文命令必须写完整路径，foo_playcount 的评级菜单在 “播放统计信息/等级” 下
+   （英文界面为 “Playback Statistics/Rating”）。这里把中英文路径都试一遍。 */
+function ratingContextCommand(new_rating, metadb){
+	var n = Number(new_rating);
+	var vals = (n == 0) ? ['<未设置>', '未设置', '<not set>', '0'] : [String(n)];
+	var bases = ['播放统计信息/等级/', 'Playback Statistics/Rating/', 'Rating/'];
+	for (var b = 0; b < bases.length; b++) {
+		for (var i = 0; i < vals.length; i++) {
+			if (runContextCommand(bases[b] + vals[i], metadb)) return true;
+		}
+	}
+	return false;
+}
 function rateSong(new_rating, old_rating, metadb){
 	var new_rating = Number(new_rating);
 	var old_rating = Number(old_rating);
+	try {
 	if(!globalProperties.use_ratings_file_tags && foo_playcount) {
 		// Rate to database statistics brought by foo_playcount.dll
 		if (new_rating != old_rating) {
 			if (metadb) {
 				window.NotifyOthers('rating_updated',metadb);
-				var bool = runContextCommand("Rating/" + ((new_rating == 0) ? "<not set>" : new_rating), metadb,8);
-				if(bool) return new_rating;
-				else return false;
+				if(ratingContextCommand(new_rating, metadb)) return new_rating;
+				return false;
 			};
 		} else {
 			window.NotifyOthers('rating_updated',metadb);
-			var bool = runContextCommand("Rating/<not set>", metadb,8);
-			if(bool) return 0;
-			else return false;
+			if(ratingContextCommand(0, metadb)) return 0;
+			return false;
 		};
 	} else {
 		// Rate to file
@@ -2387,7 +2412,8 @@ function rateSong(new_rating, old_rating, metadb){
 
 				var arr = [];
 				arr.push({
-					"rating" : new_rating,
+					/* 字段名必须大写：SMP 的 UpdateFileInfoFromJSON 对小写键静默丢弃 */
+					"RATING" : String(new_rating),
 				});
 
 				metadbList.UpdateFileInfoFromJSON(JSON_stringify(arr));
@@ -2402,7 +2428,7 @@ function rateSong(new_rating, old_rating, metadb){
 
 			var arr = [];
 			arr.push({
-				"rating" : "",
+				"RATING" : "",
 			});
 
 			metadbList.UpdateFileInfoFromJSON(JSON_stringify(arr));
@@ -2410,6 +2436,8 @@ function rateSong(new_rating, old_rating, metadb){
 			return 0;
 		};
 	};
+	} catch(eRS) { return false; }
+	return false;
 }
 function SetGenre(GenreNumber, plist_items, max_items, clean_file){
 	var max_items = typeof max_items !== 'undefined' ? max_items : 9000;
@@ -2844,6 +2872,25 @@ function TrackType(metadb) {
 //}}
 
 //=================================================// Buttons objects
+var g_btn_glyph_fonts = {};
+function buttonGlyphFont(size) {
+    size = Math.max(10, Math.round(size));
+    if (!g_btn_glyph_fonts[size]) {
+        try { g_btn_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+        catch (eBGF) { g_btn_glyph_fonts[size] = null; }
+    }
+    return g_btn_glyph_fonts[size];
+}
+
+/* 全局面板统一倍率：Ctrl+滚轮改的是 fontAdjustement，g_fsize 随之变化。 */
+function glyphUiScale() {
+    var fs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 12;
+    var adj = (typeof globalProperties !== 'undefined' && globalProperties.fontAdjustement) || 0;
+    var base = fs - adj;
+    if (!(base > 8)) base = fs || 12;
+    return Math.min(1.8, Math.max(0.6, fs / base));
+}
+
 button = function (normal, hover, down, name, tooltip_text) {
     this.img = Array(normal, hover, down, down);
     this.w = this.img[0].Width;
@@ -2864,6 +2911,16 @@ button = function (normal, hover, down, name, tooltip_text) {
         this.x = x;
         this.y = y;
 		if(this.state==ButtonStates.hide) return false;
+        var bimg = this.img[this.state] || this.img[0];
+        if (bimg && bimg.glyph) {
+            var bf = buttonGlyphFont((bimg.size || 18) * glyphUiScale());
+            if (!bf) return false;
+            gr.GdiDrawText(String.fromCharCode(bimg.glyph), bf,
+                this.state == ButtonStates.hover ? colors.full_txt : colors.normal_txt,
+                this.x, this.y, this.w, this.h,
+                0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+            return true;
+        }
         this.img[this.state] && gr.DrawImage(this.img[this.state], this.x, this.y, this.w, this.h, 0, 0, this.w, this.h, 0, alpha);
     };
     this.repaint = function () {
@@ -3322,8 +3379,7 @@ function themeImg(path, force, maxSide) {
 		var low = String(path).toLowerCase();
 		var eligible = !!force ||
 			low.indexOf("\\icons\\") >= 0 ||
-			low.indexOf("\\controls_") >= 0 ||
-			low.indexOf("\\graphic_browser\\") >= 0;
+			low.indexOf("\\controls_") >= 0;
 		/* 大图（封面占位、68px 播放遮罩、80px 空封面）不缩放，避免撑出固定面板 */
 		if (eligible && Math.max(im.Width, im.Height) <= 48) {
 			try {

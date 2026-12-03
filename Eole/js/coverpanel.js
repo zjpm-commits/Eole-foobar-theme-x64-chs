@@ -79,9 +79,7 @@ function setRatingBtn(metadb,new_rating){
 	if (metadb) {
 		if(typeof new_rating == 'undefined') g_rating = fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)").EvalWithMetadb(metadb);
 		else g_rating = new_rating;
-		buttons.Rating.N_img = eval("images.rating"+g_rating+"_img");
-		buttons.Rating.H_img = eval("images.rating"+g_rating+"_img_hover");
-		buttons.Rating.D_img = buttons.Rating.H_img;
+		/* 评级改字形绘制，不再依赖 0–5 的 PNG 素材 */
 	} else {
 		g_rating = 0;
 	}
@@ -181,6 +179,16 @@ function setTooltipDoubleClicText(){
 		break;
 	}
 }
+var g_cp_glyph_fonts = {};
+function cpGlyphFont(size) {
+    size = Math.max(10, Math.round(size));
+    if (!g_cp_glyph_fonts[size]) {
+        try { g_cp_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+        catch (eCPF) { g_cp_glyph_fonts[size] = null; }
+    }
+    return g_cp_glyph_fonts[size];
+}
+
 function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, state, id) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -242,6 +250,16 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
         if (!b_img || !b_img.Width || !b_img.Height) return;
 
 		if (this.state == ButtonStates.normal && opacity!=0) gr.FillGradRect(0,0, ww, wh, 0, colors.btn_grad_borders, colors.btn_grad_middle, 0.5);
+        if (b_img && b_img.glyph) {
+            if (opacity <= 0) return;
+            var gf = cpGlyphFont(b_img.size || 26);
+            if (!gf) return;
+            var gw = b_img.Width || 68, gh = b_img.Height || 68;
+            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, 0xFFFFFF,
+                Math.round((ww - gw) / 2), Math.round((wh - gh) / 2), gw, gh,
+                0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+            return;
+        }
         /* centre the icon in the panel instead of relying on the button rect */
         gr.DrawImage(b_img, Math.round((ww-b_img.Width)/2), Math.round((wh-b_img.Height)/2),
             b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height, 0, opacity);
@@ -277,15 +295,61 @@ function calculate_visu_margin_left(){
 	else visu_margin_left = 0;
 }
 
+/* 未播放占位：不再读 nothing_played*.png，改用 Segoe Fluent Icons 字符——
+   迷你布局 E72C，主布局三档（完整 / 紧凑 / 超紧凑）统一 EDA4。
+   字体缺失时仍回退到原 PNG。 */
+var g_cover_glyph_ok = false;
+try { g_cover_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eGGO) { g_cover_glyph_ok = false; }
+var g_cover_glyph_fonts = {};
+function cover_glyph_font(px){
+	if(typeof g_cover_glyph_fonts[px] === 'undefined'){
+		try { g_cover_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
+		catch(eCGF) { g_cover_glyph_fonts[px] = null; }
+	}
+	return g_cover_glyph_fonts[px];
+}
+/* 字符占位的深浅：每次画都现算（cover_dark_layout 现读窗口属性），
+   这样标题栏切浅色/深色时颜色立刻跟着变，不再依赖 on_layout_change 缓存的那份值。 */
+function cover_glyph_is_dark(){
+	try {
+		if (typeof cover_dark_layout === 'function') return !!cover_dark_layout();
+	} catch(eGD0) {}
+	return !!properties.darklayout;
+}
+function draw_unplayed_glyph(gr, ch){
+	/* 大封面也按面板短边算，封顶 96px，免得整块面板只剩一个巨大音符 */
+	var side = Math.round(Math.min(ww, wh) * 0.55);
+	side = Math.max(12, Math.min(side, 96));
+	var f = cover_glyph_font(side);
+	if(!f) return false;
+	var is_dark = cover_glyph_is_dark();
+	var col = is_dark ? GetGrey(215) : GetGrey(45);
+	gr.GdiDrawText(ch, f, col, 0, 0, ww, wh,
+		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	return true;
+}
 function on_paint(gr) {
 	dont_resize = false;
+
+	/* 迷你封面只剩字符占位时不铺任何底色：宿主开了壁纸就让面板走伪透明（透出壁纸），
+	   否则上一帧的封面图会留在面板缓冲里变成一块“背景” */
+	try {
+		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
+			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
+	} catch (ePT0) {}
 
 	if (ww === 0 || wh === 0) {
     return;
   }
 
+	var use_glyph_placeholder = false;
+	/* 迷你布局 E72C；主布局完整 / 紧凑 / 超紧凑三档统一 EDA4 */
+	var placeholder_glyph = layout_state.isEqual(1) ? '\uE72C' : '\uEDA4';
 	if (!fb.IsPlaying) {
-		if (layout_state.isEqual(0) && mini_controlbar.isActive() && showtrackinfo_big.isActive()) {
+		if (g_cover_glyph_ok) {
+			use_glyph_placeholder = true;
+			g_cover.reset();
+		} else if (layout_state.isEqual(0) && mini_controlbar.isActive() && showtrackinfo_big.isActive()) {
 			g_cover.setArtwork(images.nothing_played_compact, false, true);
 		} else if (layout_state.isEqual(0) && mini_controlbar.isActive()) {
 			g_cover.setArtwork(images.nothing_played_supercompact, false, true);
@@ -297,7 +361,7 @@ function on_paint(gr) {
     nowPlaying_cachekey = null;
 	}
 
-	if (!g_cover.isSetArtwork()) {
+	if (!use_glyph_placeholder && !g_cover.isSetArtwork()) {
 		try {
 			tracktype = TrackType(fb.GetNowPlaying());
 			tracktype === 3
@@ -308,7 +372,8 @@ function on_paint(gr) {
     }
 	}
 
-	g_cover.draw(gr,0,0);
+	if (use_glyph_placeholder) draw_unplayed_glyph(gr, placeholder_glyph);
+	else g_cover.draw(gr,0,0);
 
 	if(fb.IsPlaying){
 		gr.FillGradRect(0,-1, ww, wh+1, 270, colors.grad_bottom, colors.grad_top,1);
@@ -640,31 +705,50 @@ function on_playback_time() {
 	if(!animationTimer && properties.showVisualization>0) {startAnimation();}
 }
 
-function on_layout_change() {
-	if(layout_state.isEqual(0)) properties.darklayout = properties.maindarklayout;
-	else properties.darklayout = properties.minidarklayout;
+/* 封面面板的深浅判定。
+   标题栏「太阳/月亮」按钮 = Lightswitch(true, x)：一次把所有分栏的「深色主题」
+   开关写成同一个值并逐个通知。所以先吃这些开关，配色（colorsControls/colorsMainPanel）
+   只当兜底——旧逻辑拿 colorsMainPanel >= 3 当深色，深色配色下会把浅色又拉回去，
+   于是字符占位的颜色永远不变。 */
+function cover_dark_layout(){
+	var follow_cui = false;
+	try { follow_cui = !!window.GetProperty("显示·深色布局跟随CUI", false); } catch(eFD0) { follow_cui = false; }
+	if (follow_cui) {
+		try { if (typeof fw_isDark === 'function') return !!fw_isDark(true); } catch(eFD1) {}
+		try {
+			var bgc = (window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3);
+			bgc = Number(bgc) & 0xffffff;
+			var rr = (bgc >> 16) & 0xff, gg = (bgc >> 8) & 0xff, bb = bgc & 0xff;
+			return (0.299 * rr + 0.587 * gg + 0.114 * bb) < 0x80;
+		} catch(eFD2) {}
+	}
 
-	if(properties.forcedarklayout) properties.darklayout = true;
-	else if(layout_state.isEqual(0)) {
-		switch(main_panel_state.value){
-			case 0:
-				properties.darklayout = properties.library_dark_theme || (globalProperties.colorsMainPanel!=0);
-			break;
-			case 1:
-				properties.darklayout = properties.playlists_dark_theme || (globalProperties.colorsMainPanel!=0);
-			break;
-			case 2:
-				properties.darklayout = properties.bio_dark_theme || (globalProperties.colorsMainPanel!=0);
-			break;
-			case 3:
-			case 4:
-			case 5:
-			case 6:
-				properties.darklayout = properties.visualization_dark_theme || (globalProperties.colorsMainPanel!=0);
-			break;
+	var v = null;
+	try {
+		if (layout_state.isEqual(1)) {
+			v = window.GetProperty("迷你模式·深色主题", null);
+		} else if (layout_state.isEqual(0)) {
+			switch (main_panel_state.value) {
+				case 0:  v = window.GetProperty("媒体库·深色主题", null); break;
+				case 1:  v = window.GetProperty("播放列表·深色主题", null); break;
+				case 2:  v = window.GetProperty("艺术家简介·深色主题", null); break;
+				default: v = window.GetProperty("可视效果·深色主题", null); break;
+			}
 		}
-	} else properties.darklayout = properties.minimode_dark_theme || (globalProperties.colorsMainPanel!=0);
+	} catch(eFD3) { v = null; }
+	if (v === true || v === 1) return true;
+	if (v === false || v === 0) return false;
 
+	/* 开关都读不到时才退回配色判据（0/1 浅、2/3 深、4 跟随） */
+	var cc = Number(globalProperties.colorsControls);
+	if (cc === 0 || cc === 1) return false;
+	if (cc === 2 || cc === 3) return true;
+	return !!properties.darklayout;
+}
+function on_layout_change() {
+	var base_dark = cover_dark_layout();
+	/* 「强制深色」只在本身已是深色时兜底，不能把浅色布局拉去取 controls_Dark */
+	properties.darklayout = (properties.forcedarklayout && base_dark) ? true : base_dark;
     if(!fb.IsPlaying) {
 		g_cover.reset();
     }
@@ -703,6 +787,16 @@ function on_notify_data(name, info) {
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
 			on_layout_change();
+			window.Repaint();
+		break;
+		/* 标题栏「太阳/月亮」全切：这两条广播可能先于各分栏的 *_dark_theme 到达，
+		   收一条就重算并重绘，字符占位的深浅不会漏掉一次切换 */
+		case "global_dark_theme":
+			properties.darklayout = !!info;
+			on_layout_change();
+			window.Repaint();
+		break;
+		case "fw_theme_dark":
 			window.Repaint();
 		break;
 		case "colorsControls":
@@ -1194,28 +1288,16 @@ function get_colors(){
 }
 function get_images(){
 	if(properties.darklayout) var theme_path = "controls_Dark"; else var theme_path = "controls_Light";
-	images.mini_pause_img = themeImg(theme_img_path + "\\controls_Dark\\pause_btn_mini.png");
-	images.mini_mini_pause_img = themeImg(theme_img_path + "\\controls_Dark\\pause_btn_mini_mini.png");
-	images.pause_img = themeImg(theme_img_path + "\\controls_Dark\\pause_btn.png");
-	images.random_img = themeImg(theme_img_path + "\\controls_Dark\\play_random.png");
-	images.random_img_mini = themeImg(theme_img_path + "\\controls_Dark\\play_random_mini.png");
+	images.mini_pause_img = { glyph: 0xE769, size: 21, Width: 68, Height: 68 };
+	images.mini_mini_pause_img = { glyph: 0xE769, size: 17, Width: 68, Height: 68 };
+	images.pause_img = { glyph: 0xE769, size: 26, Width: 68, Height: 68 };
+	images.random_img = { glyph: 0xE7AD, size: 30, Width: 68, Height: 68 };
+	images.random_img_mini = { glyph: 0xE7AD, size: 23, Width: 68, Height: 68 };
 	images.nothing_played = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
 	images.nothing_played_mini = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
 	images.nothing_played_compact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
 	images.nothing_played_supercompact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
 
-	images.rating0_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
-	images.rating0_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_0.png");
-	images.rating1_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
-	images.rating1_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_1.png");
-	images.rating2_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
-	images.rating2_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_2.png");
-	images.rating3_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
-	images.rating3_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_3.png");
-	images.rating4_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
-	images.rating4_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_4.png");
-	images.rating5_img_hover = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
-	images.rating5_img = themeImg(theme_img_path + "\\" + theme_path + "\\rating_5.png");
 }
 function on_init(){
 	g_image_cache = new oImageCache;

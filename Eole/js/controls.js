@@ -20,6 +20,8 @@ var properties = {
     displayShuffle: window.GetProperty("显示·随机切换按钮", true),
     displayRepeat: window.GetProperty("显示·循环按钮", true),
     displayOpen: window.GetProperty("显示·打开按钮", true),
+    displayDesktopLyric: window.GetProperty("显示·桌面歌词按钮", true),
+    desktopLyricOn: window.GetProperty("状态·桌面歌词显示", false),
     displayStop: window.GetProperty("显示·停止按钮", false),
     showTrackPrefix: window.GetProperty("显示·曲目标题前缀", false),
 	custom_firstRow: window.GetProperty("显示·自定义第一行", ""),
@@ -112,7 +114,10 @@ var time_t = fb.TitleFormat("$if(%length_seconds%,%length_seconds%,'直播中')"
 var time_r = fb.TitleFormat("$if(%length%,-%playback_time_remaining%,%playback_time%)");
 var tf_elapsed_seconds = fb.TitleFormat("$if2(%playback_time_seconds%,'直播中')");
 var tf_title = fb.TitleFormat("%title%");
-var tf_rating = fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)");
+function make_tf_rating(){
+	return fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)");
+}
+var tf_rating = make_tf_rating();
 var elapsed_seconds = -1;
 var TimeElapsed=".";var TimeRemaining=".";var TimeTotal=".";var text_length="";
 var TimeTotalSeconds = 0;
@@ -200,6 +205,194 @@ function calculate_progress_ellipse_vars(hover_state){
 var g_ctl_scale = 1;
 var g_ctl_scale_forced = 0;
 try { g_ctl_scale_forced = Number(window.GetProperty("屏幕显示·控制栏倍率", 0)) || 0; } catch(eF0) { g_ctl_scale_forced = 0; }
+/* 传输键字符化：只替换 上一首 / 播放暂停 / 下一首 / 停止 四个主按钮。
+   Segoe Fluent Icons 未安装或缺字时仍走原来的 PNG，避免整排空白。 */
+var g_transport_glyph_ok = false;
+try { g_transport_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTG) { g_transport_glyph_ok = false; }
+/* 按像素号缓存：主按钮 20px、迷你上一首/下一首 14px 会在同一帧里先后用到，
+   单槽缓存会每次重画都重建字体对象 */
+var g_transport_glyph_fonts = {};
+var TRANSPORT_GLYPHS = {
+	prev: '\uE892',
+	next: '\uE893',
+	play: '\uE768',
+	pause: '\uE769',
+	stop: '\uF12A'
+};
+function transport_glyph_font(px){
+	if(!g_transport_glyph_ok) return null;
+	var s = (typeof px === 'number' && px > 0) ? px : ctl_px(20);
+	if(typeof g_transport_glyph_fonts[s] === 'undefined'){
+		try {
+			g_transport_glyph_fonts[s] = gdi.Font('Segoe Fluent Icons', s);
+		} catch(eTGF) {
+			g_transport_glyph_fonts[s] = null;
+		}
+	}
+	return g_transport_glyph_fonts[s];
+}
+/* 控制栏音量：与右侧功能键同一套 Segoe Fluent Icons，按音量档位换 speaker 字形 */
+var g_volume_glyph_ok = false;
+try { g_volume_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eVG) { g_volume_glyph_ok = false; }
+var g_volume_glyph_font = null;
+var g_volume_glyph_size = -1;
+var VOLUME_GLYPHS = {
+	mute: '\uE74F',  /* Mute */
+	zero: '\uE993',  /* Volume0 */
+	one: '\uE994',   /* Volume1 */
+	two: '\uE995'    /* Volume2 */
+};
+function volume_glyph_font(){
+	if(!g_volume_glyph_ok) return null;
+	var s = ctl_px(20);
+	if(!g_volume_glyph_font || g_volume_glyph_size !== s){
+		try {
+			g_volume_glyph_font = gdi.Font('Segoe Fluent Icons', s);
+			g_volume_glyph_size = s;
+		} catch(eVGF) {
+			g_volume_glyph_font = null;
+			g_volume_glyph_size = -1;
+		}
+	}
+	return g_volume_glyph_font;
+}
+function volume_glyph_for_level(v){
+	if(v <= 0.1) return VOLUME_GLYPHS.mute;
+	if(v <= 0.3) return VOLUME_GLYPHS.zero;
+	if(v <= 0.65) return VOLUME_GLYPHS.one;
+	return VOLUME_GLYPHS.two;
+}
+/* 右侧功能键字符化：更多 / 均衡器 / 设备 / 打开 / 随机 / 乱序 / 电源计划 / 循环。
+   评级、音量保持原样。 */
+var g_right_glyph_ok = false;
+try { g_right_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRG) { g_right_glyph_ok = false; }
+var g_right_glyph_font = null;
+var g_right_glyph_size = -1;
+var RIGHT_GLYPHS = {
+	more: '\uE75F',
+	equalizer: '\uE9D2',
+	device: '\uE839',
+	open: '\uE838',
+	desktopLyric: '\uE775',
+	playRandom: '\uEA69',
+	shuffleOff: '\uE8AB',
+	shuffleOn: '\uE8B1',
+	power: '\uE823',
+	repeatOff: '\uF5E7',
+	repeatAll: '\uE8EE',
+	repeatOne: '\uE8ED'
+};
+function right_glyph_font(){
+	if(!g_right_glyph_ok) return null;
+	var s = ctl_px(20);
+	if(!g_right_glyph_font || g_right_glyph_size !== s){
+		try {
+			g_right_glyph_font = gdi.Font('Segoe Fluent Icons', s);
+			g_right_glyph_size = s;
+		} catch(eRGF) {
+			g_right_glyph_font = null;
+			g_right_glyph_size = -1;
+		}
+	}
+	return g_right_glyph_font;
+}
+/* 评级：封面/TrackInfo 用五颗星，控制栏用一颗空心星 + 星内数字。
+   字形来自 Segoe Fluent Icons：E734 空心、E735 实心。 */
+var g_rating_glyph_ok = false;
+try { g_rating_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRGK) { g_rating_glyph_ok = false; }
+var g_rating_glyph_fonts = {};
+var g_rating_num_fonts = {};
+function rating_glyph_font(px){
+	if(!g_rating_glyph_ok) return null;
+	px = Math.max(10, Math.round(px));
+	if(!g_rating_glyph_fonts[px]){
+		try { g_rating_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
+		catch(eRGF2) { g_rating_glyph_fonts[px] = null; }
+	}
+	return g_rating_glyph_fonts[px];
+}
+function rating_num_font(px){
+	px = Math.max(7, Math.round(px));
+	if(!g_rating_num_fonts[px]){
+		try { g_rating_num_fonts[px] = gdi.Font('Segoe UI', px, 1); }
+		catch(eRNF) { g_rating_num_fonts[px] = null; }
+	}
+	return g_rating_num_fonts[px];
+}
+var RATING_GLYPHS = { empty: '\uE734', full: '\uE735' };
+var g_rating = 0;
+function rating_value(){
+	var n = Number(g_rating);
+	if(isNaN(n) || n < 0) n = 0;
+	if(n > 5) n = 5;
+	return Math.round(n);
+}
+function rating_target_track(){
+	return current_played_track || fb.GetNowPlaying();
+}
+function rating_button(){
+	try { return buttons_right ? buttons_right.Rating : null; } catch(e) { return null; }
+}
+function ratingButtonContains(x, y){
+	var btn = rating_button();
+	if(!btn || btn.hide || btn.state == ButtonStates.hide) return false;
+	return btn.containXY(x, y);
+}
+/* 点击评级星：弹出原生 0–5 菜单，当前值打勾；选择后立即写入。 */
+function openRatingPopup(){
+	if(!properties.displayRating) return false;
+	var track = rating_target_track();
+	var btn = rating_button();
+	if(!btn || btn.state == ButtonStates.hide) return false;
+	var cur = track ? rating_value() : 0;
+	var flag = track ? MF_STRING : (MF_STRING | MF_GRAYED);
+	var menu = window.CreatePopupMenu();
+	menu.AppendMenuItem(flag, 2001, "0  未评级");
+	menu.AppendMenuItem(flag, 2002, "1");
+	menu.AppendMenuItem(flag, 2003, "2");
+	menu.AppendMenuItem(flag, 2004, "3");
+	menu.AppendMenuItem(flag, 2005, "4");
+	menu.AppendMenuItem(flag, 2006, "5");
+	menu.CheckMenuRadioItem(2001, 2006, 2000 + cur + 1);
+	var vw = window.Width;
+	var bx = (btn.x < 0) ? vw + btn.x : btn.x;
+	var pt = { x : bx + Math.floor(btn.w / 2), y : btn.y };
+	/* 部分 SMP 版本没有 MapPointToScreen，此时 TrackPopupMenu 直接接受面板相对坐标 */
+	if (typeof window.MapPointToScreen === 'function') {
+		try { window.MapPointToScreen(pt); } catch(eMPS) {}
+	}
+	try { g_tooltip.Deactivate(); } catch(eT) {}
+	var idx = menu.TrackPopupMenu(pt.x, pt.y);
+	var handled = false;
+	switch(idx){
+		case 2001: applyRatingValue(0); handled = true; break;
+		case 2002: applyRatingValue(1); handled = true; break;
+		case 2003: applyRatingValue(2); handled = true; break;
+		case 2004: applyRatingValue(3); handled = true; break;
+		case 2005: applyRatingValue(4); handled = true; break;
+		case 2006: applyRatingValue(5); handled = true; break;
+	}
+	menu = undefined;
+	return handled;
+}
+function applyRatingValue(n){
+	var track = rating_target_track();
+	if(!track) return;
+	var old = rating_value();
+	if(old === n) return;
+	var ret = rateSong(n, old, track);
+	if(ret === false || ret === null || typeof ret === 'undefined' || ret === '') g_rating = old;
+	else g_rating = Number(ret);
+	if(isNaN(g_rating)) g_rating = old;
+	try { setRatingBtn(track, g_rating); } catch(eRC) {}
+	try { window.NotifyOthers('rating_updated', track); } catch(eRV) {}
+	window.Repaint();
+	/* 数据库评级命令有时异步返回；稍后再按真实值校准一次，避免“点了没反应”。 */
+	setTimeout(function(){
+		try { if(track) { setRatingBtn(track); window.Repaint(); } } catch(eRW) {}
+	}, 350);
+}
+
 var g_ctl_img_cache = {};
 function ctl_ui_scale(){
 	var s = 1;
@@ -236,7 +429,7 @@ function ctl_ui_scale(){
 	   窗口不够宽时宁可少放大，也不要把进度条挤没（至少留 140px）。 */
 	var w = 1000;
 	try { w = Number(window.Width) || 1000; } catch(eW) {}
-	var rightConst = 60 + (32 + 14) * 6 + (properties.volumeA1waysVisible ? (80 + 14 + 10) : 0);   /* 右边距 + 6 个图标步进 + 音量条 */
+	var rightConst = 60 + (32 + 14) * 7 + (properties.volumeA1waysVisible ? (80 + 14 + 10) : 0);   /* 右边距 + 7 个图标步进 + 音量条 */
 	var leftConst  = 28 + 53 * 2 + 41 + 10 + 60 + 15;       /* 播放组 + 左时长 + 间距 */
 	var wLimit = (w - 140) / (rightConst + leftConst);
 	if(wLimit < 1) wLimit = 1;
@@ -275,94 +468,35 @@ function build_images(){
 	progress_vars.ellipse_margin_top = -Math.ceil(progress_vars.ellipse_diameter / 2);
 	volume_vars.ellipse_margin_top = -Math.ceil(volume_vars.ellipse_diameter / 2);
 	if(properties.darklayout) var theme_path = "controls_Dark"; else var theme_path = "controls_Light";
-	play_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\play_hover.png");
-	play_img = ctl_img(theme_img_path + "\\" + theme_path + "\\play.png");
-	pause_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_hover.png");
-	pause_img = ctl_img(theme_img_path + "\\" + theme_path + "\\pause.png");
-	prev_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\prev_hover.png");
-	prev_img = ctl_img(theme_img_path + "\\" + theme_path + "\\prev.png");
-	next_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\next_hover.png");
-	next_img = ctl_img(theme_img_path + "\\" + theme_path + "\\next.png");
-	stop_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\stop_hover.png");
-	stop_img = ctl_img(theme_img_path + "\\" + theme_path + "\\stop.png");
+	/* 传输键与音量键已全部字形化：不再加载 PNG，也不保留回退图。 */
+	play_img_hover = play_img = pause_img_hover = pause_img = null;
+	prev_img_hover = prev_img = next_img_hover = next_img = null;
+	stop_img_hover = stop_img = null;
+	mini_play_img_hover = mini_play_img = mini_pause_img_hover = mini_pause_img = null;
+	mini_prev_img_hover = mini_prev_img = mini_next_img_hover = mini_next_img = null;
+	mini_volume_img_hover = mini_volume_img = null;
+	volume1_img = volume1_img_hover = volume2_img = volume2_img_hover = null;
+	volume3_img = volume3_img_hover = volume4_img = volume4_img_hover = null;
+	mute_img_hover = mute_img = volume_img_mini = volume_img_hover_mini = null;
+	mute_img_hover_mini = mute_img_mini = null;
 
-	mini_play_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\play_mini_hover.png");
-	mini_play_img = ctl_img(theme_img_path + "\\" + theme_path + "\\play_mini.png");
-	mini_pause_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_mini_hover.png");
-	mini_pause_img = ctl_img(theme_img_path + "\\" + theme_path + "\\pause_mini.png");
+	/* 右侧功能键全部字形化：旧 PNG 只保留评级，不再加载兜底图。 */
+	repeat_img_hover = repeat_img = repeat_img_active = null;
+	repeat_all_hover = repeat_all = repeat_random_hover = repeat_random = null;
+	repeat_track_hover = repeat_track = null;
+	menu_img_hover = menu_img = null;
+	equalizer_img_hover = equalizer_img = null;
+	device_img_hover = device_img = null;
+	shuffle_img_hover = shuffle_img_active = shuffle_img = null;
+	shuffle_off = shuffle_off_hover = null;
+	random_img_hover = random_img = null;
+	shutdown_img_hover = shutdown_img = null;
+	hibernate_img_hover = hibernate_img = null;
+	scheduler_stop_img_hover = scheduler_stop_img = null;
+	scheduler_donothing_img_hover = scheduler_donothing_img = null;
+	open_img_hover = open_img = null;
+	more_img_hover = more_img = null;
 
-	mini_prev_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_prev_hover.png");
-	mini_prev_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_prev.png");
-	mini_next_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_next_hover.png");
-	mini_next_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_next.png");
-	mini_volume_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_volume_hover.png");
-	mini_volume_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mini_volume.png");
-
-	repeat_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_hover.png");
-	repeat_img = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat.png");
-	repeat_img_active = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_active.png");
-	repeat_all_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_all_hover.png");
-	repeat_all = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_all.png");
-	repeat_random_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeatandrandom_hover.png");
-	repeat_random = ctl_img(theme_img_path + "\\" + theme_path + "\\repeatandrandom.png");
-	repeat_track_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_track_hover.png");
-	repeat_track = ctl_img(theme_img_path + "\\" + theme_path + "\\repeat_track.png");
-	menu_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\settings_hover.png");
-	menu_img = ctl_img(theme_img_path + "\\" + theme_path + "\\settings.png");
-	equalizer_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\equalizer_hover.png");
-	equalizer_img = ctl_img(theme_img_path + "\\" + theme_path + "\\equalizer.png");
-	device_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\output_hover.png");
-	device_img = ctl_img(theme_img_path + "\\" + theme_path + "\\output.png");
-	shuffle_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_hover.png");
-	shuffle_img_active = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_active.png");
-	shuffle_img = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle.png");
-	shuffle_off = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_off.png");
-	shuffle_off_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shuffle_off_hover.png");
-	
-	volume1_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume1.png");
-	volume1_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume1_hover.png");
-	volume2_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume2.png");
-	volume2_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume2_hover.png");
-	volume3_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume3.png");
-	volume3_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume3_hover.png");
-	volume4_img = ctl_img(theme_img_path + "\\" + theme_path + "\\volume4.png");
-	volume4_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\volume4_hover.png");
-	mute_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_hover.png");
-	mute_img = ctl_img(theme_img_path + "\\" + theme_path + "\\mute.png");
-
-	volume_img_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\volume_mini.png");
-	volume_img_hover_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\volume_mini_hover.png");
-	mute_img_hover_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_mini_hover.png");
-	mute_img_mini = ctl_img(theme_img_path + "\\" + theme_path + "\\mute_mini.png");
-
-	random_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\random_hover.png");
-	random_img = ctl_img(theme_img_path + "\\" + theme_path + "\\random.png");
-	shutdown_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\shutdown_hover.png");
-	shutdown_img = ctl_img(theme_img_path + "\\" + theme_path + "\\shutdown.png");
-	hibernate_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate_hover.png");
-	hibernate_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_hibernate.png");
-	scheduler_stop_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_stop_hover.png");
-	scheduler_stop_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_stop.png");
-	scheduler_donothing_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_donothing_hover.png");
-	scheduler_donothing_img = ctl_img(theme_img_path + "\\" + theme_path + "\\scheduler_donothing.png");
-	open_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\open_hover.png");
-	open_img = ctl_img(theme_img_path + "\\" + theme_path + "\\open.png");
-
-	more_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\more_vert_hover.png");
-	more_img = ctl_img(theme_img_path + "\\" + theme_path + "\\more_vert.png");
-
-	rating0_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_0_hover.png");
-	rating0_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_0.png");
-	rating1_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_1_hover.png");
-	rating1_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_1.png");
-	rating2_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_2_hover.png");
-	rating2_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_2.png");
-	rating3_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_3_hover.png");
-	rating3_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_3.png");
-	rating4_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_4_hover.png");
-	rating4_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_4.png");
-	rating5_img_hover = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_5_hover.png");
-	rating5_img = ctl_img(theme_img_path + "\\" + theme_path + "\\rating_5.png");
 
 	slider_cursor = gdi.CreateImage(volume_vars.ellipse_diameter_start+3, volume_vars.ellipse_diameter_start+3);
 	gb = slider_cursor.GetGraphics();
@@ -460,6 +594,13 @@ function adapt_display_to_layout(new_track){
 		buttons.Prev.changeState(ButtonStates.hide);
 		buttons.Next.changeState(ButtonStates.hide);
 		buttons.Stop.changeState(ButtonStates.hide);
+		/* 字体先定下来，后面量时长文本宽度才准（原来是先算边距、再赋字体） */
+		font_adjusted = g_font.normal;
+		font_adjusted_italic = g_font.normal;
+		time_font = g_font.plus1;
+		/* 紧凑布局里时长文本贴在进度条左右两端，必须按实际字号留位；
+		   Pause 键钉在面板右端，总时长不能压到它身上 */
+		var pause_zone = Math.max(0, button_right_m - ctl_px(7));
 		if(properties.showTrackInfo) {
 			global_top_m=2;
 			buttons.Pause.y = global_top_m+ctl_px(2);
@@ -468,10 +609,10 @@ function adapt_display_to_layout(new_track){
 			time_margin_top = title_margin_top;
 			progress_margin_top = global_top_m+ctl_px(32);
 			progress_margin_left = ctl_px(22);
-			progress_margin_right = button_right_m;
+			progress_margin_right = Math.max(button_right_m, pause_zone + ctl_px(4));
 			volume_vars.margin_top = global_top_m+ctl_px(22);
 			volume_vars.margin_right = progress_margin_right+ctl_px(10);
-			volume_vars.margin_left = progress_margin_left+volume3_img.Width;
+			volume_vars.margin_left = progress_margin_left+ctl_px(20);
 			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
 			buttons_mini.Prev.y = mini_btns.button_top_m;
 			buttons_mini.Next.y = mini_btns.button_top_m;
@@ -480,21 +621,26 @@ function adapt_display_to_layout(new_track){
 			buttons.Pause.y = global_top_m;
 			time_margin_top = 2;
 			progress_margin_top = global_top_m+ctl_px(20);
-			progress_margin_left = ctl_px(60);
-			progress_margin_right = button_right_m + ctl_px(38);
+			/* 左边：已播时长 + 15px 间距 + 4px 安全位；右边：总时长 + 间距 + Pause 占位 */
+			progress_margin_left = Math.max(ctl_px(60), get_time_elapsed_width() + ctl_px(15) + ctl_px(4));
+			progress_margin_right = Math.max(button_right_m + ctl_px(38), ctl_px(15) + get_time_total_width() + ctl_px(4) + pause_zone);
 			volume_vars.margin_top = global_top_m+ctl_px(20);
 			volume_vars.margin_right = button_right_m + ctl_px(10);
-			volume_vars.margin_left = ctl_px(36)+volume3_img.Width;
+			volume_vars.margin_left = ctl_px(36)+ctl_px(20);
 			volume_vars.width = window.Width-volume_vars.margin_right-volume_vars.margin_left;
 			buttons_mini.Prev.y = global_top_m+ctl_px(11);
 			buttons_mini.Next.y = global_top_m+ctl_px(11);
 			buttons_mini.Prev.x = ctl_px(27);
 			buttons_mini.Next.x = -ctl_px(77);
 		}
+		/* 窄窗口兜底：两边同比例收，宁可时长贴边，也不让进度条变负 */
+		var roomLimit = Math.max(ctl_px(120), window.Width - ctl_px(80));
+		if(progress_margin_left + progress_margin_right > roomLimit){
+			var k = roomLimit / (progress_margin_left + progress_margin_right);
+			progress_margin_left = Math.max(ctl_px(8), Math.round(progress_margin_left * k));
+			progress_margin_right = Math.max(ctl_px(8), Math.round(progress_margin_right * k));
+		}
 		buttons.Pause.x = -button_right_m+ctl_px(7);
-		font_adjusted = g_font.normal;
-		font_adjusted_italic = g_font.normal;
-		time_font = g_font.normal;
 	} else {
 		if(!properties.displayStop || !fb.IsPlaying){
 			buttons.Stop.changeState(ButtonStates.hide);
@@ -510,11 +656,11 @@ function adapt_display_to_layout(new_track){
 		if(mini_controlbar.isActive()) {
 			font_adjusted = g_font.plus1;
 			font_adjusted_italic = g_font.plus1;
-			time_font = g_font.plus1;
+			time_font = g_font.plus2;
 		} else {
 			font_adjusted = g_font.plus1;
 			font_adjusted_italic = g_font.plus1;
-			time_font = g_font.plus2;
+			time_font = g_font.plus3;
 		}
 
 		for (var i in buttons_mini) {
@@ -579,7 +725,7 @@ function adapt_display_to_layout(new_track){
 			progress_margin_left = button_left_m + ctl_px(201) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0)+(!mini_controlbar.isActive()?ctl_px(12):0);
 			/* 左侧时长文本按实际字号占位：不够宽就把进度条整体右推，别压到下一首/停止按钮 */
 			var left_btns_right = button_left_m + button_sep_value*((properties.displayStop && fb.IsPlaying)?3:2) + buttons.Next.w;
-			var need_left = left_btns_right + ctl_px(10) + get_time_elapsed_width() + ctl_px(15);
+			var need_left = left_btns_right + ctl_px(4) + get_time_elapsed_width() + ctl_px(15);
 			if(progress_margin_left < need_left) progress_margin_left = need_left;
 
 			volume_vars.margin_top = global_top_m+ctl_px(20);
@@ -599,6 +745,27 @@ function adapt_display_to_layout(new_track){
 }
 function on_font_changed() {
 	g_panel.on_font_changed()
+}
+/* 桌面歌词开关：ESLyric 没有对外查询接口，只能走主菜单里的勾选项。
+   中文汉化不同版本把 View 译成「视图」或「查看」，这里按顺序探一次，
+   命中的那条返回 true，避免把同一个勾选切两次。 */
+function toggleDesktopLyric(){
+	var paths = [
+		"视图/ESLyric/显示桌面歌词",
+		"查看/ESLyric/显示桌面歌词",
+		"View/ESLyric/Show desktop lyrics",
+		"View/ESLyric/显示桌面歌词"
+	];
+	var ok = false;
+	for(var i = 0; i < paths.length; i++){
+		try {
+			if(runMainMenuCommand(paths[i])) { ok = true; break; }
+		} catch(eDL) {}
+	}
+	if(!ok) return;
+	properties.desktopLyricOn = !properties.desktopLyricOn;
+	window.SetProperty("状态·桌面歌词显示", properties.desktopLyricOn);
+	window.Repaint();
 }
 function build_buttons(){
 	/* 先按当前倍率把公共尺寸定下来，下面所有按钮都用这套值 */
@@ -621,7 +788,7 @@ function build_buttons(){
 		button_sep_value=ctl_px(53);
 	}
 	nb_of_buttons_right = 1;
-	properties.displayMore = (!properties.displayScheduler || !properties.displayDevice || !properties.displayEqualizer || !properties.displayRating || !properties.displayPlayRandom || !properties.displayShuffle || !properties.displayRepeat || !properties.displayOpen);
+	properties.displayMore = (!properties.displayScheduler || !properties.displayDevice || !properties.displayEqualizer || !properties.displayRating || !properties.displayPlayRandom || !properties.displayShuffle || !properties.displayRepeat || !properties.displayOpen || !properties.displayDesktopLyric);
 
 	nb_of_buttons_right+= (properties.displayMore)?1:0;
 	nb_of_buttons_right+= (properties.displayScheduler)?1:0;
@@ -632,6 +799,7 @@ function build_buttons(){
 	nb_of_buttons_right+= (properties.displayShuffle)?1:0;
 	nb_of_buttons_right+= (properties.displayRepeat)?1:0;
 	nb_of_buttons_right+= (properties.displayOpen)?1:0;
+	nb_of_buttons_right+= (properties.displayDesktopLyric)?1:0;
 
 	buttons = {
 		Prev: new SimpleButton(button_left_m, button_top_m, ctl_px(41), ctl_px(41), "Prev", "上一首" ,false, function () {
@@ -652,6 +820,12 @@ function build_buttons(){
 			g_tooltip.Deactivate();
 		},false,stop_img,stop_img_hover)
 	}
+	/* 四个主传输键挂字符标记；Pause 同时挂 play/pause 两枚，绘制时按播放状态切换 */
+	buttons.Prev.transportGlyph = TRANSPORT_GLYPHS.prev;
+	buttons.Pause.transportGlyph = TRANSPORT_GLYPHS.play;
+	buttons.Pause.transportGlyphPause = TRANSPORT_GLYPHS.pause;
+	buttons.Next.transportGlyph = TRANSPORT_GLYPHS.next;
+	buttons.Stop.transportGlyph = TRANSPORT_GLYPHS.stop;
 	buttons_mini = {
 		Prev: new SimpleButton(-ctl_px(75)-mini_btns.button_width-2, mini_btns.button_top_m, ctl_px(21), ctl_px(21), "Prev", "上一首",false, function () {
 			fb_play_from_playing(-1) //fb.Prev();
@@ -663,6 +837,13 @@ function build_buttons(){
 		},false,mini_next_img,mini_next_img_hover)
 
 	}
+	/* 迷你上一首/下一首同样字形化：21px 小按键用 14px 字形，
+	   原来的 PNG 已在 build_images 里置空，不挂字形就会画出空图报错。
+	   码位单独指定（E76B / E76C，Chevron 形），不影响主按钮的 E892 / E893 */
+	buttons_mini.Prev.transportGlyph = '\uE76B';
+	buttons_mini.Next.transportGlyph = '\uE76C';
+	buttons_mini.Prev.transportGlyphSize = ctl_px(21);
+	buttons_mini.Next.transportGlyphSize = ctl_px(21);
 	if(properties.displayScheduler) schedulerPosition = 5 + (properties.displayEqualizer ? 1 : 0) + (properties.displayRating ? 1 : 0);
 	else schedulerPosition = 2;
 	displayed_button = 0;
@@ -672,60 +853,31 @@ function build_buttons(){
 				g_tooltip.Deactivate();
 		},false,false,more_img,more_img_hover),
 		Scheduler: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "电源计划", "停止/关机电源计划...", function () {
-				schedulerMenu(window.Width-button_right_m-(button_width+button_padding)*(nb_of_buttons_right-schedulerPosition)-152, 15);
+				schedulerMenu(window.Width + buttons_right.Scheduler.x - 152, 15);
 				g_tooltip.Deactivate();
 		},false,false,shutdown_img,shutdown_img_hover),
 		Rating: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "评级", "为当前歌曲评级", false, function () {
-			g_tooltip.Deactivate();
-			if(fb.IsPlaying) {
-				g_rating = Number(g_rating);
-				old_g_rating = g_rating;
-				if(g_rating<5) {
-					g_rating = g_rating+1;
-				} else {
-					g_rating = 0;
-				}
-				setRatingBtn(current_played_track, g_rating);
-				clearTimeout(timers.SetRating);
-				timers.SetRating = setTimeout(function() {
-					g_rating = rateSong(g_rating, old_g_rating, current_played_track);
-					clearTimeout(timers.SetRating);
-					timers.SetRating = false;
-				}, 300);
-			}
-		},function () {
-			if(fb.IsPlaying) {
-				g_rating = Number(g_rating);
-				old_g_rating = g_rating;
-				if(g_rating<5) {
-					g_rating = g_rating+1;
-				} else {
-					g_rating = 0;
-				}
-				setRatingBtn(current_played_track, g_rating);
-				clearTimeout(timers.SetRating);
-				timers.SetRating = setTimeout(function() {
-					g_rating = rateSong(g_rating, old_g_rating, current_played_track);
-					clearTimeout(timers.SetRating);
-					timers.SetRating = false;
-				}, 300);
-			}
-		},rating0_img,rating0_img_hover),
+			openRatingPopup();
+		}, false, false, false),
 		Equalizer: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "均衡器", "显示均衡器",false, function () {
 			g_tooltip.Deactivate();
 			runMainMenuCommand("视图/DSP/均衡器");
 		},false,equalizer_img,equalizer_img_hover),
 		Device: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "设备", "输出设备和 DSP 预设", function () {
 			g_tooltip.Deactivate();
-			menuOutputAndDSP(window.Width-button_right_m-(button_width+button_padding)*1-130, 15);
+			menuOutputAndDSP(window.Width + buttons_right.Device.x - 130, 15);
 		},false,false,device_img,device_img_hover),		
 		Open: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "打开", "打开文件...",false, function () {
 			g_tooltip.Deactivate();
 			fb.AddFiles()
 		},false,open_img,open_img_hover),
+		DesktopLyric: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "桌面歌词", "显隐桌面歌词", function () {
+			g_tooltip.Deactivate();
+			toggleDesktopLyric();
+		}, false, false, false),
 		playRandom: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "playRandom", "随机播放曲目...", function () {
 			g_tooltip.Deactivate();
-			randomPlayMenu(window.Width-button_right_m-(button_width+button_padding)*1-130, 15);
+			randomPlayMenu(window.Width + buttons_right.playRandom.x - 130, 15);
 		},false,false,random_img,random_img_hover),
 		Shuffle: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "乱序", "乱序开/关"+"\n"+"（双击随机化当前播放列表）",false, function () {
 			g_tooltip.Deactivate();
@@ -769,6 +921,17 @@ function build_buttons(){
 			fb.VolumeMute();
 		},false,volume1_img,volume1_img_hover),
 	}
+	/* 右侧功能键挂 Segoe 字形；评级、音量不动 */
+	buttons_right.More.buttonGlyph = RIGHT_GLYPHS.more;
+	buttons_right.Equalizer.buttonGlyph = RIGHT_GLYPHS.equalizer;
+	buttons_right.Device.buttonGlyph = RIGHT_GLYPHS.device;
+	buttons_right.Open.buttonGlyph = RIGHT_GLYPHS.open;
+	buttons_right.DesktopLyric.buttonGlyph = RIGHT_GLYPHS.desktopLyric;
+	buttons_right.playRandom.buttonGlyph = RIGHT_GLYPHS.playRandom;
+	buttons_right.Shuffle.buttonGlyph = RIGHT_GLYPHS.shuffleOff;
+	buttons_right.Scheduler.buttonGlyph = RIGHT_GLYPHS.power;
+	buttons_right.Repeat.buttonGlyph = RIGHT_GLYPHS.repeatOff;
+	buttons_right.Rating.ratingGlyph = true;
 	if(!properties.displayRating){
 		buttons_right.Rating.changeState(ButtonStates.hide);
 	}
@@ -793,6 +956,9 @@ function build_buttons(){
 	if(!properties.displayOpen){
 		buttons_right.Open.changeState(ButtonStates.hide);
 	}
+	if(!properties.displayDesktopLyric){
+		buttons_right.DesktopLyric.changeState(ButtonStates.hide);
+	}
 	if(!properties.displayMore){
 		buttons_right.More.changeState(ButtonStates.hide);
 	}
@@ -807,10 +973,14 @@ function build_buttons(){
    这里不做累加，on_size / 字号切换反复调用也不会漂移。 */
 function layout_right_buttons(){
 	var step = button_width + button_padding;
+	/* 从左到右：音量 → 评级 → 循环 → 乱序 → … → 更多。
+	   评级紧贴循环模式按钮左侧；仍按右边缘锚定，窗口缩放不会漂。 */
+	var order = ["More", "Scheduler", "Equalizer", "Device", "Open", "DesktopLyric", "playRandom", "Shuffle", "Repeat", "Rating", "Volume"];
 	var idx = 0;
-	for (var i in buttons_right) {
-		if(buttons_right[i].state == ButtonStates.hide) continue;
-		buttons_right[i].x = -button_right_m - step*(idx++);
+	for (var oi = 0; oi < order.length; oi++) {
+		var btn = buttons_right[order[oi]];
+		if (!btn || btn.state == ButtonStates.hide) continue;
+		btn.x = -button_right_m - step * (idx++);
 	}
 	if(properties.volumeA1waysVisible && !layout_state.isEqual(1)){
 		buttons_right.Volume.x -= (ctl_px(80) + button_padding + ctl_px(properties.showTrackInfo ? 5 : 10));
@@ -904,11 +1074,12 @@ function get_text(metadb) {
 function setRatingBtn(metadb,new_rating){
 	metadb = typeof metadb !== 'undefined' ? metadb : fb.GetNowPlaying();
 	if (metadb) {
-		if(typeof new_rating == 'undefined') g_rating = tf_rating.EvalWithMetadb(metadb);
-		else g_rating = new_rating;
-		buttons_right.Rating.N_img = eval("rating"+g_rating+"_img");
-		buttons_right.Rating.H_img = eval("rating"+g_rating+"_img_hover");
-		buttons_right.Rating.D_img = buttons_right.Rating.H_img;
+		var rv = (typeof new_rating == 'undefined') ? tf_rating.EvalWithMetadb(metadb) : new_rating;
+		rv = Number(rv);
+		if(isNaN(rv)) rv = 0;
+		rv = Math.max(0, Math.min(5, Math.round(rv)));
+		g_rating = rv;
+		/* 评级按钮走字形绘制（ratingGlyph），不再需要 0–5 的 PNG 图像 */
 	} else {
 		g_rating = 0;
 	}
@@ -1061,7 +1232,12 @@ function on_paint(gr) {
 	}
 	//Volume
 	if(VolumeSliderActive) {
-		if(layout_state.isEqual(1)) gr.DrawImage(volume3_img, volume_vars.margin_left-volume3_img.Width-ctl_px(10), volume_vars.margin_top-Math.round(volume3_img.Height/2), volume3_img.Width, volume3_img.Height, 0, 0, volume3_img.Width, volume3_img.Height,0,255);
+		if(layout_state.isEqual(1)) {
+			var vgf = volume_glyph_font();
+			if(vgf) gr.GdiDrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, colors.normal_txt,
+				volume_vars.margin_left-ctl_px(20)-ctl_px(10), volume_vars.margin_top-ctl_px(10), ctl_px(20), ctl_px(20),
+				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+		}
 		if(properties.cursor_style==2 && !(volume_vars.hover_slider || volume_vars.drag)) var ellipse_radius = 0;
 		else var ellipse_radius = Math.ceil(volume_vars.ellipse_diameter/2);
 
@@ -1084,7 +1260,7 @@ function on_paint(gr) {
 }
 
 function is_hover_volume(x,y){
-    if(x>volume_vars.margin_left-volume3_img.Width-ctl_px(10) && x<=volume_vars.margin_left+volume_vars.width+ctl_px(30) && y>0 && y<=wh && VolumeSliderActive) return true;
+    if(x>volume_vars.margin_left-ctl_px(20)-ctl_px(10) && x<=volume_vars.margin_left+volume_vars.width+ctl_px(30) && y>0 && y<=wh && VolumeSliderActive) return true;
     return false;
 }
 function is_hover_volume_btn(x,y){
@@ -1231,7 +1407,6 @@ function addButtonRepaintRect(list, btn) {
 function on_mouse_move(x,y,m){
 	if(g_cursor.x==x && g_cursor.y==y) return;
 	g_cursor.onMouse("move", x, y, m);
-
 	var full_repaint = false;
 	var button_rects = [];
 
@@ -1817,6 +1992,7 @@ function pushControlStateNow() {
 			btn_shuffle: properties.displayShuffle ? 1 : 0,
 			btn_random: properties.displayPlayRandom ? 1 : 0,
 			btn_open: properties.displayOpen ? 1 : 0,
+			btn_desktoplyric: properties.displayDesktopLyric ? 1 : 0,
 			btn_device: properties.displayDevice ? 1 : 0,
 			btn_equalizer: properties.displayEqualizer ? 1 : 0,
 			btn_rating: properties.displayRating ? 1 : 0,
@@ -1887,6 +2063,7 @@ function on_notify_data(name, info) {
 					btn_shuffle: properties.displayShuffle ? 1 : 0,
 					btn_random: properties.displayPlayRandom ? 1 : 0,
 					btn_open: properties.displayOpen ? 1 : 0,
+			btn_desktoplyric: properties.displayDesktopLyric ? 1 : 0,
 					btn_device: properties.displayDevice ? 1 : 0,
 					btn_equalizer: properties.displayEqualizer ? 1 : 0,
 					btn_rating: properties.displayRating ? 1 : 0,
@@ -1934,6 +2111,9 @@ function on_notify_data(name, info) {
 				} else if (tcKey === "btn_open") {
 					properties.displayOpen = !!tcVal;
 					window.SetProperty("显示·打开按钮", properties.displayOpen);
+				} else if (tcKey === "btn_desktoplyric") {
+					properties.displayDesktopLyric = !!tcVal;
+					window.SetProperty("显示·桌面歌词按钮", properties.displayDesktopLyric);
 				} else if (tcKey === "btn_device") {
 					properties.displayDevice = !!tcVal;
 					window.SetProperty("显示·输出设备", properties.displayDevice);
@@ -1959,6 +2139,9 @@ function on_notify_data(name, info) {
 		case "use_ratings_file_tags":
 			globalProperties.use_ratings_file_tags = info;
 			window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
+			tf_rating = make_tf_rating();
+			var rt = rating_target_track();
+			if(rt) setRatingBtn(rt);
 			reloadPanelSafe();
 			break;
 		case "colors":
@@ -2549,6 +2732,8 @@ function moreMenu(x, y){
 		_menu_button.CheckMenuItem(4021, properties.displayShuffle);
 		_menu_button.AppendMenuItem(MF_STRING, 4023, "打开");
 		_menu_button.CheckMenuItem(4023, properties.displayOpen);
+		_menu_button.AppendMenuItem(MF_STRING, 4025, "桌面歌词");
+		_menu_button.CheckMenuItem(4025, properties.displayDesktopLyric);
 		_menu_button.AppendMenuItem(MF_STRING, 4020, "随机");
 		_menu_button.CheckMenuItem(4020, properties.displayPlayRandom);
 		_menu_button.AppendMenuItem(MF_STRING, 4017, "均衡器");
@@ -2635,28 +2820,22 @@ function moreMenu(x, y){
 				play_random(properties.random_function);
                 break;
             case (idx == 2001):
-				if(g_rating!=0)
-                g_rating = rateSong(0, g_rating, current_played_track);
+                applyRatingValue(0);
                 break;
             case (idx == 2002):
-				if(g_rating!=1)
-                g_rating = rateSong(1, g_rating, current_played_track);
+                applyRatingValue(1);
                 break;
             case (idx == 2003):
-				if(g_rating!=2)
-                g_rating = rateSong(2, g_rating, current_played_track);
+                applyRatingValue(2);
                 break;
             case (idx == 2004):
-				if(g_rating!=3)
-                g_rating = rateSong(3, g_rating, current_played_track);
+                applyRatingValue(3);
                 break;
             case (idx == 2005):
-				if(g_rating!=4)
-                g_rating = rateSong(4, g_rating, current_played_track);
+                applyRatingValue(4);
                 break;
             case (idx == 2006):
-				if(g_rating!=5)
-                g_rating = rateSong(5, g_rating, current_played_track);
+                applyRatingValue(5);
                 break;
             case (idx == 3000):
                 fb.Stop();
@@ -2787,6 +2966,15 @@ function moreMenu(x, y){
 				on_size(window.Width, window.Height);
 				window.Repaint();
 				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
+				 pushControlStateNow();
+                break;
+            case (idx == 4025):
+				properties.displayDesktopLyric = !properties.displayDesktopLyric;
+				window.SetProperty("显示·桌面歌词按钮", properties.displayDesktopLyric);
+				build_buttons();
+				adapt_display_to_layout();
+				on_size(window.Width, window.Height);
+				window.Repaint();
 				 pushControlStateNow();
                 break;
             case (idx == 4024):
@@ -3120,6 +3308,8 @@ function draw_settings_menu(x,y){
 		_menu_button.CheckMenuItem(3020, properties.displayPlayRandom);		
 		_menu_button.AppendMenuItem(MF_STRING, 3023, "打开");
 		_menu_button.CheckMenuItem(3023, properties.displayOpen);
+		_menu_button.AppendMenuItem(MF_STRING, 3033, "桌面歌词");
+		_menu_button.CheckMenuItem(3033, properties.displayDesktopLyric);
 		_menu_button.AppendMenuItem(MF_STRING, 3029, "输出设备和DSP预设");
 		_menu_button.CheckMenuItem(3029, properties.displayDevice);				
 		_menu_button.AppendMenuItem(MF_STRING, 3017, "均衡器");
@@ -3234,6 +3424,15 @@ function draw_settings_menu(x,y){
 				on_size(window.Width, window.Height);
 				window.Repaint();
 				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
+				 pushControlStateNow();
+                break;
+            case (idx == 3033):
+				properties.displayDesktopLyric = !properties.displayDesktopLyric;
+				window.SetProperty("显示·桌面歌词按钮", properties.displayDesktopLyric);
+				build_buttons();
+				adapt_display_to_layout();
+				on_size(window.Width, window.Height);
+				window.Repaint();
 				 pushControlStateNow();
                 break;
             case (idx == 3024):
@@ -3388,6 +3587,21 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 		else var real_x_position = +this.x;
 
         if (this.state == ButtonStates.hide || this.hide) return;
+        /* 控制栏评级：一颗空心星，星内显示 0–5；点击弹横向五星。 */
+        if(this.ratingGlyph){
+            var rgf = rating_glyph_font(ctl_px(21));
+            if(!rgf) return;
+            var rcol = colors.normal_txt;
+            if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt_secondary;
+            gr.GdiDrawText(RATING_GLYPHS.empty, rgf, rcol,
+                real_x_position, this.y, this.w, this.h,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            var rnf = rating_num_font(ctl_px(8));
+            if(rnf) gr.GdiDrawText(String(rating_value()), rnf, rcol,
+                real_x_position, this.y, this.w, this.h,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+            return;
+        }
         b_img=this.N_img;
         if(this.text=="循环"){
             if(plman.PlaybackOrder==1 || plman.PlaybackOrder==4){
@@ -3495,6 +3709,71 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			case ButtonStates.hide:
 				return;
         }
+        /* 音量键：字形化，字体缺失则留空，不回退 PNG */
+        if(this.text == "音量"){
+			var vgf = volume_glyph_font();
+			if(!vgf) return;
+			if(vgf){
+				var vcol = colors.normal_txt;
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) vcol = colors.normal_txt_secondary;
+				gr.GdiDrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, vcol,
+					real_x_position, this.y, this.w, this.h,
+					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				return;
+			}
+        }
+        /* 四个主传输键：字形化，字体缺失则留空，不回退 PNG */
+        if(this.transportGlyph){
+			var tgf = transport_glyph_font(this.transportGlyphSize);
+			if(!tgf) return;
+			if(tgf){
+				var tg = this.transportGlyph;
+				/* Pause 按钮按当前播放状态切 play / pause 两枚字形 */
+				if(this.text == "播放"){
+					tg = (!fb.IsPaused && fb.IsPlaying) ? this.transportGlyphPause : this.transportGlyph;
+				}
+				var tcol = colors.normal_txt;
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) tcol = colors.normal_txt_secondary;
+				gr.GdiDrawText(tg, tgf, tcol, real_x_position, this.y, this.w, this.h,
+					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				return;
+			}
+        }
+        /* 右侧已确认的功能键：Segoe 字形；乱序用灰度区分开/关 */
+        if(this.buttonGlyph){
+			var rgf = right_glyph_font();
+			if(!rgf) return;
+			if(rgf){
+				var rcol = colors.normal_txt;
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt_secondary;
+				if(this.text == "乱序"){
+					var shuffle_on = (plman.PlaybackOrder==3 || plman.PlaybackOrder==4 || plman.PlaybackOrder==5 || plman.PlaybackOrder==6);
+					this.buttonGlyph = shuffle_on ? RIGHT_GLYPHS.shuffleOn : RIGHT_GLYPHS.shuffleOff;
+					rcol = shuffle_on ? colors.normal_txt : colors.normal_txt_secondary;
+					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
+				}
+				if(this.text == "循环"){
+					/* 三态：关闭 F5E7 / 全部 E8EE / 单曲 E8ED；随机与关闭共用“关闭”形，靠乱序键表达 */
+					var po = plman.PlaybackOrder;
+					if(po == 2) this.buttonGlyph = RIGHT_GLYPHS.repeatOne;
+					else if(po == 1 || po == 4 || (po == 0 && properties.playandrandom)) this.buttonGlyph = RIGHT_GLYPHS.repeatAll;
+					else this.buttonGlyph = RIGHT_GLYPHS.repeatOff;
+					var repeat_on = (po==1 || po==2 || po==4) || (po==0 && properties.playandrandom);
+					rcol = repeat_on ? colors.normal_txt : colors.normal_txt_secondary;
+					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
+				}
+				if(this.text == "桌面歌词"){
+					/* 桌面歌词没有可查询的对外状态，按按钮点过的本地状态点亮 */
+					rcol = properties.desktopLyricOn ? colors.normal_txt : colors.normal_txt_secondary;
+					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
+				}
+				gr.GdiDrawText(this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h,
+					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				return;
+			}
+        }
+        /* 兜底：图标资源缺失（PNG 已字形化置空）时留空，别拿 null 去取 Width 崩面板 */
+        if(!b_img) return;
         switch (this.state) {
 			case ButtonStates.normal:
 				gr.DrawImage(b_img, real_x_position, this.y, this.w, this.h, 0, 0, b_img.Width, b_img.Height,0,255);
@@ -3616,3 +3895,4 @@ function on_init(){
 	setSchedulerText();
 }
 on_init();
+

@@ -42,50 +42,10 @@ var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
 
-var black_images = {
-	playlist_increase_icon : themeImg(theme_img_path + "\\icons\\playlist_increase.png", false, 28),
-	playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_increase_hover.png", false, 28),
-	playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_icon.png", false, 28),
-	playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_hover_icon.png", false, 28),
-
-	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png", false, 28),
-	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png", false, 28),
-	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png", false, 28),
-	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png", false, 28)
-}
-var white_images = {
-	playlist_increase_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase.png", false, 28),
-	playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase_hover.png", false, 28),
-	playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_icon.png", false, 28),
-	playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_hover_icon.png", false, 28),
-
-	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png", false, 28),
-	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png", false, 28),
-	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png", false, 28),
-	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png", false, 28)
-}
+var black_images = {};
+var white_images = {};
 
 function get_images() {
-	black_images = {
-		playlist_increase_icon : themeImg(theme_img_path + "\\icons\\playlist_increase.png", false, 28),
-		playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_increase_hover.png", false, 28),
-		playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_icon.png", false, 28),
-		playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\playlist_decrease_hover_icon.png", false, 28),
-		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png", false, 28),
-		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png", false, 28),
-		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png", false, 28),
-		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png", false, 28)
-	};
-	white_images = {
-		playlist_increase_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase.png", false, 28),
-		playlist_increase_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_increase_hover.png", false, 28),
-		playlist_decrease_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_icon.png", false, 28),
-		playlist_decrease_hover_icon : themeImg(theme_img_path + "\\icons\\white\\playlist_decrease_hover_icon.png", false, 28),
-		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png", false, 28),
-		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png", false, 28),
-		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png", false, 28),
-		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png", false, 28)
-	};
 }
 
 function setSettingsBtn() {
@@ -229,7 +189,7 @@ buttons = {
 		filters_panel_state.setValue(filters_panel_state.max_value);
 		positionButtons();
 		window.Repaint();
-    },black_images.playlist_decrease_icon,black_images.playlist_decrease_hover_icon,ButtonStates.normal,224),
+    },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },ButtonStates.normal,224),
 }
 
 /* 文字 + 药丸开关自绘：开态轨道填充主题强调色、滑块靠右；关态灰轨道、滑块靠左。
@@ -271,15 +231,21 @@ buttons.autoToggle.draw = function (gr) {
 };
 
 function positionButtons(){
-	/* 图标已按字号放大并封顶 28px，命中区同步放大并垂直居中 */
-	var hdr_icon = 28;
-	buttons.Settings.w = hdr_icon;
-	buttons.Settings.h = hdr_icon;
-	buttons.Settings.y = Math.max(0, Math.round((wh - hdr_icon) / 2));
+	/* 图标随 Ctrl+滚轮 与文字同步缩放，命中区同比放大 */
+	var ui_s = phUiScale();
+	var hdr_icon = Math.max(18, Math.round(26 * ui_s));
+	var glyph_size = Math.max(11, Math.round(18 * ui_s));
+	buttons.Settings.w = 28;
+	buttons.Settings.h = 28;
+	buttons.Settings.y = Math.max(0, Math.round((wh - 28) / 2));
+	buttons.Settings.x = ww - 40;
+	buttons.filtersToggle.w = hdr_icon;
 	buttons.filtersToggle.h = hdr_icon;
-	buttons.filtersToggle.y = buttons.Settings.y;
-	buttons.filtersToggle.x=ww-38;
-	buttons.Settings.x=ww-40;
+	buttons.filtersToggle.y = Math.max(0, Math.round((wh - hdr_icon) / 2));
+	buttons.filtersToggle.x = ww - 12 - hdr_icon;
+	var filters_glyph = { glyph: 0xE70D, size: glyph_size, Width: hdr_icon, Height: hdr_icon };
+	buttons.filtersToggle.N_img = filters_glyph;
+	buttons.filtersToggle.H_img = filters_glyph;
 	/* 三个胶囊按可见状态重新排；隐藏的不占位 */
 	var bx = 1;
 	buttons.groupToggle.y = Math.round((wh - sgToggleH) / 2);
@@ -306,21 +272,8 @@ function positionButtons(){
 	refreshTemplateToggleBtn();
 	refreshAutoToggleBtn();
 
-	if(properties.darklayout){
-
-		buttons.filtersToggle.N_img = white_images.playlist_decrease_icon;
-		buttons.filtersToggle.H_img = white_images.playlist_decrease_hover_icon;
-
-		buttons.Settings.N_img = settings_off
-		buttons.Settings.H_img = settings_hover
-	} else {
-
-		buttons.filtersToggle.N_img = black_images.playlist_decrease_icon;
-		buttons.filtersToggle.H_img = black_images.playlist_decrease_hover_icon;
-
-		buttons.Settings.N_img = settings_off
-		buttons.Settings.H_img = settings_hover
-	}
+	buttons.Settings.N_img = settings_off;
+	buttons.Settings.H_img = settings_hover;
 	if(!properties.displayToggleBtns){
 		buttons.filtersToggle.changeState(ButtonStates.hide);
 		buttons.Settings.changeState(ButtonStates.normal);
@@ -352,6 +305,26 @@ var timers = {
 var cur_btn = null;
 var g_down = false;
 
+var g_ph_glyph_fonts = {};
+function phGlyphFont(size) {
+	size = Math.max(10, Math.round(size));
+	if (!g_ph_glyph_fonts[size]) {
+		try { g_ph_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+		catch (ePHF) { g_ph_glyph_fonts[size] = null; }
+	}
+	return g_ph_glyph_fonts[size];
+}
+
+/* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化；图标按同一倍率缩放。 */
+function phUiScale() {
+	var fs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 12;
+	var adj = (globalProperties && globalProperties.fontAdjustement) || 0;
+	var base = fs - adj;
+	if (!(base > 8)) base = fs || 12;
+	var s = fs / base;
+	return Math.min(1.6, Math.max(0.6, s));
+}
+
 function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state,opacity) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -381,6 +354,16 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
     this.draw = function (gr) {
         if (this.state == ButtonStates.hide) return;
         b_img=this.N_img;
+        if (b_img && b_img.glyph) {
+            var gf = phGlyphFont(b_img.size || 20);
+            if (!gf) return;
+            var gw = b_img.Width || this.w, gh = b_img.Height || this.h;
+            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf,
+                properties.darklayout ? GetGrey(255) : GetGrey(0),
+                this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
+                gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+            return;
+        }
         switch (this.state)
         {
         case ButtonStates.normal:

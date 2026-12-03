@@ -1,10 +1,10 @@
 ﻿var found=false;
-var imgFolderPath = theme_img_path + "\\graphic_browser\\";
 var doubleClick=false;
-var now_playing_img1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-var now_playing_img0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
-var now_playing_progress1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-var now_playing_progress0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
+/* 正在播放指示已字符化：E992 无波纹，E993 一道波纹，靠两帧交替模拟跳动。 */
+var gb_playing_glyph0 = "\uE992";
+var gb_playing_glyph1 = "\uE993";
+var gb_playing_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
+var image_playing_playlist = gb_playing_glyph1;
 var FocusOnNowPlaying=false;
 var Update_Required_function="";
 var randomStartTime = 0;
@@ -238,27 +238,6 @@ var TF = {
 	meta_changed: fb.TitleFormat("$if2(%album artist%,'Unknown artist(s)') ^^ $if2(%album%,'Single(s)')")
 }
 
-black_images = {
-	filter_off_icon : themeImg(theme_img_path + "\\icons\\library_filter_off.png"),
-	filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_off_hover.png"),
-	filter_on_icon : themeImg(theme_img_path + "\\icons\\library_filter_on.png"),
-	filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_on_hover.png"),
-	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png"),
-}
-white_images = {
-	filter_off_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off.png"),
-	filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off_hover.png"),
-	filter_on_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on.png"),
-	filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on_hover.png"),
-	nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
-	nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
-	nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
-	nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png"),
-}
-
 cFilterBox = {
     x: 50,
     y: 0,
@@ -319,10 +298,8 @@ var cover = {
     max_w: 0,
     type: 0,
     image_cache_max_width: 350,
-    load_img: themeImg(imgFolderPath+"load.png"),
-    extend_img: themeImg(imgFolderPath+"cover_extend2.png"),
-    retract_img: themeImg(imgFolderPath+"cover_retract2.png"),
-   // btn_play: gdi.Image(imgFolderPath+"btn_play.png"),
+    extend_img: { glyph: 0xE96E, size: 18, Width: 22, Height: 22 },
+    retract_img: { glyph: 0xE96D, size: 18, Width: 22, Height: 22 },
 	btn_play: play_img,
     nocover_img: themeImg(theme_img_path+"\\no_cover.png"),
     stream_img: themeImg(theme_img_path+"\\stream_icon.png"),
@@ -422,7 +399,7 @@ oFilterBox = function() {
 
 		icon_theme_subfolder = properties.darklayout ? "\\white" : "";
 
-		this.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选分组"+(properties.filterBox_filter_tracks?" 与曲目":''));
 
 		this.images.resetIcon_off = gdi.CreateImage(w, w);
@@ -824,7 +801,9 @@ oPlaylistItem = function (id, name, parentObjName) {
             }
 
 			if(fb.IsPlaying && plman.PlayingPlaylist==this.id) {
-				gr.DrawImage(image_playing_playlist, this.x+13, this.y+Math.round((this.h -image_playing_playlist.Height)/2)-1, image_playing_playlist.Width, image_playing_playlist.Height, 0, 0, image_playing_playlist.Width, image_playing_playlist.Height,0,255);
+				gr.GdiDrawText(image_playing_playlist, gb_playing_glyph_font, colors.normal_txt,
+					this.x+13, this.y, 24, this.h,
+					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 				gr.GdiDrawText(this.name, g_font.normal, colors.normal_txt, this.x+38, this.y, this.w-88, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 			} else gr.GdiDrawText(this.name, g_font.normal, colors.normal_txt, this.x+20, this.y, this.w-70, this.h, DT_VCENTER | DT_CALCRECT | DT_NOPREFIX | DT_END_ELLIPSIS);
 
@@ -924,8 +903,8 @@ oRow = function(metadb,itemIndex) {
 		this.tracknumber = parseInt(this.tracknumber, 10);
 		if(isNaN(this.tracknumber)) this.tracknumber="?";
 		this.title = Tags[3];
-		this.rating = Tags[4];
-		if(this.rating < 0 || this.rating > 5) {
+		this.rating = parseInt(Tags[4], 10);
+		if(isNaN(this.rating) || this.rating < 0 || this.rating > 5) {
 			this.rating = 0;
 		};
 		this.length_seconds = Tags[5];
@@ -983,13 +962,8 @@ oRow = function(metadb,itemIndex) {
 		
 		var length_w = duration.length*brw.max_duration_length/8+30;
 		
-		if(!g_showlist.light_bg){
-			image0 = now_playing_progress0;
-			image1 = now_playing_progress1;
-		} else {
-			image0 = now_playing_img0;
-			image1 = now_playing_img1;
-		}
+		image0 = gb_playing_glyph0;
+		image1 = gb_playing_glyph1;
 
 		if(isPlaying && !(properties.AlbumArtProgressbar) && properties.drawProgressBar) var color_selected = g_showlist.showlist_selected_grad2_play;
 		else var color_selected = g_showlist.showlist_selected_grad2;
@@ -1039,9 +1013,10 @@ oRow = function(metadb,itemIndex) {
 		this.tracknumber_w === 0 && (this.tracknumber_w = gr.CalcTextWidth(this.discnumber + this.tracknumber, g_font.plus1) + 22);
 
 		if (isPlaying) {
-			elapsed_seconds % 2 === 0
-				? gr.DrawImage(image0, this.x+12,  text_y+Math.ceil((text_height-image0.Height)/2), image0.Width, image0.Height, 0, 0, image0.Width, image0.Height,0,255)
-				: gr.DrawImage(image1, this.x+12,  text_y+Math.ceil((text_height-image1.Height)/2), image1.Width, image1.Height, 0, 0, image1.Width, image1.Height,0,255);
+			gr.GdiDrawText(elapsed_seconds % 2 === 0 ? image0 : image1,
+				gb_playing_glyph_font, g_showlist.colorSchemeText,
+				this.x+12, text_y + Math.ceil((text_height-16)/2), 24, 16,
+				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		} else {
 			gr.GdiDrawText(this.discnumber + this.tracknumber, g_font.plus1, g_showlist.colorSchemeTextFaded, this.x - 2, text_y, this.tracknumber_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 		}
@@ -1094,10 +1069,10 @@ oRow = function(metadb,itemIndex) {
 					}
 					if(!g_showlist.light_bg) pt.FillSolidRect (10, 0, this.w, this.h, dark.albumartprogressbar_overlay);  //solid bg
 					else pt.FillSolidRect (10, 0, this.w, this.h, colors.albumartprogressbar_overlay);  //solid bg
-					if(elapsed_seconds%2==0)
-						pt.DrawImage(now_playing_progress0, 12, text_y-this.y+Math.round(text_height/2-now_playing_progress0.Height/2), now_playing_progress0.Width, now_playing_progress0.Height, 0, 0, now_playing_progress0.Width, now_playing_progress0.Height,0,255);
-					else
-						pt.DrawImage(now_playing_progress1, 12, text_y-this.y+Math.round(text_height/2-now_playing_progress0.Height/2), now_playing_progress1.Width, now_playing_progress1.Height, 0, 0, now_playing_progress1.Width, now_playing_progress1.Height,0,255);
+					pt.GdiDrawText(elapsed_seconds%2==0 ? gb_playing_glyph0 : gb_playing_glyph1,
+						gb_playing_glyph_font, colors.albumartprogressbar_txt,
+						12, text_y-this.y+Math.round((text_height-16)/2), 24, 16,
+						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 					pt.DrawString(duration, g_font.plus1, colors.albumartprogressbar_txt, 0 + this.w - length_w, text_y-this.y+1, length_w, text_height-g_showlist.textBot, 554696704);
 				playingText.ReleaseGraphics(pt);
 				gr.DrawImage(playingText, this.x, this.y, current_size+12, this.h, 0, 0, current_size+12, this.h, 0, 255);
@@ -1122,7 +1097,12 @@ oRow = function(metadb,itemIndex) {
 				var rating = this.hover_rating;
 			} else
 				var rating = this.rating;
-			gr.DrawImage(g_showlist.ratingImages[rating], this.rating_x, this.y+rating_vpadding, g_showlist.ratingImages[rating].Width, g_showlist.ratingImages[rating].Height, 0, 0, g_showlist.ratingImages[rating].Width, g_showlist.ratingImages[rating].Height, 0, 255);
+			rating = parseInt(rating, 10);
+			if(isNaN(rating) || rating < 0 || rating > 5) rating = 0;
+			var rating_img = g_showlist.ratingImages[rating];
+			if(rating_img) {
+				gr.DrawImage(rating_img, this.rating_x, this.y+rating_vpadding, rating_img.Width, rating_img.Height, 0, 0, rating_img.Width, rating_img.Height, 0, 255);
+			}
 		};
     }
     this.check = function(event, x, y) {
@@ -1183,8 +1163,15 @@ oRow = function(metadb,itemIndex) {
 							g_rating_updated = true;
 							brw.dragEnable = false;
 							g_rating_rowId = this.itemIndex;
-							if(l_rating!=this.rating) this.rating = rateSong(l_rating,this.rating, this.metadb);
+							if(l_rating!=this.rating) {
+								var rated = rateSong(l_rating,this.rating, this.metadb);
+								if(rated !== false && rated !== null && typeof rated !== 'undefined' && rated !== '') {
+									this.rating = parseInt(rated, 10);
+									if(isNaN(this.rating) || this.rating < 0 || this.rating > 5) this.rating = 0;
+								}
+							}
 							g_showlist.track_rated = true;
+							setTimeout(() => { try { this.refresh(); brw.repaint(); } catch(eRR) {} }, 350);
 						};
 						if(trackinfoslib_state.isActive() && nowplayinglib_state.isActive() && properties.right_panel_follow_cursor)
 							window.NotifyOthers("trigger_on_focus_change",Array(brw.getSourcePlaylist(),playlistTrackId,this.metadb));
@@ -4854,10 +4841,18 @@ oBrowser = function(name) {
 								gr.SetSmoothingMode(0);
 							}
 
-							if(i == g_showlist.idx)
+							var cglyph = (i == g_showlist.idx) ? cover.retract_img : cover.extend_img;
+							if (cglyph && cglyph.glyph) {
+								var cs = Math.round(22 * glyphUiScale());
+								var cf = buttonGlyphFont((cglyph.size || 20) * glyphUiScale());
+								if (cf) gr.GdiDrawText(String.fromCharCode(cglyph.glyph), cf, 0xFFFFFF,
+									Math.round(ax + awhalf - cs / 2), Math.round(coverTop + awhalf - cs / 2), cs, cs,
+									0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+							} else if (i == g_showlist.idx) {
 								gr.DrawImage(cover.retract_img, ax + awhalf-11, coverTop+awhalf-11, 22, 22, 0, 0, 22, 22);
-							else
+							} else {
 								gr.DrawImage(cover.extend_img, ax + awhalf-11, coverTop+awhalf-11, 22, 22, 0, 0, 22, 22);
+							}
 						} else if(this.activeIndex<0 && g_cursor.getActiveZone()=="cover"+i) {
 							g_cursor.setCursor(IDC_ARROW,25);
 						}
@@ -6795,7 +6790,7 @@ function get_colors() {
 		colors.flash_bg = GetGrey(255,40);
 		colors.flash_rectline = GetGrey(255,71);
 
-		image_playing_playlist = now_playing_progress1;
+		image_playing_playlist = gb_playing_glyph1;
 
 		colors.headerbar_settings_bghv = GetGrey(255,40);
 		colors.headerbar_grad1 = GetGrey(0,0);
@@ -6882,7 +6877,7 @@ function get_colors() {
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);
 
-		image_playing_playlist = now_playing_img1;
+		image_playing_playlist = gb_playing_glyph1;
 
 		colors.headerbar_settings_bghv = GetGrey(230);
 		colors.headerbar_grad1 = GetGrey(255,0);
@@ -6940,39 +6935,14 @@ function get_colors() {
 }
 
 function get_images() {
-	now_playing_img1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-	now_playing_img0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
-	now_playing_progress1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-	now_playing_progress0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
-	black_images = {
-		filter_off_icon : themeImg(theme_img_path + "\\icons\\library_filter_off.png"),
-		filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_off_hover.png"),
-		filter_on_icon : themeImg(theme_img_path + "\\icons\\library_filter_on.png"),
-		filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\library_filter_on_hover.png"),
-		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off.png"),
-		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_off_hover.png"),
-		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on.png"),
-		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\nowplaying_on_hover.png")
-	};
-	white_images = {
-		filter_off_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off.png"),
-		filter_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_off_hover.png"),
-		filter_on_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on.png"),
-		filter_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\library_filter_on_hover.png"),
-		nowplaying_off_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off.png"),
-		nowplaying_off_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png"),
-		nowplaying_on_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on.png"),
-		nowplaying_on_hover_icon : themeImg(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png")
-	};
 	if (typeof cover !== "undefined" && cover) {
-		cover.load_img = themeImg(imgFolderPath+"load.png");
-		cover.extend_img = themeImg(imgFolderPath+"cover_extend2.png");
-		cover.retract_img = themeImg(imgFolderPath+"cover_retract2.png");
+		cover.extend_img = { glyph: 0xE96E, size: 18, Width: 22, Height: 22 };
+		cover.retract_img = { glyph: 0xE96D, size: 18, Width: 22, Height: 22 };
 		cover.nocover_img = themeImg(theme_img_path+"\\no_cover.png");
 		cover.stream_img = themeImg(theme_img_path+"\\stream_icon.png");
 	}
 	if (g_filterbox && g_filterbox.images)
-		g_filterbox.images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+		g_filterbox.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 }
 function on_font_changed() {
     get_font();

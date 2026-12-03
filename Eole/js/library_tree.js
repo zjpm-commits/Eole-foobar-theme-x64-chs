@@ -1,4 +1,7 @@
-﻿var properties = {
+﻿/* 正在播放指示已字符化。 */
+var ltNowPlayingGlyph = "\uE993";
+var ltNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
+var properties = {
     panelName: 'library_tree',
     darklayout: window.GetProperty("显示·深色布局", false),
     showwallpaper: window.GetProperty("显示·显示壁纸", false),
@@ -164,10 +167,9 @@ oTagSwitcherBar = function() {
     this.getImages = function() {
 		if(properties.darklayout) icon_theme_subfolder = "\\white";
 		else icon_theme_subfolder = "";
-		this.images.library_tree = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\icon_tree.png");
 		if(this.hide_bt) this.setHideButton();
-		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history.png");
-		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons"+icon_theme_subfolder+"\\search_history_hover.png");
+		this.images.search_history_icon = { glyph: 0xE70D, size: 12, Width: 20, Height: 20 };
+		this.images.search_history_hover_icon = { glyph: 0xE70D, size: 12, Width: 20, Height: 20 };
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","更改分组");		
 	};
 	this.getImages();
@@ -465,8 +467,11 @@ oPlaylistManager = function(name) {
 
 				//draw playing playlist icon
 				if(fb.IsPlaying && this.playlists[i].idx == plman.PlayingPlaylist){
-					gr.DrawImage(images.playing_playlist, cx + bg_margin_left + txt_margin - 9, cy+6, images.playing_playlist.Width, images.playing_playlist.Height, 0, 0, images.playing_playlist.Width, images.playing_playlist.Height,0,255);
-					playlistname_padding_left = images.playing_playlist.Width - 6;
+					var pp = images.playing_playlist;
+					gr.GdiDrawText(pp.glyph, pp.font, txt_color,
+						cx + bg_margin_left + txt_margin - 9, cy + 6, pp.Width, pp.Height,
+						DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+					playlistname_padding_left = pp.Width - 6;
 				} else playlistname_padding_left = 0;
 
                 // draw playlist name
@@ -3463,6 +3468,13 @@ function button_manager() {
         this.draw = function(gr) {
             switch (type) {
                 case 3:
+                    if (this.img && this.img.glyph) {
+                        var gf = buttonGlyphFont((this.img.size || 17) * glyphUiScale());
+                        if (gf) gr.GdiDrawText(String.fromCharCode(this.img.glyph), gf, colors.normal_txt,
+                            this.x, this.y, this.w, this.h,
+                            0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+                        break;
+                    }
                     if (this.img) gr.DrawImage(this.img, this.x, this.y+Math.round((this.h-this.img.Height)/2), this.img.Width, this.img.Height, 0, 0, this.img.Width, this.img.Height);
                     break;
                 case 4:
@@ -4660,13 +4672,9 @@ function get_images() {
 	if(properties.darklayout) icon_theme_subfolder = "\\white";
 	else icon_theme_subfolder = "";
 
-	if(properties.darklayout) {
-		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-	} else {
-		images.playing_playlist = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-	}
+	images.playing_playlist = { glyph: ltNowPlayingGlyph, font: ltNowPlayingFont, Width: 24, Height: 16 };
 
-	images.search_icon = themeImg(theme_img_path + "\\icons"+icon_theme_subfolder+"\\search_icon.png");
+	images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 
 	images.settings_off = gdi.CreateImage(23, 23);
 	gb = images.settings_off.GetGraphics();

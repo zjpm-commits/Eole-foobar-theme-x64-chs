@@ -297,6 +297,15 @@ var btn = {
 	width_small_btns:27,
 	width_small_btns_compact:36,
 	width_small_btns_compact_big:43,	
+	width_window_btns:40,
+	width_window_btns_big:46,
+	width_window_close_mini:32,
+	width_window_btns_mini:28,
+	width_window_restore_mini:32,
+	height_window_btns:29,
+	height_window_btns_mini:28,
+	height_window_btns_compact:36,
+	height_window_btns_big:50,
 	height:33,
 	height_small:33,		
 	height_big:47,	
@@ -356,35 +365,41 @@ function setScheduler(schedulerState, dontNotify) {
 
 var images = {}
 
+/* 标题栏图标已全部字形化：这里只保留布局尺寸盒，不再加载 PNG。
+   noImage 让 JSButton 在字体缺失时不尝试 DrawImage，而是留空。 */
+function tb_icon_box(w, h) {
+	var s = themeUiScale();
+	return { Width: Math.max(1, Math.round(w * s)), Height: Math.max(1, Math.round(h * s)), noImage: true };
+}
+
 function build_images() {
 	properties.darklayout ? (colors.icons_folder = "white") : (colors.icons_folder = "");
-	const icon_prefix = layout_state === 1 ? "mini" : "";
 
 	images = {
-		config_layout_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\panel_settings.png`),
-		artist_bio_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\artist_bio_icon.png`),
-		playlist_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\playlist_icon.png`),
-		visualization_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_icon.png`),
-		trackinfos_on: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_on.png`),
-		trackinfos_off: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\trackinfos_off.png`),
-		fullscreen_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\fullscreen_icon.png`),
-		theme_settings_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\theme_settings.png`),
-		search_toggle_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\search_icon.png`),
-		lightswitch_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\lightswitch_icon3.png`),
-		minimode_on_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_on_icon.png`),
-		minimode_off_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_off_icon.png`),
-		library_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\library_icon.png`),
-		global_settings_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings.png`),
-		global_settings_big_img: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\global_settings_big.png`),
-		nowplaying_off_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off.png`),
-		nowplaying_off_hover_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_off_hover.png`),
-		nowplaying_on_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\nowplaying_on.png`),
-		nowplaying_on_hover_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}close_icon.png`),
-		nowplaying_on_hover_icon_hover: themeImg(`${theme_img_path}\\icons\\white\\${icon_prefix}close_icon.png`),
-		max_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}max_icon.png`),
-		maxon_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}maxon_icon.png`),
-		reduce_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\${icon_prefix}reduce_icon.png`),
-		mini_icon: themeImg(`${theme_img_path}\\icons\\${colors.icons_folder}\\minimode_icon.png`)
+		config_layout_img: tb_icon_box(27, 25),
+		artist_bio_img: tb_icon_box(27, 25),
+		playlist_img: tb_icon_box(27, 25),
+		visualization_img: tb_icon_box(27, 25),
+		trackinfos_on: tb_icon_box(27, 25),
+		trackinfos_off: tb_icon_box(27, 25),
+		fullscreen_img: tb_icon_box(27, 25),
+		theme_settings_img: tb_icon_box(27, 25),
+		search_toggle_img: tb_icon_box(27, 25),
+		lightswitch_img: tb_icon_box(27, 25),
+		minimode_on_img: tb_icon_box(27, 25),
+		minimode_off_img: tb_icon_box(27, 25),
+		library_img: tb_icon_box(27, 25),
+		global_settings_img: tb_icon_box(27, 25),
+		global_settings_big_img: tb_icon_box(27, 25),
+		nowplaying_off_icon: tb_icon_box(27, 25),
+		nowplaying_off_hover_icon: tb_icon_box(27, 25),
+		nowplaying_on_icon: tb_icon_box(27, 25),
+		nowplaying_on_hover_icon: tb_icon_box(45, 29),
+		nowplaying_on_hover_icon_hover: tb_icon_box(45, 29),
+		max_icon: tb_icon_box(45, 29),
+		maxon_icon: tb_icon_box(45, 29),
+		reduce_icon: tb_icon_box(45, 29),
+		mini_icon: tb_icon_box(45, 29)
 	}
 
 	build_buttons();
@@ -467,6 +482,8 @@ function get_colors(){
 		}
 	}
 	build_images();
+	/* 深浅色一换，太阳/月亮和主区图标的选中亮度都要跟着重算 */
+	try { tb_apply_glyphs(); } catch(eTBG) {}
 }
 
 function Lightswitch(switch_all,new_state){
@@ -656,6 +673,179 @@ function setMaxButton(){
 	else buttons.Max.H_img = images.maxon_icon;
 	buttons.Max.N_img = buttons.Max.H_img;
 	buttons.Max.D_img = buttons.Max.H_img;	
+	tb_apply_glyphs();
+}
+
+/* 标题栏整套图标改用 Segoe Fluent Icons 字形。
+   主菜单/主区导航/右侧功能键/窗口键全部走同一字体；
+   字体不可用时按钮仍用原 PNG，不影响旧行为。 */
+var TB_GLYPHS = {
+	menu: '\uE700',          /* GlobalNavButton */
+	library: '\uE8F1',       /* Library */
+	playlists: '\uE90B',     /* 播放列表（侧栏同款） */
+	artistBio: '\uE779',     /* ContactInfo（简介歌词，侧栏同款） */
+	visualization: '\uE8D6', /* 洛雪音源（侧栏同款） */
+	nowPlayingOff: '\uE8A0', /* 右侧栏收起：面板+左箭头 */
+	nowPlayingOn: '\uE89F',  /* 右侧栏展开：面板+右箭头 */
+	configLayout: '\uE8C0',  /* 多分栏 */
+	themeSettings: '\uE713', /* Settings（侧栏同款） */
+	rightSidebar: '\uE77B',  /* 曲目信息 */
+	lightswitchLight: '\uE706', /* Brightness：浅色太阳 */
+	lightswitchDark: '\uE708',  /* QuietHours：深色月亮 */
+	fullscreen: '\uE9E3',    /* ArrowExpand：四向展开 */
+	search: '\uE721',        /* Search */
+	minimize: '\uE921',      /* ChromeMinimize */
+	maximize: '\uE922',      /* ChromeMaximize：常规窗口 */
+	restoreMax: '\uE923',    /* ChromeRestore：最大化后 */
+	close: '\uE8BB',         /* ChromeClose */
+	mini: '\uE73F',          /* BackToWindow：向内斜箭头 */
+	standard: '\uE93A'       /* MiniExpand：窗口+向外箭头 */
+};
+var g_tb_glyph_checked = false;
+var g_tb_glyph_ok = false;
+var g_tb_glyph_font = null;
+var g_tb_glyph_font_size = -1;
+var g_tb_scale = 1;
+function tb_glyph_ready(){
+	if(!g_tb_glyph_checked){
+		g_tb_glyph_checked = true;
+		try { g_tb_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTB0) { g_tb_glyph_ok = false; }
+	}
+	return g_tb_glyph_ok;
+}
+function tb_glyph_px(){
+	/* 标题栏字形跟主题的“屏幕显示·适配倍率”走，而不是只看系统 DPI：
+	   100% 时 14px 比原 PNG 略大；125/150/175/200% 或 Ctrl+滚轮放大时
+	   按同一倍率放大。 */
+	var s = 1;
+	try {
+		if(g_tb_scale > 1) {
+			/* 设置页“适配倍率”广播过来的精确档位，优先于字号反推 */
+			s = g_tb_scale;
+		} else {
+			var baseF = 0;
+			try { baseF = g_fsize - globalProperties.fontAdjustement - properties.panelFontAdjustement; } catch(eTBB) { baseF = 0; }
+			if(baseF > 8 && g_fsize > baseF) {
+				s = g_fsize / baseF;
+			} else {
+				var idx = Number(window.GetProperty("屏幕显示·适配倍率", 0)) || 0;
+				var preset = [0, 1, 1.25, 1.5, 1.75, 2];
+				if(idx > 0 && idx < preset.length) {
+					s = preset[idx];
+				} else {
+					var d = 96;
+					try { d = (typeof window.DPI !== 'undefined' && window.DPI) ? Number(window.DPI) : 96; } catch(eTBDPI) { d = 96; }
+					if(!(d > 0)) d = 96;
+					s = d / 96;
+				}
+			}
+		}
+	} catch(eTBS) { s = 1; }
+	if(!(s > 1)) s = 1;
+	var px = Math.round(14 * s);
+	/* 主菜单图标槽位只有 27px，31px 是字形不压到右侧文字的上限 */
+	var maxPx = 31;
+	if(px > maxPx) px = maxPx;
+	if(px < 9) px = 9;
+	return px;
+}
+/* 标题栏图标按钮的横向节奏跟着字形一起缩放：
+   100% 时 27px 格子 / 9px 间隔，125% 时约 35px / 12px。
+   字形字体不可用时退回原 PNG，间距也保持原样。 */
+function tb_ui_scale(){
+	var s = 1;
+	try {
+		if(tb_glyph_ready()) s = tb_glyph_px() / 14;
+	} catch(eTUS) { s = 1; }
+	if(!(s > 1)) s = 1;
+	return s;
+}
+function tb_ui_px(n){
+	return Math.max(1, Math.round(n * tb_ui_scale()));
+}
+function tb_set_group_gap(group, gap){
+	if(!group || !group.buttons) return;
+	for(var k in group.buttons){
+		try { group.buttons[k].margins[1] = gap; } catch(eTGG) {}
+	}
+}
+function tb_glyph_font(){
+	if(!tb_glyph_ready()) return null;
+	var s = tb_glyph_px();
+	if(!g_tb_glyph_font || g_tb_glyph_font_size !== s){
+		try {
+			g_tb_glyph_font = gdi.Font('Segoe Fluent Icons', s);
+			g_tb_glyph_font_size = s;
+		} catch(eTB1) {
+			g_tb_glyph_font = null;
+			g_tb_glyph_font_size = -1;
+		}
+	}
+	return g_tb_glyph_font;
+}
+/* 窗口键用单独小一号的字形：基准 12px，仍按同一 DPI 倍率放大。
+   右侧功能键保持 14px，窗口键缩一点，避免盖过主图标。 */
+var g_tb_small_glyph_fonts = {};
+function tb_glyph_font_at(px){
+	if(!tb_glyph_ready()) return null;
+	px = Math.max(8, Math.round(px));
+	var key = 'f' + px;
+	if(!g_tb_small_glyph_fonts[key]){
+		try { g_tb_small_glyph_fonts[key] = gdi.Font('Segoe Fluent Icons', px); }
+		catch(eTGF) { g_tb_small_glyph_fonts[key] = null; }
+	}
+	return g_tb_small_glyph_fonts[key] || null;
+}
+function tb_window_glyph_px(){
+	var s = 1;
+	try { s = tb_ui_scale(); } catch(eTWU) { s = 1; }
+	var px = Math.round(12 * s);
+	if(px > 27) px = 27;
+	if(px < 8) px = 8;
+	return px;
+}
+function tb_set_glyph(btn, glyph, hover_color, inline, px){
+	if(!btn) return;
+	var f = (typeof px !== 'undefined') ? tb_glyph_font_at(px) : tb_glyph_font();
+	if(!f) return;
+	btn.glyph = glyph;
+	btn.glyph_font = f;
+	btn.glyph_color = null;
+	btn.glyph_hover_color = (typeof hover_color !== 'undefined') ? hover_color : null;
+	btn.glyph_inline = !!inline;
+}
+function tb_set_mini_glyph(isMini){
+	if(!buttons || !buttons.Mini) return;
+	tb_set_glyph(buttons.Mini, isMini ? TB_GLYPHS.standard : TB_GLYPHS.mini,
+		null, false, tb_window_glyph_px());
+}
+function tb_apply_glyphs(){
+	if(!tb_glyph_ready() || !buttons) return;
+	var g = TB_GLYPHS;
+	/* 带文字的主区按钮：字形只占原图标槽位，标签继续画在右边 */
+	tb_set_glyph(buttons.Settings, g.menu, null, true);
+	tb_set_glyph(buttons.Library, g.library, null, true);
+	tb_set_glyph(buttons.Playlists, g.playlists, null, true);
+	tb_set_glyph(buttons.Artist_Bio, g.artistBio, null, true);
+	tb_set_glyph(buttons.Visualization, g.visualization, null, true);
+	/* 右侧功能键 */
+	var npGlyph = g.nowPlayingOff;
+	try { if(getNowPlayingState()==1) npGlyph = g.nowPlayingOn; } catch(eNP) {}
+	tb_set_glyph(buttons.NowPlaying, npGlyph);
+	tb_set_glyph(buttons.ConfigLayout, g.configLayout);
+	tb_set_glyph(buttons.ThemeSettings, g.themeSettings);
+	tb_set_glyph(buttons.RightSidebar, g.rightSidebar);
+	tb_set_glyph(buttons.Lightswitch, properties.darklayout ? g.lightswitchDark : g.lightswitchLight);
+	tb_set_glyph(buttons.Fullscreen, g.fullscreen);
+	tb_set_glyph(buttons.ShowSearch, g.search);
+	/* 窗口键：字号单独小一号，按钮盒子也略窄 */
+	var winPx = tb_window_glyph_px();
+	tb_set_glyph(buttons.Reduce, g.minimize, null, false, winPx);
+	tb_set_glyph(buttons.Close, g.close, RGB(255,255,255), false, winPx);
+	var maxed = false;
+	try { maxed = g_uihacks.getMainWindowState() != WindowState.Normal; } catch(eTB2) { maxed = false; }
+	tb_set_glyph(buttons.Max, maxed ? g.restoreMax : g.maximize, null, false, winPx);
+	tb_set_mini_glyph(layout_state.isEqual(1));
 }
 
 function build_buttons(){
@@ -742,6 +932,7 @@ function build_buttons(){
 		} else {
 			btn.height = btn.height_small;			
 		}
+		var smallW = tb_ui_px(btn.width_small_btns);
 		buttons = {
 			Library: new JSButton(btn.left_m+btn.margin*0, btn.top_m, btn.width, btn.height, "本地音乐", "Library", "", function () {
 				main_panel_state.setValue(0);
@@ -759,17 +950,17 @@ function build_buttons(){
 				main_panel_state.setValue(3);
 				get_colors();g_searchbox.adapt_look_to_layout();
 			}, false,false,images.visualization_img,images.visualization_img,3, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),
-			NowPlaying: new JSButton(-38, btn.top_m, btn.width_small_btns, btn.height, "", "nowplaying", "隐藏/显示右侧栏", function () {
+			NowPlaying: new JSButton(-38, btn.top_m, smallW, btn.height, "", "nowplaying", "隐藏/显示右侧栏", function () {
 				toggleNowPlayingState();
 			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),
-			ConfigLayout: new JSButton(-38, btn.top_m, btn.width_small_btns, btn.height, "", "Configlayout", "布局配置", function () {
+			ConfigLayout: new JSButton(-38, btn.top_m, smallW, btn.height, "", "Configlayout", "布局配置", function () {
 				draw_layout_menu(this.x+this.w,this.y+this.h-1);
 			}, false, false,images.config_layout_img,images.config_layout_img,-1, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),
 			/* 主题设置按钮：直接落到主区模式 6；迷你布局没有主区，先切回完整布局 */
-			ThemeSettings: new JSButton(-38, btn.top_m, btn.width_small_btns, btn.height, "", "themesettings", "打开主题设置面板", function () {
+			ThemeSettings: new JSButton(-38, btn.top_m, smallW, btn.height, "", "themesettings", "打开主题设置面板", function () {
 				openThemeSettingsPanel();
 			}, false, false,images.theme_settings_img,images.theme_settings_img,-1, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),			
-			RightSidebar: new JSButton(-38, btn.top_m, btn.width_small_btns, btn.height, "", "rightsidebar", "隐藏/显示曲目信息", function () {
+			RightSidebar: new JSButton(-38, btn.top_m, smallW, btn.height, "", "rightsidebar", "隐藏/显示曲目信息", function () {
 				if(getNowPlayingState()==1) {
 					toggleTrackInfosState();
 				} else {
@@ -777,7 +968,7 @@ function build_buttons(){
 					toggleNowPlayingState();
 				}
 			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true),
-			Lightswitch: new JSButton(-38, btn.top_m, btn.width_small_btns, btn.height, "", "lightswitch", "深色与浅色切换按钮"+"\n"+"切换全部面板和壁纸", false, function () {
+			Lightswitch: new JSButton(-38, btn.top_m, smallW, btn.height, "", "lightswitch", "深色与浅色切换按钮"+"\n"+"切换全部面板和壁纸", false, function () {
 				/* 单击：全部面板 + 全屏壁纸一起切。双击已取消，但 Windows 的双击
 				   仍然会发出第二次 lbtn_up，这里用 300ms 闸门保证一次操作只切一次。 */
 				var now = (new Date()).getTime();
@@ -789,10 +980,10 @@ function build_buttons(){
 				try { if (typeof fw_themeDark === 'function') target = !fw_themeDark(); } catch (e0) {}
 				Lightswitch(true, target);   /* 全切分支内部会连壁纸一起写并广播 */
 			}, false, images.lightswitch_img,images.lightswitch_img,-1, false, false, true),
-			Fullscreen: new JSButton(-112, btn.top_m, btn.width_small_btns, btn.height, "", "fullscreen", "全屏", function () {
+			Fullscreen: new JSButton(-112, btn.top_m, smallW, btn.height, "", "fullscreen", "全屏", function () {
 				g_uihacks.toggleFullscreen();
 			}, false,false,images.fullscreen_img,images.fullscreen_img,-1, false, false, true),
-			ShowSearch: new JSButton(-150, btn.top_m, btn.width_small_btns, btn.height, "", "search", "显示搜索输入框", function () {
+			ShowSearch: new JSButton(-150, btn.top_m, smallW, btn.height, "", "search", "显示搜索输入框", function () {
 				toggleSearch();
 				g_cursor.setCursor(IDC_ARROW,2);
 			}, false,false,images.search_toggle_img,images.search_toggle_img,-1, false, false, true),
@@ -800,25 +991,33 @@ function build_buttons(){
 				g_tooltip.Deactivate();
 				draw_main_menu(0, 28);
 			}, false,false,((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),-1, false, false, false,'normal'),
-			Close: new JSButton(-45, 0, 45, 29, "", "close", "", false, function () {
+			Close: new JSButton(-45, 0, btn.width_window_btns, btn.height_window_btns, "", "close", "", false, function () {
 				/* 优先 jsplitter 原生关闭命令：与系统 X 同一条关闭路径，核心按「Close hides」
 				   偏好决定藏托盘还是退出；异步投递，不在面板回调里强退进程（上游 issue #365
 				   的 Win11 崩溃）。接口不存在时回退 fb.Exit，不劣于旧行为。 */
 				if (typeof fb.Window !== 'undefined' && fb.Window && typeof fb.Window.Close === 'function') fb.Window.Close();
 				else fb.Exit();
 			},false,images.nowplaying_on_hover_icon,images.nowplaying_on_hover_icon_hover,-1,false,RGB(232,17,35),true),
-			Max: new JSButton(-90, 0, 45, 29, "", "max", "最大化/还原", false, function () {
+			Max: new JSButton(-90, 0, btn.width_window_btns, btn.height_window_btns, "", "max", "最大化/还原", false, function () {
 				/* 最大化键永远只做窗口最大化/还原，不再兼顾恢复标准布局；
 				   迷你布局下「恢复标准播放器」由 Mini 按钮槽位单独承担。 */
 				if(g_uihacks.getMainWindowState()==WindowState.Normal)
 					g_uihacks.setMainWindowState(WindowState.Maximized);
 				else
 					g_uihacks.setMainWindowState(WindowState.Normal);
+				/* 窗口状态切换后补刷一次：只靠 on_size 时，有些路径会先收到尺寸、
+				   后更新 IsMaximized，最大化键会停在 E922 不切 E923。 */
+				setMaxButton();
+				window.Repaint();
+				window.SetTimeout(function () {
+					setMaxButton();
+					window.Repaint();
+				}, 120);
 			},false,images.max_icon,images.max_icon,-1,false,colors.titlebar_btn_hover_bg,true),
-			Mini: new JSButton(-135, 0, 45, 29, "", "mini", "迷你播放器", false, function () {
+			Mini: new JSButton(-135, 0, btn.width_window_btns, btn.height_window_btns, "", "mini", "迷你播放器", false, function () {
 				toggleLayoutMode();get_colors();g_searchbox.adapt_look_to_layout();
 			},false,images.mini_icon,images.mini_icon,-1,false,colors.titlebar_btn_hover_bg,true),
-			Reduce: new JSButton(-180, 0, 45, 29, "", "reduce", "", false, function () {
+			Reduce: new JSButton(-180, 0, btn.width_window_btns, btn.height_window_btns, "", "reduce", "", false, function () {
 				g_uihacks.setMainWindowState(WindowState.Minimized);
 			},false,images.reduce_icon,images.reduce_icon,-1,false,colors.titlebar_btn_hover_bg,true)
 		}
@@ -844,7 +1043,7 @@ function build_buttons(){
 		window_btns.addButtons([buttons.Close,buttons.Max,buttons.Mini,buttons.Reduce], [0,0,0,0]);
 
 		additional_btns = new JSButtonGroup("top-right", 11, btn.top_m, 'additional_btns', true);
-		additional_btns.addButtons([buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Fullscreen,buttons.Lightswitch,buttons.ShowSearch], [0,9,0,0]);
+		additional_btns.addButtons([buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Fullscreen,buttons.Lightswitch,buttons.ShowSearch], [0,5,0,0]);
 
 		compact_btns = new JSButtonGroup("top-left", 0, -1, 'compact_btns', true);
 		compact_btns.addButtons([buttons.Settings,buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Lightswitch,buttons.Fullscreen,buttons.ShowSearch], [0,0,0,0]);
@@ -857,6 +1056,7 @@ function build_buttons(){
 		rail_btns = new JSButtonGroup("top-left", 0, -1, 'rail_btns', true);
 		rail_btns.addButtons([buttons.Settings,buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Lightswitch,buttons.Fullscreen,buttons.ShowSearch], [0,0,0,0]);
 	}
+	tb_apply_glyphs();
 }
 function toggleSearch(new_search_state){
 	g_searchbox.toggleVisibility();
@@ -1011,16 +1211,19 @@ function adapt_buttons_to_layout(){
 	} else {
 		btn.height = btn.height_small;			
 	}	
+	/* 右侧 7 个功能键之间的间隔也跟着字形缩放：100% 为 5px，125% 约 6px */
+	try { tb_set_group_gap(additional_btns, tb_ui_px(5)); } catch(eTBGap) {}
 	if(layout_state.isEqual(1)) {
 		main_panel_btns.hide = true;
 		buttons.Fullscreen.setVisibility(false);
 		/* 迷你模式：Mini 槽位改为「恢复标准播放器」按钮（点击仍 toggleLayoutMode 回标准） */
 		buttons.Mini.setVisibility(true);
-		buttons.Mini.w = 32;
+		buttons.Mini.w = btn.width_window_restore_mini;
 		buttons.Mini.N_img = images.minimode_off_img;
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.tooltip_text = "恢复标准播放器";
+		tb_set_mini_glyph(true);
 		buttons.ConfigLayout.setVisibility(false);		
 		buttons.NowPlaying.setVisibility(false);
 		buttons.RightSidebar.setVisibility(false);
@@ -1039,12 +1242,12 @@ function adapt_buttons_to_layout(){
 		topleft_btns.setBtnsHeight(btn.height-4);
 		topleft_btns.setPadding([0,7,0,2]);
 		additional_btns.setBtnsHeight(btn.height-1);
-		additional_btns.setBtnsWidth(btn.width_small_btns_compact);
+		additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact));
 		cSearchBoxMini.marginRight = ((properties.showLightswitchBtn)?32:0);
 
-		buttons.Close.w = 36;
-		window_btns.setBtnsHeight(28);
-		buttons.Max.w = buttons.Reduce.w = 32;
+		buttons.Close.w = btn.width_window_close_mini;
+		window_btns.setBtnsHeight(btn.height_window_btns_mini);
+		buttons.Max.w = buttons.Reduce.w = btn.width_window_btns_mini;
 
 		/* 迷你播放器模式：主菜单按钮固定用常规形态（图标 + Foobar Eole 文字），
 		   不再跟随「显示·迷你主菜单按钮」缩成纯图标。 */
@@ -1062,6 +1265,7 @@ function adapt_buttons_to_layout(){
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
 		buttons.Mini.tooltip_text = "迷你播放器";
+		tb_set_mini_glyph(false);
 
 		if(!properties.showFullscreenBtn)
 			buttons.Fullscreen.setVisibility(false);
@@ -1093,9 +1297,9 @@ function adapt_buttons_to_layout(){
 		additional_btns.x = 14;
 
 		if(compact_titlebar.isEqual(2))
-			window_btns.setBtnsWidth(50);
+			window_btns.setBtnsWidth(btn.width_window_btns_big);
 		else
-			window_btns.setBtnsWidth(45);			
+			window_btns.setBtnsWidth(btn.width_window_btns);			
 		if(properties.mini_mainmenu_button) {
 			buttons.Settings.w = buttons.Settings.N_img.Width+5+(compact_titlebar.isEqual(2)?19:0);
 			buttons.Settings.displayLabel(false);
@@ -1116,12 +1320,12 @@ function adapt_buttons_to_layout(){
 					topleft_btns.setPadding([0,18,0,18]);
 					topleft_btns.imgXAdjust(-4);
 				}
-				window_btns.setBtnsHeight(50);
-				additional_btns.setBtnsWidth(btn.width_small_btns_compact_big);
+				window_btns.setBtnsHeight(btn.height_window_btns_big);
+				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact_big));
 			} else {
 				topleft_btns.setPadding([0,8,0,4]);
-				window_btns.setBtnsHeight(36);
-				additional_btns.setBtnsWidth(btn.width_small_btns_compact);
+				window_btns.setBtnsHeight(btn.height_window_btns_compact);
+				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact));
 			}
 			try { rail_btns.x = 0; } catch (eRailX) {}
 			/* 按钮实例是共用的：这四个入口在其它组里也不该亮着，统一关掉 */
@@ -1133,8 +1337,8 @@ function adapt_buttons_to_layout(){
 			compact_btns.setBtnsHeight(btn.height+4);
 			if(compact_titlebar.isEqual(1)){
 				topleft_btns.setPadding([0,8,0,4]);
-				window_btns.setBtnsHeight(36);
-				additional_btns.setBtnsWidth(btn.width_small_btns_compact);
+				window_btns.setBtnsHeight(btn.height_window_btns_compact);
+				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact));
 			} else {		
 				topleft_btns.setPadding([0,18,0,14]);
 				if(properties.mini_mainmenu_button) {
@@ -1144,8 +1348,8 @@ function adapt_buttons_to_layout(){
 					topleft_btns.setPadding([0,18,0,18]);					
 					topleft_btns.imgXAdjust(-4);						
 				}
-				window_btns.setBtnsHeight(50);		
-				additional_btns.setBtnsWidth(btn.width_small_btns_compact_big);				
+				window_btns.setBtnsHeight(btn.height_window_btns_big);		
+				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact_big));				
 			}
 			compact_btns.x = 0;
 			
@@ -1156,8 +1360,8 @@ function adapt_buttons_to_layout(){
 			main_panel_btns.x = 17;
 			main_panel_btns.setBtnsHeight(btn.height);
 			additional_btns.setBtnsHeight(btn.height);
-			window_btns.setBtnsHeight(29);
-			additional_btns.setBtnsWidth(btn.width_small_btns);
+			window_btns.setBtnsHeight(btn.height_window_btns);
+			additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns));
 		}
 		/* 右边界按按钮的实际可见性算：不显示搜索按钮时不能还按“框收起”的旧口径留位，
 		   否则框右边会空出约 30px；getWidth(true) 本身已排除不可见按钮。
@@ -1184,6 +1388,7 @@ function adapt_buttons_to_layout(){
 	   所以在这里主动重注册一次（两个函数内部都按 key 去重，重复调用无成本）。 */
 	try { SetPseudoCaption(); } catch (ePCadp) {}
 	try { syncSnapArea(); } catch (eSNAadp) {}
+	tb_apply_glyphs();
 }
 function SetCaptionTitleSize(){
 	if(layout_state.isEqual(1)) {
@@ -2518,8 +2723,8 @@ function draw_main_menu(x,y){
 	skin_settings_menu.AppendMenuItem(MF_STRING, 4026, "重置图像缓存");
 
 	var ratingMenu = window.CreatePopupMenu();
-	ratingMenu.AppendMenuItem(MF_STRING, 4047, "保存到文件标签-从文件标签读取");
-	ratingMenu.AppendMenuItem(MF_STRING, 4048, "保存到播放统计数据库-从播放统计数据库读取");
+	ratingMenu.AppendMenuItem(MF_STRING, 4047, "保存到文件标签");
+	ratingMenu.AppendMenuItem(MF_STRING, 4048, "保存到统计信息");
 		var checked_item = 0;
 		if (globalProperties.use_ratings_file_tags)
 			checked_item = 4047;
@@ -2806,11 +3011,13 @@ function draw_main_menu(x,y){
 		break;
 	case (idx == 4047):
 		globalProperties.use_ratings_file_tags = true;
+		WriteRatingMode(true);
 		window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
 		window.NotifyOthers("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
 		break;
 	case (idx == 4048):
 		globalProperties.use_ratings_file_tags = false;
+		WriteRatingMode(false);
 		window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
 		window.NotifyOthers("use_ratings_file_tags",globalProperties.use_ratings_file_tags);
 		break;
@@ -3260,7 +3467,17 @@ function on_notify_data(name, info) {
 		case "mini_controlbar":
 			mini_controlbar.value = info;
 		break;
+		case "ts_dpi_preset":
+			/* 设置页「屏幕显示」的适配倍率：标题栏字形按同一档位走 */
+			try {
+				var tsc = (info && Number(info.scale) > 0) ? Number(info.scale) : 1;
+				g_tb_scale = (tsc > 1) ? tsc : 1;
+			} catch(eTDP) { g_tb_scale = 1; }
+			tb_apply_glyphs();
+			window.Repaint();
+		break;
 		case "set_font":
+			g_tb_scale = 1;
 			globalProperties.fontAdjustement = info;
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement),
 			on_font_changed();
@@ -3414,11 +3631,11 @@ oSearch = function() {
     this.getImages = function() {
 		var gb;
         var button_size = 18;
-		this.images.search_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_icon.png");
+		this.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt","搜索整个媒体库");
 
-		this.images.search_history_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history.png");
-		this.images.search_history_hover_icon = themeImg(theme_img_path  + "\\icons\\"+colors.icons_folder+"\\search_history_hover.png");
+		this.images.search_history_icon = { glyph: 0xE70D, size: 12, Width: 24, Height: 20 };
+		this.images.search_history_hover_icon = { glyph: 0xE70D, size: 12, Width: 24, Height: 20 };
 		this.search_history_bt = new button(this.images.search_history_icon, this.images.search_history_hover_icon, this.images.search_history_hover_icon,"search_history_bt","搜索历史");
 
         this.images.resetIcon_off = gdi.CreateImage(button_size, button_size);
@@ -3507,7 +3724,13 @@ oSearch = function() {
 					if(compact_titlebar.isEqual(2))
 							cSearchBox.marginRight = cSearchBoxCompact.marginRightBig;
 					else
-							cSearchBox.marginRight = cSearchBoxCompact.marginRightSmall;						
+							cSearchBox.marginRight = cSearchBoxCompact.marginRightSmall;
+						/* 紧凑栏搜索框右边界跟窗口键实际总宽走：窗口键缩窄后，
+						   固定 185/198 会让搜索框向左多伸一截，左边退出图标压到全屏等按钮。 */
+						try {
+							var winW = window_btns.getWidth(true);
+							if(winW > 0) cSearchBox.marginRight = winW + 10;
+						} catch(eCBW) {}						
 				break;
 				case (main_panel_state.isEqual(0) && properties.library_dark_theme):
 				case (main_panel_state.isEqual(1) && properties.playlists_dark_theme):
@@ -3549,7 +3772,7 @@ oSearch = function() {
 		this.search_history_bt.draw(gr, this.x+this.w-Math.round(cSearchBox.paddingRight/2 + this.images.search_history_icon.Width/2), this.y+Math.round(this.h/2 - this.images.search_history_icon.Height/2)-2, 255);
 
         if(this.inputbox.text.length > 0 || (!(properties.alwaysShowSearch && !compact_titlebar.isActive()) && layout_state.isEqual(0))) {
-            this.reset_bt.draw(gr, this.x+cSearchBox.paddingLeft-this.images.search_icon.Width-1, this.y+Math.floor((this.h-cSearchBox.paddingBottom)/2-this.reset_bt.img[0].Height/2)+2 + (compact_titlebar.isActive()?1:0), 255);
+            this.reset_bt.draw(gr, this.x+cSearchBox.paddingLeft-this.images.search_icon.Width-4, this.y+Math.floor((this.h-cSearchBox.paddingBottom)/2-this.reset_bt.img[0].Height/2)+2 + (compact_titlebar.isActive()?1:0), 255);
         } else {
 			this.search_bt.draw(gr, this.x+cSearchBox.paddingLeft-this.images.search_icon.Width-4, this.y+Math.floor((this.h-cSearchBox.paddingBottom)/2-this.images.search_icon.Height/2)+2, 255);
         };

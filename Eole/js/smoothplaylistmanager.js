@@ -136,11 +136,71 @@ var pmGroups = [];
 var pmGroupMap = {};
 var pmGroupsLoaded = false;
 var g_pm_mdl2_font = null;
+var g_pm_mdl2_font_size = 0;
+/* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化。
+   以「当前字号 - 调整量」为基准，让字形和文字同步放大/缩小。 */
+function pmUiScale() {
+	var adj = Number(globalProperties.fontAdjustement || 0);
+	var base = g_fsize - adj;
+	if(!(base > 8)) base = g_fsize || 15;
+	var s = g_fsize / base;
+	if(!(s > 0.5)) s = 0.5;
+	if(s > 1.8) s = 1.8;
+	return s;
+}
 function get_pm_mdl2_font() {
-	if(!g_pm_mdl2_font) {
-		try { g_pm_mdl2_font = gdi.Font("Segoe Fluent Icons", Math.max(10, g_fsize)); } catch(eMF) { g_pm_mdl2_font = null; }
+	var size = Math.max(12, Math.round(16 * pmUiScale()));
+	if(!g_pm_mdl2_font || g_pm_mdl2_font_size !== size) {
+		try { g_pm_mdl2_font = gdi.Font("Segoe Fluent Icons", size); g_pm_mdl2_font_size = size; } catch(eMF) { g_pm_mdl2_font = null; }
 	}
 	return g_pm_mdl2_font;
+}
+
+/* 播放列表行图标：PNG -> Segoe Fluent Icons
+   保留 27×25 布局盒，行内文字起点不变。 */
+var PM_ICON_GLYPHS = {
+	icon_normal_pl: 0xE8FD,//媒体库视图
+	icon_normal_pl_sel: 0xE8FD,
+	icon_normal_pl_playing: 0xE90B,
+	icon_normal_pl_playing_sel: 0xE90B,
+	icon_auto_pl: 0xF2CE,
+	icon_auto_pl_sel: 0xE71D,
+	icon_auto_pl_playing: 0xE90B,
+	icon_auto_pl_playing_sel: 0xE90B,
+	create_playlist: 0xE710,
+	newly_added_icon: 0xE787,
+	top_rated: 0xE734,
+	history_icon: 0xE81C,
+	whole_library_icon: 0xE8F1,
+	library_icon: 0xE8B9,
+	library_playback_icon: 0xE8A4,
+	radios_icon: 0xE93E,
+	most_played_icon: 0xE7BC,
+	podcasts_icon: 0xE720,
+	external_files_icon: 0xE8E6,
+	search_icon: 0xE721
+};
+function pmIcon(cp) {
+	var s = pmUiScale();
+	return { glyph: cp, Width: Math.max(12, Math.round(27 * s)), Height: Math.max(12, Math.round(25 * s)) };
+}
+var g_pm_icon_font = null;
+var g_pm_icon_font_size = 0;
+function get_pm_icon_font() {
+	var size = Math.max(10, Math.round(16 * pmUiScale()));
+	if(!g_pm_icon_font || g_pm_icon_font_size !== size) {
+		try { g_pm_icon_font = gdi.Font("Segoe Fluent Icons", size); g_pm_icon_font_size = size; } catch(ePI) { g_pm_icon_font = null; }
+	}
+	return g_pm_icon_font;
+}
+var g_pm_search_font = null;
+var g_pm_search_font_size = 0;
+function get_pm_search_font() {
+	var size = Math.max(10, Math.round(14 * pmUiScale()));
+	if(!g_pm_search_font || g_pm_search_font_size !== size) {
+		try { g_pm_search_font = gdi.Font("Segoe Fluent Icons", size); g_pm_search_font_size = size; } catch(ePS) { g_pm_search_font = null; }
+	}
+	return g_pm_search_font;
 }
 
 function pmLoadGroups() {
@@ -356,6 +416,11 @@ var oPlaylistRow = function(idx, rowId, name) {
 		else this.item_count = plman.PlaylistItemCount(idx);
 	}
 	this.setIcon = function() {
+		if(this.groupId) {
+			this.icon = pmIcon(0xE8C5);
+			this.icon_inverse = pmIcon(0xE8C5);
+			return;
+		}
 		this.icon = playlistName2icon(this.name, this.isAutoPlaylist, images);
 		this.icon_inverse = playlistName2icon(this.name, this.isAutoPlaylist, images_inverse);
 	}
@@ -373,11 +438,8 @@ oFilterBox = function() {
 		var gb;
         var w = Math.round(18 * g_zoom_percent / 100);
 
-		if(properties.darklayout){
-			this.images.search_icon = themeImg(theme_img_path + "\\icons\\white\\search_icon.png");
-		} else {
-			this.images.search_icon = themeImg(theme_img_path + "\\icons\\search_icon.png");
-		}
+		// 搜索图标改为字形，按钮只保留 27×25 的透明点击区
+		this.images.search_icon = gdi.CreateImage(27, 25);
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选播放列表");
 
         this.images.resetIcon_off = gdi.CreateImage(w, w);
@@ -445,6 +507,8 @@ oFilterBox = function() {
             this.reset_bt.draw(gr, bx+2, by+1, 255);
         } else {
 			this.search_bt.draw(gr, bx, by-2, 255);
+			var gfn = get_pm_search_font();
+			if(gfn) gr.GdiDrawText("\uE721", gfn, this.search_bt.state==ButtonStates.hover?colors.full_txt:colors.normal_txt, this.search_bt.x, this.search_bt.y, this.search_bt.w, this.search_bt.h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
         };
 		this.inputbox.draw(gr, bx+Math.round(22 * g_zoom_percent / 100)+7, by, 0, 0);
     };
@@ -1116,6 +1180,7 @@ oBrowser = function(name) {
                     var prow = new oPlaylistRow(midx, rowId, mn);
                     prow.level = 1;
                     prow.groupId = gid;
+                    prow.setIcon();
                     this.rows.push(prow);
                     rowId++;
                 }
@@ -1232,15 +1297,15 @@ oBrowser = function(name) {
 			gr.FillSolidRect(ax, ay, colors.width_marker_hover_item, ah, colors.marker_hover_item);
 		}
 		gr.FillSolidRect(ax + this.paddingLeft, ay + ah - 1, aw - this.paddingLeft - this.paddingRight, 1, colors.alternate_row);
-		var tri = row.isExpanded ? "\uE70D" : "\uE76C";
+		var tri = row.isExpanded ? "\uE8C4" : "\uE92F";
 		var f = get_pm_mdl2_font();
 		var tri_x = ax + this.paddingLeft + 2;
-		var tx = ax + this.paddingLeft + 22;
+		/* 箭头盒子跟随字号缩放，文字起点也按盒子推进 */
+		var tri_box = Math.max(14, Math.round(20 * pmUiScale()));
+		var tx = ax + this.paddingLeft + tri_box + 8;
 		if(f) {
-			/* 用固定 14×14 的盒子做垂直居中：整行高度直接绘制时 MDL2 chevron 会明显偏上 */
-			var tri_box = 14;
 			var tri_y = ay + Math.round((ah - tri_box) / 2) + 1;
-			gr.GdiDrawText(tri, f, colors.faded_txt, tri_x, tri_y, tri_box, tri_box, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000010);
+			gr.GdiDrawText(tri, f, colors.normal_txt, tri_x, tri_y, tri_box, tri_box, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000010);
 		}
 		var count_txt = (row.groupTrackCount || 0) + "";
 		var cw = gr.CalcTextWidth(count_txt, g_font.min2);
@@ -1377,7 +1442,14 @@ oBrowser = function(name) {
 									gr.FillSolidRect(icon_x, icon_y, icon_w, icon_h, colors.marker_hover_item);
 								}
 								var rh = this.rows[i].icon.Width;
-								gr.DrawImage(playlist_icon, icon_x, icon_y, icon_w, icon_h, 0, 0, icon_w, icon_h, 0, is_active?255: colors.icon_opacity);
+								if(playlist_icon && playlist_icon.glyph) {
+									var gcol = is_active ? colors.full_txt : colors.normal_txt;
+									if(is_active && properties.emphasisOnActive) gcol = properties.darklayout ? GetGrey(0) : GetGrey(255);
+									var gfn = get_pm_icon_font();
+									if(gfn) gr.GdiDrawText(String.fromCharCode(playlist_icon.glyph), gfn, gcol, icon_x, icon_y, icon_w, icon_h, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
+								} else {
+									gr.DrawImage(playlist_icon, icon_x, icon_y, icon_w, icon_h, 0, 0, icon_w, icon_h, 0, is_active?255: colors.icon_opacity);
+								}
 							} else var rh = 0;
 
                             // fields
@@ -2754,41 +2826,11 @@ function playlistName2icon(name, auto_playlist, images_array) {
 
 function get_images() {
     get_images_from_colors_theme = (images_array, adapted_color_theme) => {
-        images_array = Object.assign(images_array, {
-            icon_normal_pl: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
-            icon_normal_pl_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon2.png`),
-            icon_normal_pl_playing: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_normal_pl_playing_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_auto_pl: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
-            icon_auto_pl_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}playlist_icon.png`),
-            icon_auto_pl_playing: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            icon_auto_pl_playing_sel: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}auto_playlist_icon.png`),
-            create_playlist: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}create_playlist.png`),
-            newly_added_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}newly_added_icon.png`),
-            top_rated: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}fav_icon.png`),
-            history_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}history_icon.png`),
-            whole_library_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}whole_library_icon.png`),
-            library_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}library_icon.png`),
-            library_playback_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}library_playback_icon.png`),
-            radios_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}radios_icon.png`),
-            most_played_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}most_played_icon.png`),
-            podcasts_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}podcasts_icon.png`),
-            external_files_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}external_files_icon.png`),
-            search_icon: themeImg(`${theme_img_path}\\icons\\${adapted_color_theme}search_icon.png`)
-        });
-
-		if(!properties.emphasisOnActive){
-			if(!properties.darklayout){
-				images_array.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track1.png");
-				images_array.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_track0.png");
-			} else {
-				images_array.now_playing_1 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress1.png");
-				images_array.now_playing_0 = themeImg(theme_img_path + "\\graphic_browser\\now_playing_progress0.png");
-			}
-		} else {
-			images_array.now_playing_1 = themeImg(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_off.png");
-			images_array.now_playing_0 = themeImg(theme_img_path + "\\icons\\"+adapted_color_theme+"now_playing_on.png");
-		}
+        for(var pmKey in PM_ICON_GLYPHS) {
+            images_array[pmKey] = pmIcon(PM_ICON_GLYPHS[pmKey]);
+        }
+        images_array.now_playing_1 = pmIcon(0xE8A4);
+        images_array.now_playing_0 = images_array.now_playing_1;
 		return images_array;
 	};
 
@@ -2834,8 +2876,14 @@ function get_colors() {
 
 function on_font_changed() {
 	g_pm_mdl2_font = null;
+	g_pm_mdl2_font_size = 0;
+	g_pm_icon_font = null;
+	g_pm_icon_font_size = 0;
+	g_pm_search_font = null;
+	g_pm_search_font_size = 0;
     get_font();
 	themeRebuildImages();
+	if(brw) brw.setIcons();
 	g_filterbox.setSize(ww, cFilterBox.h+2, g_fsize+2);
 	g_filterbox.onFontChanged();
     get_metrics();
