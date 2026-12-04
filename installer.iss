@@ -57,7 +57,7 @@ Name: "launchfb";   Description: "安装完成后启动 foobar2000";       Group
 
 [Components]
 Name: "theme";        Description: "Eole 主题核心（必需，脚本 / 图片 / 样式）"; Types: full custom; Flags: fixed
-Name: "fontsfluent";  Description: "Segoe Fluent Icons（Win11已自带，已安装则自动跳过）"; Types: full custom
+Name: "fontsfluent";  Description: "Segoe Fluent Icons（默认勾选；系统版本低于 1.56 时覆盖安装）"; Types: full custom
 Name: "lxbox";        Description: "Lxbox 洛雪音源脚本（必需）"; Types: full custom; Flags: fixed
 Name: "eolesettings"; Description: "eole-settings 个人配置面板"; Types: full custom
 Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（依赖插件）"; Types: full custom
@@ -100,11 +100,14 @@ Source: "{#Src}\assets\payload\theme.fth"; DestDir: "{code:GetProfileRoot}"; Fla
 Source: "{#Src}\assets\payload\DUI_Eole_x64.fth"; DestDir: "{code:GetThemesRoot}"; Flags: ignoreversion
 
 ; ---- 字体（默认勾选，系统级安装，需要管理员）----
-; png图标已不再使用，Segoe Fluent Icons 供 Win10 缺字时补位，默认勾选。
-; 释放到 C:\Windows\Fonts（{commonfonts}）。Check 先查是否已装（注册值或任一常见路径），
-; 已装则整条跳过——不复制、不覆盖、不注册，避免同一族名出现两份。
+; Segoe Fluent Icons 供 Win10 / 旧版 Win11 缺字时补位，默认勾选，装到 {commonfonts}。
+; 门控按版本：读 HKLM 里 "Segoe Fluent Icons (TrueType)" 实际指向的文件，读它的 TTF 版本，
+;   指向的文件丢了 / 版本 < 包内 1.56 → 安装（同名注册值被本包接管，指向包内文件）
+;   版本 >= 1.56 → 整条跳过（不复制、不覆盖、不注册）
+; 同一族名在注册表里只有一条值，所以是“接管”而不是“并存”；系统自带的 SegoeIcons.ttf
+; 文件本身不动（TrustedInstaller 保护，也不该动）。
 ; uninsneveruninstall：卸载时保留字体文件和注册值，字体继续可用。
-; FontInstall 让 Setup 在本次会话内注册字体，[Registry] 负责持久化。
+; FontInstall 让 Setup 在本次会话内注册字体，[Registry] 负责持久化；若本次没生效，重启后生效。
 Source: "{#Src}\assets\fonts\Segoe Fluent Icons.ttf"; DestDir: "{commonfonts}"; Components: fontsfluent; Check: NeedFontFluent; Flags: ignoreversion uninsneveruninstall; FontInstall: "Segoe Fluent Icons"
 
 [Registry]
@@ -129,21 +132,219 @@ var
 function AddFontResourceW(lpFilename: String): Integer;
   external 'AddFontResourceW@gdi32.dll stdcall';
 
-function FontValueExists(ValueName: String): Boolean;
+// ---- 字体版本门控 ----
+// 这两份 Segoe Fluent Icons 都没有版本资源（资源管理器里“文件版本”是空的），
+// 版本号只能解析 TTF 的 name 表取 nameID=5（形如 "Version 1.56"），折算成整数比较：1.56 → 1560。
+
+const
+  FontRegKey   = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts';
+  FontRegValue = 'Segoe Fluent Icons (TrueType)';
+  // 包内 assets\fonts\Segoe Fluent Icons.ttf 的版本（Version 1.56）。
+  // 换包内字体时必须同步改这个数字，否则门控会按旧版本判断。
+  BundledFontVer = 1560;
+
+var
+  FontRaw: AnsiString;   // 整个 TTF 的原始字节；AnsiString 按字节存取，不做编码转换
+
+// 取第 Off 个字节（0 基标号；AnsiString 是 1 基）
+function FB(Off: Integer): Integer;
+begin
+  Result := Ord(FontRaw[Off + 1]);
+end;
+
+// TTF 内部一律大端（高位在前），这里按大端拼
+function FontU16(Off: Integer): LongWord;
+begin
+  Result := (LongWord(FB(Off)) shl 8) or LongWord(FB(Off + 1));
+end;
+
+function FontU32(Off: Integer): LongWord;
+begin
+  Result := (LongWord(FB(Off)) shl 24)
+         or (LongWord(FB(Off + 1)) shl 16)
+         or (LongWord(FB(Off + 2)) shl 8)
+         or LongWord(FB(Off + 3));
+end;
+
+function LoadFontBytes(Path: String): Boolean;
+begin
+  Result := False;
+  FontRaw := '';
+  if not FileExists(Path) then
+    Exit;
+  if not LoadStringFromFile(Path, FontRaw) then
+    Exit;
+  if (Length(FontRaw) < 32) or (Length(FontRaw) > 16 * 1024 * 1024) then
+    Exit;
+  Result := True;
+end;
+
+// name 表里的字符串：platform 3 是 UTF-16BE，platform 1 是单字节。版本串都是 ASCII，
+// 这里只取可打印 ASCII，其余位置补空格，够解析就行。
+function FontStrBE(Start, Len: Integer): String;
+var
+  I, CU: Integer;
+begin
+  Result := '';
+  I := 0;
+  while I + 1 < Len do
+  begin
+    CU := (FB(Start + I) shl 8) or FB(Start + I + 1);
+    if (CU >= 32) and (CU < 127) then
+      Result := Result + Chr(CU)
+    else
+      Result := Result + ' ';
+    I := I + 2;
+  end;
+end;
+
+function FontStrANSI(Start, Len: Integer): String;
+var
+  I, CU: Integer;
+begin
+  Result := '';
+  for I := 0 to Len - 1 do
+  begin
+    CU := FB(Start + I);
+    if (CU >= 32) and (CU < 127) then
+      Result := Result + Chr(CU)
+    else
+      Result := Result + ' ';
+  end;
+end;
+
+function ParseVerNum(S: String): Integer;
+var
+  P, L, Major, Minor, Frac: Integer;
+begin
+  Result := 0;
+  L := Length(S);
+  P := 1;
+  while (P <= L) and ((S[P] < '0') or (S[P] > '9')) do
+    P := P + 1;
+  if P > L then
+    Exit;
+  Major := 0;
+  while (P <= L) and (S[P] >= '0') and (S[P] <= '9') do
+  begin
+    Major := Major * 10 + (Ord(S[P]) - 48);
+    P := P + 1;
+  end;
+  Minor := 0;
+  Frac := 0;
+  while (P <= L) and (S[P] <> '.') do
+    P := P + 1;
+  if P <= L then
+  begin
+    P := P + 1;
+    while (P <= L) and (S[P] >= '0') and (S[P] <= '9') and (Frac < 3) do
+    begin
+      Minor := Minor * 10 + (Ord(S[P]) - 48);
+      Frac := Frac + 1;
+      P := P + 1;
+    end;
+  end;
+  while Frac < 3 do
+  begin
+    Minor := Minor * 10;
+    Frac := Frac + 1;
+  end;
+  Result := Major * 1000 + Minor;
+end;
+
+// 读任一 TTF 的版本，失败返回 0
+function FontVersionOf(Path: String): Integer;
+var
+  I, NumTables, NameOff, Count, StrBase, Rec: Integer;
+  PlatID, NameID, Len, SOff, Ver3, Ver1: Integer;
+begin
+  Result := 0;
+  if not LoadFontBytes(Path) then
+    Exit;
+  if Length(FontRaw) < 12 then
+    Exit;
+  NumTables := Integer(FontU16(4));
+  if Length(FontRaw) < 12 + NumTables * 16 then
+    Exit;
+  NameOff := 0;
+  for I := 0 to NumTables - 1 do
+    if (Chr(FB(12 + I * 16)) = 'n')
+       and (Chr(FB(12 + I * 16 + 1)) = 'a')
+       and (Chr(FB(12 + I * 16 + 2)) = 'm')
+       and (Chr(FB(12 + I * 16 + 3)) = 'e') then
+    begin
+      NameOff := Integer(FontU32(12 + I * 16 + 8));
+      Break;
+    end;
+  if NameOff <= 0 then
+    Exit;
+  Count := Integer(FontU16(NameOff + 2));
+  StrBase := NameOff + Integer(FontU16(NameOff + 4));
+  Ver3 := 0;
+  Ver1 := 0;
+  for I := 0 to Count - 1 do
+  begin
+    Rec := NameOff + 6 + I * 12;
+    if Rec + 11 > Length(FontRaw) then
+      Break;
+    PlatID := Integer(FontU16(Rec));
+    NameID := Integer(FontU16(Rec + 6));
+    Len := Integer(FontU16(Rec + 8));
+    SOff := Integer(FontU16(Rec + 10));
+    if (NameID = 5) and (Len > 0) and (StrBase + SOff + Len <= Length(FontRaw)) then
+    begin
+      if (PlatID = 3) and (Ver3 = 0) then
+        Ver3 := ParseVerNum(FontStrBE(StrBase + SOff, Len))
+      else if (PlatID = 1) and (Ver1 = 0) then
+        Ver1 := ParseVerNum(FontStrANSI(StrBase + SOff, Len));
+    end;
+  end;
+  if Ver3 > 0 then
+    Result := Ver3
+  else
+    Result := Ver1;
+end;
+
+// 注册值实际指向的字体文件；没有注册值返回空串。注册值可能只写文件名，按 Fonts 目录补全。
+function FontRegPath: String;
 var
   S: String;
 begin
-  Result := RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts', ValueName, S)
-         or RegQueryStringValue(HKCU, 'Software\Microsoft\Windows NT\CurrentVersion\Fonts', ValueName, S);
+  Result := '';
+  if not RegQueryStringValue(HKLM, FontRegKey, FontRegValue, S) then
+    if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows NT\CurrentVersion\Fonts', FontRegValue, S) then
+      Exit;
+  S := Trim(S);
+  if S = '' then
+    Exit;
+  if Pos(':', S) = 0 then
+    S := ExpandConstant('{commonfonts}\') + ExtractFileName(S);
+  Result := S;
 end;
 
 function NeedFontFluent: Boolean;
+var
+  P: String;
+  V, V2: Integer;
 begin
-  Result := not (
-    FontValueExists('Segoe Fluent Icons (TrueType)') or
-    FileExists(ExpandConstant('{commonfonts}\SegoeIcons.ttf')) or
-    FileExists(ExpandConstant('{commonfonts}\Segoe Fluent Icons.ttf'))
-  );
+  P := FontRegPath;
+  if P <> '' then
+  begin
+    // 注册值指向的文件丢了：直接重装，写入即接管这条注册值
+    if not FileExists(P) then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Result := FontVersionOf(P) < BundledFontVer;
+    Exit;
+  end;
+  // 没有注册值（少见）：取两个常见路径里较高的版本做比较
+  V := FontVersionOf(ExpandConstant('{commonfonts}\SegoeIcons.ttf'));
+  V2 := FontVersionOf(ExpandConstant('{commonfonts}\Segoe Fluent Icons.ttf'));
+  if V2 > V then
+    V := V2;
+  Result := V < BundledFontVer;
 end;
 
 procedure RegisterBundledFonts;
