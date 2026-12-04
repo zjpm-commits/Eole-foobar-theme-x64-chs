@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.04-1218",
-    "generated":  "2026-12-04T04:18:46Z",
+    "version":  "2026.12.04-1454",
+    "generated":  "2026-12-04T06:54:30Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
                  "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -2187,9 +2187,9 @@
                   },
                   {
                       "path":  "Eole/js/smoothplaylist.js",
-                      "mtime":  1796263936,
-                      "md5":  "10cef18bdee28a612933c971f65ecde6",
-                      "md5lf":  "10cef18bdee28a612933c971f65ecde6"
+                      "mtime":  1796367046,
+                      "md5":  "1a6a9d66d1a2296b57cbdcda0961c60a",
+                      "md5lf":  "1a6a9d66d1a2296b57cbdcda0961c60a"
                   },
                   {
                       "path":  "Eole/js/smoothplaylistmanager.js",
@@ -2211,9 +2211,9 @@
                   },
                   {
                       "path":  "Eole/js/title_bar.js",
-                      "mtime":  1796353061,
-                      "md5":  "42b48c80a3609520d206453cd602c3c3",
-                      "md5lf":  "eb963b9e8744bbbd69f1cbf86129c820"
+                      "mtime":  1796367018,
+                      "md5":  "d87745a09c818df2dd744e16eddb9d84",
+                      "md5lf":  "88c146121dda0eee52754ee101e202ed"
                   },
                   {
                       "path":  "Eole/js/TrackInfo.js",
