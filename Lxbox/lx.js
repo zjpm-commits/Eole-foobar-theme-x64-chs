@@ -690,7 +690,7 @@
      ====================================================================== */
   /* 面板自己的模块文件：绝不能被当成音源脚本加载。
      和 main.js 的 MODULE_NAMES 必须一致（v1.9.18 起多了 tagwriter.js）。 */
-  var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'providers.js', 'lx.js', 'main.js'];
+  var MODULE_FILES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
 
   function trimSlash(p) {
     return String(p || '').replace(/[\\\/]+$/, '');
@@ -1019,10 +1019,6 @@
         }
       }
     };
-  }
-
-  function buildPayload(rt, source, musicInfo, quality) {
-    return buildPayloadFor(rt, source, musicInfo, pickQuality(rt, source, quality));
   }
 
   /* 取链质量回退链：首选质量失败（直链过期、VIP 限制、206 探测被拒等）时逐级降级。

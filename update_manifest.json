@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.04-0949",
-    "generated":  "2026-12-04T01:49:51Z",
+    "version":  "2026.12.04-1104",
+    "generated":  "2026-12-04T03:04:28Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
                  "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -2115,9 +2115,9 @@
                   },
                   {
                       "path":  "Eole/js/controls.js",
-                      "mtime":  1796347440,
-                      "md5":  "3642d88bbc658612ac84fd3e9beece9c",
-                      "md5lf":  "acad7b1f987948ebbca17ed4baada674"
+                      "mtime":  1796353431,
+                      "md5":  "66fe6df3d97a60e5a6e80a8695aba896",
+                      "md5lf":  "af0d1616e55c13ecc90822a688d8d321"
                   },
                   {
                       "path":  "Eole/js/coverpanel.js",
@@ -2199,9 +2199,9 @@
                   },
                   {
                       "path":  "Eole/js/theme_common.js",
-                      "mtime":  1796263936,
-                      "md5":  "19e168d995f01140bcaff59995275629",
-                      "md5lf":  "5373b45339cb4a0a4d716619e3c6e97e"
+                      "mtime":  1796353013,
+                      "md5":  "27af09d2415c67bd2c7ab6a09b0a8ecb",
+                      "md5lf":  "297e0b43fbb88cc3e3c763b5957f67d9"
                   },
                   {
                       "path":  "Eole/js/theme_settings.js",
@@ -2211,9 +2211,9 @@
                   },
                   {
                       "path":  "Eole/js/title_bar.js",
-                      "mtime":  1796263936,
-                      "md5":  "0e15730a958da7627d5ff2d928d74e5b",
-                      "md5lf":  "ca499678fcdb66f59fc0a9c95dcf7ad7"
+                      "mtime":  1796353061,
+                      "md5":  "42b48c80a3609520d206453cd602c3c3",
+                      "md5lf":  "eb963b9e8744bbbd69f1cbf86129c820"
                   },
                   {
                       "path":  "Eole/js/TrackInfo.js",
@@ -2235,9 +2235,9 @@
                   },
                   {
                       "path":  "Lxbox/lx.js",
-                      "mtime":  1794649650,
-                      "md5":  "8bd8deb86d31428f627298d63c396d8b",
-                      "md5lf":  "8bd8deb86d31428f627298d63c396d8b"
+                      "mtime":  1796353013,
+                      "md5":  "e496e27fe2c975e213488cd243f706ab",
+                      "md5lf":  "e496e27fe2c975e213488cd243f706ab"
                   },
                   {
                       "path":  "Lxbox/lxbox-logo.png",
@@ -2253,9 +2253,9 @@
                   },
                   {
                       "path":  "Lxbox/main.js",
-                      "mtime":  1796088610,
-                      "md5":  "40130f21881fab7ec166084ae779419e",
-                      "md5lf":  "40130f21881fab7ec166084ae779419e"
+                      "mtime":  1796353013,
+                      "md5":  "d4f16bbe35521888219ad1ca97b090d7",
+                      "md5lf":  "d4f16bbe35521888219ad1ca97b090d7"
                   },
                   {
                       "path":  "Lxbox/providers.js",

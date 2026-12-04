@@ -2454,11 +2454,6 @@ function embedCoverToFile(track, path, coverFile, fields) {
   return TAG_WRITER.embedCoverToFile(track, path, coverFile, fields);
 }
 
-function hasEmbeddedCover(path) {
-  if (!TAG_WRITER) return false;
-  return TAG_WRITER.hasEmbeddedCover(path);
-}
-
 function pushCoverTo(track, dest, handle) {
   if (!PUSH_COVER || !dest) return Promise.resolve(0);
 

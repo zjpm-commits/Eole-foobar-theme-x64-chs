@@ -2008,7 +2008,7 @@ function on_mouse_rbtn_up(x, y){
         return true;
 }
 /* ===== 窗口外观控制项：原生边框与标题栏 / 原生菜单栏 / 原生状态栏 =====
-   实现已下沉到 theme_common.js（chromeRead / chromeWrite / chromeApply），
+   实现已下沉到 theme_common.js（chromeRead / chromeApply），
    主题设置页与标题栏共用同一份逻辑和同一个配置文件。 */
 function draw_settings_menu(x,y){
         var _menu = window.CreatePopupMenu();

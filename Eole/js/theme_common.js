@@ -1548,26 +1548,13 @@ hideDuiBars();
 window.SetTimeout(hideDuiBars, 300);
 window.SetTimeout(hideDuiBars, 1500);
 
-/* ===== 兼容层：旧的 chromeRead / chromeWrite / chromeApply =====
+/* ===== 兼容层：旧的 chromeRead / chromeApply =====
    标题栏和主题设置页都是「先读一份状态、改一项、再整体交回来」的写法。
    这里把交回来的那几个键合并到盘上最新状态（而不是整体覆盖），于是两个面板写同一批键
    也不会把对方刚改的值顶掉。 */
-function chromeDefaults() {
-	var s = winCfgDefaults();
-	return { frame: s.frame, menu: s.menu, status: s.status };
-}
 function chromeRead() {
 	var s = winCfgRead();
 	return { frame: !!s.frame, menu: !!s.menu, status: !!s.status };
-}
-function chromeWrite(st) {
-	var s = winCfgRead();
-	if (st) {
-		if (typeof st.frame === 'boolean') s.frame = st.frame;
-		if (typeof st.menu === 'boolean') s.menu = st.menu;
-		if (typeof st.status === 'boolean') s.status = st.status;
-	}
-	winCfgWriteRaw(s);
 }
 function chromeApply(st) {
 	return winCfgSync(function (s) {
@@ -3174,7 +3161,6 @@ String.prototype.removeAccents = function() {
 
 var g_instancetype = window.InstanceType;
 
-var g_hires_display = false;
 var g_hires_checked = false;
 
 
@@ -3367,7 +3353,6 @@ function themeUiScale() {
 	/* 5% 一档，拖动窗口/滚轮时不会每个像素都重建整批图 */
 	return Math.max(1, Math.round(s * 20) / 20);
 }
-function themePx(n) { return Math.round(n * themeUiScale()); }
 function themeImg(path, force, maxSide) {
 	if (!path) return null;
 	var s = themeUiScale();
@@ -4907,7 +4892,6 @@ var RAIL_W_COLLAPSED = 47;    /* 折叠兜底宽度；实际跟随 CoverPanel �
 var RAIL_BREAK_W = 800;       /* 基准折叠阈值；实际阈值 = 此值 + 展开宽度增量 */
 var RAIL_TITLEBAR_H_SMALL = 36; /* 折叠侧边栏的单行标题栏：与常规紧凑同高 */
 var RAIL_TITLEBAR_H_BIG = 50;   /* 4K 适配倍率下与加宽紧凑同高 */
-var RAIL_TITLEBAR_H = 36;       /* 兼容旧引用：取常规态，实际高度请用 railTitlebarH() */
 
 function railPrefPath() { return SettingsPath + 'SIDEBARCOLLAPSED_'; }
 

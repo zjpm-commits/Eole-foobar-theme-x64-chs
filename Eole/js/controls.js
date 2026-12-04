@@ -117,13 +117,10 @@ var g_text_title_prefix="";
 var time_e = fb.TitleFormat("%playback_time%");
 var time_t = fb.TitleFormat("$if(%length_seconds%,%length_seconds%,'直播中')");
 var time_r = fb.TitleFormat("$if(%length%,-%playback_time_remaining%,%playback_time%)");
-var tf_elapsed_seconds = fb.TitleFormat("$if2(%playback_time_seconds%,'直播中')");
-var tf_title = fb.TitleFormat("%title%");
 function make_tf_rating(){
 	return fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)");
 }
 var tf_rating = make_tf_rating();
-var elapsed_seconds = -1;
 var TimeElapsed=".";var TimeRemaining=".";var TimeTotal=".";var text_length="";
 var TimeTotalSeconds = 0;
 var repaint_volume,repaint_progress = false;
@@ -338,11 +335,6 @@ function rating_target_track(){
 function rating_button(){
 	try { return buttons_right ? buttons_right.Rating : null; } catch(e) { return null; }
 }
-function ratingButtonContains(x, y){
-	var btn = rating_button();
-	if(!btn || btn.hide || btn.state == ButtonStates.hide) return false;
-	return btn.containXY(x, y);
-}
 /* 点击评级星：弹出原生 0–5 菜单，当前值打勾；选择后立即写入。 */
 function openRatingPopup(){
 	if(!properties.displayRating) return false;
@@ -398,7 +390,6 @@ function applyRatingValue(n){
 	}, 350);
 }
 
-var g_ctl_img_cache = {};
 function ctl_ui_scale(){
 	var s = 1;
 	try {
@@ -496,25 +487,8 @@ function title_line_height(gr, txt, font){
 	if (!(th > 0)) th = 16;
 	return Math.ceil(th) + 2;
 }
-function ctl_img(path){
-	var key = path + "|" + g_ctl_scale;
-	if(g_ctl_img_cache[key]) return g_ctl_img_cache[key];
-	var im = gdi.Image(path);
-	if(im && g_ctl_scale !== 1){
-		var w = Math.max(1, Math.round(im.Width * g_ctl_scale));
-		var h = Math.max(1, Math.round(im.Height * g_ctl_scale));
-		try {
-			var rs = im.Resize(w, h, 1);
-			if(rs) im = rs;
-		} catch(eR) {}
-	}
-	g_ctl_img_cache[key] = im;
-	return im;
-}
-
 function build_images(){
 	g_ctl_scale = ctl_ui_scale();
-	g_ctl_img_cache = {};
 	/* 滑块圆点/轨道厚度也跟着倍率走，否则大图标配细线 */
 	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(10);
 	progress_vars.ellipse_diameter_hover = ctl_px(15);
@@ -525,7 +499,6 @@ function build_images(){
 	progress_vars.ellipse_line_width = volume_vars.ellipse_line_width = Math.max(1, 1.55 * g_ctl_scale);
 	progress_vars.ellipse_margin_top = -Math.ceil(progress_vars.ellipse_diameter / 2);
 	volume_vars.ellipse_margin_top = -Math.ceil(volume_vars.ellipse_diameter / 2);
-	if(properties.darklayout) var theme_path = "controls_Dark"; else var theme_path = "controls_Light";
 	/* 传输键与音量键已全部字形化：不再加载 PNG，也不保留回退图。 */
 	play_img_hover = play_img = pause_img_hover = pause_img = null;
 	prev_img_hover = prev_img = next_img_hover = next_img = null;
