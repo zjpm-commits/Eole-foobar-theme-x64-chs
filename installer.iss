@@ -10,6 +10,8 @@
 #define MyAppPublisher "Eole-foobar-theme-x64-chs"
 #define MyAppURL "https://github.com/Ottodix/Eole-foobar-theme"
 #define Src "C:\Users\Administrator\Documents\GitHub\Eole-foobar-theme-x64-chs"
+; 构建日期：编译时自动取当天，写入产品版本（如 2026.12.04）
+#define BuildDate GetDateTimeString('yyyy.mm.dd','-',':')
 
 ; 安装模式勾选项文案（[Code] 里预勾选时按这段文字定位任务）
 #define MESS_STD  "标准安装（勾选＝配置写入 AppData\foobar2000-v2，不勾＝写入程序目录下 profile）"
@@ -18,11 +20,14 @@
 
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
-AppName={#MyAppName}
-AppVersion={#MyAppVersion}
-AppVerName={#MyAppName} {#MyAppVersion}
-AppPublisher={#MyAppPublisher}
-AppPublisherURL={#MyAppURL}
+AppName=Foobar Eole x64 theme
+AppVersion=1.2.3b25chs
+AppVerName=Foobar Eole x64 theme v1.2.3b25chs
+AppPublisher=zjpm（QQ 414901338）
+AppCopyright=(C) 2020-2026 Ottodix & zjpm (x64)
+AppPublisherURL=https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs
+VersionInfoVersion=1.2.3.25
+VersionInfoProductVersion={#BuildDate}
 DefaultDirName={code:GetDefaultFb2kRoot}
 UsePreviousAppDir=yes
 AppendDefaultDirName=no
@@ -31,7 +36,6 @@ DisableProgramGroupPage=yes
 OutputDir=release
 OutputBaseFilename=Eole_x64_v{#MyAppVersion}_setup
 SetupIconFile={#Src}\assets\setup.ico
-UninstallIconFile={#Src}\assets\setup.ico
 Compression=lzma2/max
 SolidCompression=yes
 ArchitecturesInstallIn64BitMode=x64compatible
