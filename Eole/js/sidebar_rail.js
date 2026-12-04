@@ -1,4 +1,9 @@
-﻿/* ============================================================================
+﻿/* 本面板使用 Direct2D 渲染：必须放在脚本第一行、任何 include / gdi.Font / gdi.Image 之前，
+   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
+   折叠态悬停灰圆用字形淡显，颜色 alpha 在 GDI 的 DrawText 里会被丢掉，靠 D2D 才生效。 */
+window.DrawMode = 1;
+
+/* ============================================================================
    折叠侧边栏 —— 第 4 种标题栏布局的左侧常驻入口
    ----------------------------------------------------------------------------
    这个面板由 DUI 布局里的一个 JSplitter 元素提供，caption / Name 必须是
@@ -148,13 +153,66 @@ function get_colors() {
         colors.rail_hover = GetGrey(255, 42);
         colors.rail_active = GetGrey(255, 26);
         colors.rail_scroll = GetGrey(255, 55);
+        /* 折叠态灰圆与控制栏完全同色：悬停 255/50、按下档 255/80 */
+        colors.rail_circle_hover = GetGrey(255, 50);
+        colors.rail_circle_active = GetGrey(255, 80);
     } else {
         colors.rail_hover = GetGrey(0, 22);
         colors.rail_active = GetGrey(0, 12);
         colors.rail_scroll = GetGrey(0, 110);
+        colors.rail_circle_hover = GetGrey(0, 27);
+        colors.rail_circle_active = GetGrey(0, 45);
     }
     colors.rail_txt = colors.normal_txt;
     colors.rail_txt_dim = colors.faded_txt;
+}
+
+/* 折叠态悬停阴影：与控制栏同一套做法——Segoe Fluent Icons 的 CircleFill（E978）字形淡显。
+   E9A0 在字体里不存在（官方表里 E9A1 是 TapAndSend），误用会画成方框。
+   系数按「和控制栏的圆一样大」定：折叠方块约 34px × 1.06 ≈ 36px，与控制栏 41×0.88 同直径。 */
+var RAIL_HOVER_CIRCLE_GLYPH = '\uE978';
+var RAIL_HOVER_CIRCLE_SCALE = 1.06;
+var g_rail_circleFonts = {};
+
+function railCircleFont(px) {
+    px = Math.max(2, Math.round(px));
+    if (typeof g_rail_circleFonts[px] === 'undefined') {
+        try { g_rail_circleFonts[px] = g_rail_glyphOk ? gdi.Font('Segoe Fluent Icons', px) : null; }
+        catch (eRC) { g_rail_circleFonts[px] = null; }
+    }
+    return g_rail_circleFonts[px];
+}
+
+/* 圆画在方块中心：绘制矩形放大到容得下字形布局盒，否则圆会被方块矩形裁掉上下边。
+   字体缺字时返回 false，调用方退回原来的圆角矩形底色。 */
+function railDrawHoverCircle(gr, r, col) {
+    var px = Math.min(r.w, r.h) * RAIL_HOVER_CIRCLE_SCALE;
+    var f = railCircleFont(px);
+    if (!f) return false;
+    var box = Math.ceil(Math.max(px * 1.6, r.w, r.h));
+    var cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+    gr.DrawText(RAIL_HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
+        DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+    return true;
+}
+
+/* 展开态文字下划线：参考设置页「图标下方一条线」的口径——2px 高、宽度随文字实测、
+   颜色用主题赭红，纵向压在文字底边之下、收在行内不越界。 */
+function railDrawTextUnderline(gr, tx, text, font, r) {
+    if (!font) return;
+    var tw = 0;
+    try { tw = Number(gr.CalcTextWidth(text, font)) || 0; } catch (eUW) { tw = 0; }
+    if (!(tw > 0)) return;
+    var maxW = Math.max(1, r.x + r.w - tx - 8);
+    if (tw > maxW) tw = maxW;
+    var th = 0;
+    try { th = Number(gr.CalcTextHeight(text, font)) || 0; } catch (eUH) { th = 0; }
+    if (!(th > 0)) { try { th = Number(font.Height) || 0; } catch (eUH2) { th = 0; } }
+    if (!(th > 0)) th = Math.round((g_rail.iconH || 20) * 0.8);
+    var lh = Math.max(2, Math.round(2 * (g_rail.scale || 1)));
+    var ly = r.y + Math.round((r.h + th) / 2) + 2;
+    if (ly + lh > r.y + r.h) ly = r.y + r.h - lh;
+    gr.FillSolidRect(tx, ly, tw, lh, colors.rail_accent);
 }
 
 /* ---------------------------------------------------------------- 尺寸/布局 */
@@ -355,31 +413,48 @@ function railDrawItem(gr, i, iconFont, labelFont) {
     var hover = (g_rail.hover === i);
     /* 折叠态：圆角正方形底块；展开态：整行文字条，圆角随字号放大 */
     var rad = railExpanded() ? railExpandedRadius() : railCellRadius(r);
+    var iconBox = g_rail.iconBox || 24;
+    var iconX = railIconX();
 
-    if (active) {
-        gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_active);
-        /* 左侧激活条：与 Win11 播放器同款，3px、上下各缩 6px */
-        gr.FillSolidRect(0, r.y + 6, 3, Math.max(1, r.h - 12), colors.rail_accent);
-    } else if (hover) {
-        gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
+    if (railExpanded()) {
+        /* 展开态：阴影只垫在图标那一块，直径取折叠态同一个方块边长，两态完全一样大 */
+        var cs = railCellSize();
+        var iconRect = {
+            x: Math.round(iconX + (iconBox - cs) / 2),
+            y: Math.round(r.y + (r.h - cs) / 2),
+            w: cs, h: cs
+        };
+        if (active) railDrawHoverCircle(gr, iconRect, colors.rail_circle_active);
+        else if (hover) railDrawHoverCircle(gr, iconRect, colors.rail_circle_hover);
+    } else {
+        if (active) {
+            /* 选中态底色同样字符化：折叠态画灰圆 */
+            if (!railDrawHoverCircle(gr, r, colors.rail_circle_active))
+                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_active);
+        } else if (hover) {
+            if (!railDrawHoverCircle(gr, r, colors.rail_circle_hover))
+                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
+        }
     }
+    /* 左侧激活条：与 Win11 播放器同款，3px、上下各缩 6px */
+    if (active) gr.FillSolidRect(0, r.y + 6, 3, Math.max(1, r.h - 12), colors.rail_accent);
 
     var txt = active ? colors.normal_txt : colors.rail_txt;
-    /* 折叠态图标盒就是方形底块；展开态仍是左侧 24px 图标盒 + 右侧文字 */
-    var iconX = railIconX();
-    var iconBox = g_rail.iconBox || 24;
+    /* 折叠态图标盒就是方形底块；展开态仍是左侧图标盒 + 右侧文字 */
     var drawX = railExpanded() ? iconX : r.x;
     var drawW = railExpanded() ? iconBox : r.w;
     var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
     var drawH = railExpanded() ? iconBox : r.h;
     if (iconFont) {
-        gr.GdiDrawText(item.glyph, iconFont, txt, drawX, drawY, drawW, drawH,
+        gr.DrawText(item.glyph, iconFont, txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + 10;
         var tw = Math.max(10, r.x + r.w - tx - 8);
-        gr.GdiDrawText(item.label, labelFont, txt, tx, r.y, tw, r.h,
+        /* 展开态把整行底色换成文字下划线（悬停 / 选中都画） */
+        if (active || hover) railDrawTextUnderline(gr, tx, item.label, labelFont, r);
+        gr.DrawText(item.label, labelFont, txt, tx, r.y, tw, r.h,
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
 }
@@ -433,31 +508,40 @@ function railWarn(kind) {
 /* 顶部折叠按钮：与 7 个入口共用一行高度；折叠态图标随侧栏宽度左右居中 */
 function railDrawHeader(gr, iconFont, labelFont) {
     var r = railHeaderRect();
-    /* 展开态：图标 + 文字是一个整体按钮，悬停底色铺满整条；
-       折叠态：只剩图标，用一个和入口一致的圆角正方形底块 */
-    if (g_rail.hoverHeader) {
-        if (railExpanded()) {
-            gr.FillRoundRect(r.x, r.y + 4, r.w, Math.max(4, r.h - 8),
-                railExpandedRadius(), railExpandedRadius(), colors.rail_hover);
-        } else {
-            var rad = railCellRadius(r);
-            gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
-        }
-    }
     var iconX = railIconX();
     var iconBox = g_rail.iconBox || 24;
+    /* 展开态：阴影只垫图标那一块（与折叠态同一套字符灰圆），文字用下划线表示悬停；
+       折叠态：只剩图标，用一个和入口一致的字符灰圆底块 */
+    if (g_rail.hoverHeader) {
+        if (railExpanded()) {
+            /* 与折叠态同直径：方块边长取 railCellSize() */
+            var csH = railCellSize();
+            var hIconRect = {
+                x: Math.round(iconX + (iconBox - csH) / 2),
+                y: Math.round(r.y + (r.h - csH) / 2),
+                w: csH, h: csH
+            };
+            railDrawHoverCircle(gr, hIconRect, colors.rail_circle_hover);
+        } else {
+            var rad = railCellRadius(r);
+            /* 折叠态与入口同一套字符灰圆（与控制栏同色），字体缺字才退回圆角方块 */
+            if (!railDrawHoverCircle(gr, r, colors.rail_circle_hover))
+                gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
+        }
+    }
     var drawX = railExpanded() ? iconX : r.x;
     var drawW = railExpanded() ? iconBox : r.w;
     var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
     var drawH = railExpanded() ? iconBox : r.h;
     if (iconFont) {
-        gr.GdiDrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
+        gr.DrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
     /* 展开态在图标右侧补一行字，起点与下面各入口的文字同一条竖线 */
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + 10;
-        gr.GdiDrawText('折叠边栏', labelFont, colors.rail_txt, tx, r.y, Math.max(10, ww - tx - 8), r.h,
+        if (g_rail.hoverHeader) railDrawTextUnderline(gr, tx, '折叠边栏', labelFont, r);
+        gr.DrawText('折叠边栏', labelFont, colors.rail_txt, tx, r.y, Math.max(10, ww - tx - 8), r.h,
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
     }
 }

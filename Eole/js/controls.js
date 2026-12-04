@@ -1,4 +1,9 @@
-﻿var colors = {};
+﻿/* 本面板使用 Direct2D 渲染：必须放在脚本第一行、任何 gdi.Font/gdi.Image 之前，
+   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
+   文本用 gr.DrawText（DirectWrite），颜色 alpha 直接生效——字形做悬停底色依赖这一点。 */
+window.DrawMode = 1;
+
+var colors = {};
 var properties = {
 	panelName: 'controls',
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
@@ -438,6 +443,59 @@ function ctl_ui_scale(){
 	return Math.max(1, Math.round(s * 20) / 20);
 }
 function ctl_px(n){ return Math.round(n * g_ctl_scale); }
+
+/* 悬停提示：不改字形颜色，改为在按钮上垫一个半透明圆（hover / down 两档）。
+   圆用 Segoe Fluent Icons 的 CircleFill 字形（EA3B）画：本面板已是 D2D，gr.DrawText 走
+   DirectWrite，颜色里的 alpha 直接生效，字形自带灰度抗锯齿，边缘平滑。
+   圆的大小统一以上一首/下一首按钮（ctl_px(41)）为基准，右侧按钮区不再按自身 32px 算，
+   避免那一排的圆明显偏小；迷你栏（21px 小键）仍按自身尺寸，否则圆会撑出按钮。
+   圆用 DT_CENTER|DT_VCENTER 居中在按钮中心，绘制矩形放大到能容纳字形布局盒，防止被裁。
+   透明度参考 title_bar.js 的 titlebar_btn_hover_bg（深色 255/50，浅色 0/27），按下态再加一档。
+   只对 hover/down 生效，常态什么都不画，激活态继续靠字形颜色区分。 */
+var HOVER_CIRCLE_GLYPH = '\uEA3B';          /* CircleFill（EA3B）；E9A0 在字体里不存在，会画成方框 */
+var HOVER_CIRCLE_SCALE = 0.88;              /* 圆字号 = 基准短边 × 该系数，比图标大一圈 */
+var HOVER_CIRCLE_REF = 41;                  /* 基准短边 = 上一首/下一首按钮边长（设计像素） */
+var HOVER_CIRCLE_REF_MIN = 0.75;            /* 自身短边不足基准的该比例时按自身算（迷你栏 21px） */
+var g_hover_circle_fonts = {};
+function hover_circle_font(px){
+	px = Math.max(2, Math.round(px));
+	if(typeof g_hover_circle_fonts[px] === 'undefined'){
+		try { g_hover_circle_fonts[px] = g_transport_glyph_ok ? gdi.Font('Segoe Fluent Icons', px) : null; }
+		catch(eHCF) { g_hover_circle_fonts[px] = null; }
+	}
+	return g_hover_circle_fonts[px];
+}
+function hover_circle_px(rc_w, rc_h){
+	var ref = ctl_px(HOVER_CIRCLE_REF);
+	var own = Math.min(rc_w, rc_h);
+	/* 小键（迷你栏 21px）按自身，正常按钮一律取基准，右侧按钮区因此与传输键同大 */
+	return (own < ref * HOVER_CIRCLE_REF_MIN ? own : ref) * HOVER_CIRCLE_SCALE;
+}
+function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
+	var px = hover_circle_px(rc_w, rc_h);
+	var f = hover_circle_font(px);
+	if(!f) return;
+	var col;
+	if(btn.state == ButtonStates.down)
+		col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
+	else
+		col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
+	/* 矩形只负责居中；放大到容得下字形布局盒，避免圆被按钮矩形裁掉上下边 */
+	var box = Math.ceil(Math.max(px * 1.6, rc_w, rc_h));
+	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
+	gr.DrawText(HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
+		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+}
+/* D2D 的 DrawText 会按矩形裁剪；标题/艺术家/时长这几行原先用 10px 高的矩形
+   （GDI 时代只是给 DT_CALCRECT 当占位，并不真正绘制），落绘制后高度不够会把字脚裁掉。
+   这里按字体实测行高给高度，顶边保持不变。 */
+function title_line_height(gr, txt, font){
+	var th = 0;
+	try { th = Number(gr.CalcTextHeight(txt, font)) || 0; } catch (eTLH) {}
+	if (!(th > 0)) { try { th = Number(font.Height) || 0; } catch (eTLH2) {} }
+	if (!(th > 0)) th = 16;
+	return Math.ceil(th) + 2;
+}
 function ctl_img(path){
 	var key = path + "|" + g_ctl_scale;
 	if(g_ctl_img_cache[key]) return g_ctl_img_cache[key];
@@ -1203,38 +1261,39 @@ function on_paint(gr) {
             if (properties.showTrackPrefix)
                 title_prefix_length = g_panel.get_title_prefix_length(gr);
             //prefix text (discnum.tracknum)
+            var th_title = title_line_height(gr, scheduler_string+g_text_title, font_adjusted);
             if (properties.showTrackPrefix)
-                gr.GdiDrawText(g_text_title_prefix, font_adjusted , colors.normal_txt, progress_margin_left, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, 10,  DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-			gr.GdiDrawText(scheduler_string+g_text_title, font_adjusted , colors.normal_txt, progress_margin_left+title_prefix_length, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, 10,  DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                gr.DrawText(g_text_title_prefix, font_adjusted , colors.normal_txt, progress_margin_left, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, th_title,  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
+			gr.DrawText(scheduler_string+g_text_title, font_adjusted , colors.normal_txt, progress_margin_left+title_prefix_length, margin_top_adapted + title_margin_top, ww_progress - timeInfo_length, th_title,  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
             if (!mini_controlbar.isActive() && properties.twoLinesDetails)
-                gr.GdiDrawText(g_text_second_line, g_font.normal, colors.normal_txt_secondary, progress_margin_left, margin_top_adapted + title_margin_top + (mini_controlbar.isActive()||layout_state.isEqual(1)?14:16), ww_progress - timeInfo_length, 10,  DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                gr.DrawText(g_text_second_line, g_font.normal, colors.normal_txt_secondary, progress_margin_left, margin_top_adapted + title_margin_top + (mini_controlbar.isActive()||layout_state.isEqual(1)?14:16), ww_progress - timeInfo_length, title_line_height(gr, g_text_second_line, g_font.normal),  DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
 
             var title_length = g_panel.get_title_length(gr)+title_prefix_length;
-			gr.GdiDrawText(g_text_artist, font_adjusted_italic , colors.normal_txt, progress_margin_left+title_length +((layout_state.isEqual(0))?4:2), margin_top_adapted + artist_margin_top, ww_progress - title_length - timeInfo_length, 10, DT_LEFT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+			gr.DrawText(g_text_artist, font_adjusted_italic , colors.normal_txt, progress_margin_left+title_length +((layout_state.isEqual(0))?4:2), margin_top_adapted + artist_margin_top, ww_progress - title_length - timeInfo_length, title_line_height(gr, g_text_artist, font_adjusted_italic), DT_LEFT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
 			var artist_length = g_panel.get_artist_length(gr);
 			showTitleTooltip = (title_length+artist_length > ww_progress - timeInfo_length);
 
 			g_panel.set_fullTitle_length(gr);
 
-			if(!is_over_panel || layout_state.isEqual(0)) gr.GdiDrawText(text_length+" ", font_adjusted_italic , colors.normal_txt, progress_margin_left, margin_top_adapted + time_margin_top, ww_progress+3, 10, DT_RIGHT | DT_BOTTOM | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+			if(!is_over_panel || layout_state.isEqual(0)) gr.DrawText(text_length+" ", font_adjusted_italic , colors.normal_txt, progress_margin_left, margin_top_adapted + time_margin_top, ww_progress+3, title_line_height(gr, text_length+" ", font_adjusted_italic), DT_RIGHT | DT_BOTTOM | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 		} else if(!is_over_panel || layout_state.isEqual(0)) {
 			var elapsed_w = get_time_elapsed_width();
 			/* 时长文字以进度条中线为准垂直居中，字号/DPI 放大后不再往下坠 */
 			var time_box_top = margin_top_adapted + 1 + time_margin_top - 20;
 			if(properties.remaining_time)  {
-				gr.GdiDrawText(TimeElapsed, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				gr.DrawText(TimeElapsed, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 			} else {
-				gr.GdiDrawText(TimeRemaining, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+				gr.DrawText(TimeRemaining, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 			}
-			gr.GdiDrawText(TimeTotal, time_font, colors.normal_txt, progress_margin_left+ww_progress+15, time_box_top, get_time_total_width(), 40, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+			gr.DrawText(TimeTotal, time_font, colors.normal_txt, progress_margin_left+ww_progress+15, time_box_top, get_time_total_width(), 40, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		}
 	}
 	//Volume
 	if(VolumeSliderActive) {
 		if(layout_state.isEqual(1)) {
 			var vgf = volume_glyph_font();
-			if(vgf) gr.GdiDrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, colors.normal_txt,
+			if(vgf) gr.DrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, colors.normal_txt,
 				volume_vars.margin_left-ctl_px(20)-ctl_px(10), volume_vars.margin_top-ctl_px(10), ctl_px(20), ctl_px(20),
 				DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 		}
@@ -3591,13 +3650,13 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
         if(this.ratingGlyph){
             var rgf = rating_glyph_font(ctl_px(21));
             if(!rgf) return;
+            if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
             var rcol = colors.normal_txt;
-            if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt_secondary;
-            gr.GdiDrawText(RATING_GLYPHS.empty, rgf, rcol,
+            gr.DrawText(RATING_GLYPHS.empty, rgf, rcol,
                 real_x_position, this.y, this.w, this.h,
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
             var rnf = rating_num_font(ctl_px(8));
-            if(rnf) gr.GdiDrawText(String(rating_value()), rnf, rcol,
+            if(rnf) gr.DrawText(String(rating_value()), rnf, rcol,
                 real_x_position, this.y, this.w, this.h,
                 DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
             return;
@@ -3714,9 +3773,9 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			var vgf = volume_glyph_font();
 			if(!vgf) return;
 			if(vgf){
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				var vcol = colors.normal_txt;
-				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) vcol = colors.normal_txt_secondary;
-				gr.GdiDrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, vcol,
+				gr.DrawText(volume_glyph_for_level(volume_vars.gradvolume), vgf, vcol,
 					real_x_position, this.y, this.w, this.h,
 					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 				return;
@@ -3732,9 +3791,9 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				if(this.text == "播放"){
 					tg = (!fb.IsPaused && fb.IsPlaying) ? this.transportGlyphPause : this.transportGlyph;
 				}
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				var tcol = colors.normal_txt;
-				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) tcol = colors.normal_txt_secondary;
-				gr.GdiDrawText(tg, tgf, tcol, real_x_position, this.y, this.w, this.h,
+				gr.DrawText(tg, tgf, tcol, real_x_position, this.y, this.w, this.h,
 					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 				return;
 			}
@@ -3744,13 +3803,12 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			var rgf = right_glyph_font();
 			if(!rgf) return;
 			if(rgf){
+				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) draw_hover_circle(gr, this, real_x_position, this.y, this.w, this.h);
 				var rcol = colors.normal_txt;
-				if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt_secondary;
 				if(this.text == "乱序"){
 					var shuffle_on = (plman.PlaybackOrder==3 || plman.PlaybackOrder==4 || plman.PlaybackOrder==5 || plman.PlaybackOrder==6);
 					this.buttonGlyph = shuffle_on ? RIGHT_GLYPHS.shuffleOn : RIGHT_GLYPHS.shuffleOff;
 					rcol = shuffle_on ? colors.normal_txt : colors.normal_txt_secondary;
-					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
 				}
 				if(this.text == "循环"){
 					/* 三态：关闭 F5E7 / 全部 E8EE / 单曲 E8ED；随机与关闭共用“关闭”形，靠乱序键表达 */
@@ -3760,14 +3818,12 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 					else this.buttonGlyph = RIGHT_GLYPHS.repeatOff;
 					var repeat_on = (po==1 || po==2 || po==4) || (po==0 && properties.playandrandom);
 					rcol = repeat_on ? colors.normal_txt : colors.normal_txt_secondary;
-					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
 				}
 				if(this.text == "桌面歌词"){
 					/* 桌面歌词没有可查询的对外状态，按按钮点过的本地状态点亮 */
 					rcol = properties.desktopLyricOn ? colors.normal_txt : colors.normal_txt_secondary;
-					if(this.state == ButtonStates.hover || this.state == ButtonStates.down) rcol = colors.normal_txt;
 				}
-				gr.GdiDrawText(this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h,
+				gr.DrawText(this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h,
 					DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 				return;
 			}

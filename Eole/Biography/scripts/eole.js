@@ -266,6 +266,10 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
     this.fonDbleClick = fonDbleClick;
     this.N_img = N_img;
     this.H_img = H_img;   
+	this.glyph = "";
+	this.glyph_font = null;
+	this.glyph_col = null;
+	this.glyph_col_hover = null;
 	this.opacity = opacity;
 	this.first_draw=true;	
 	this.tooltip_activated = false;
@@ -291,7 +295,7 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
     this.draw = function (gr) {
 				
 		if(this.first_draw && this.text!="") {
-			this.w = gr.CalcTextWidth(this.text, g_font.normal)+this.N_img.Width;
+			this.w = gr.CalcTextWidth(this.text, g_font.normal)+(this.N_img ? this.N_img.Width : 0);
 		}
 		this.first_draw=false;		
 		
@@ -314,18 +318,22 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
         case ButtonStates.hide:
             return;
         }
-        switch (this.state)
-        {    
-        case ButtonStates.hover: 
-        default: 
-			gr.DrawImage(b_img, real_x_position, this.y, b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height,0,this.opacity);
-            break;            
-        }  
+
+        if (this.glyph && this.glyph_font) {
+            var gcol = (this.state == ButtonStates.hover)
+                ? (this.glyph_col_hover || this.glyph_col || colors.normal_txt)
+                : (this.glyph_col || colors.normal_txt);
+            gr.GdiDrawText(this.glyph, this.glyph_font, gcol,
+                real_x_position, this.y, this.w, this.h,
+                DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        } else if (b_img) {
+            gr.DrawImage(b_img, real_x_position, this.y, b_img.Width, b_img.Height, 0, 0, b_img.Width, b_img.Height,0,this.opacity);
+        }
 
 		if(this.text!="") {
-			
-			gr.GdiDrawText(this.text, g_font.normal, colors.normal_txt, real_x_position+b_img.Width, this.y, this.w, this.h, DT_LEFT| DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);			
-		}		
+			var text_x = real_x_position + (b_img ? b_img.Width : 0);
+			gr.GdiDrawText(this.text, g_font.normal, colors.normal_txt, text_x, this.y, this.w, this.h, DT_LEFT| DT_VCENTER | DT_NOPREFIX);			
+		}			
 
     }
 
@@ -370,64 +378,67 @@ function SimpleButton(name, x, y, w, h, text, tooltip_text, fonClick, fonDbleCli
     }  	
 }
 var on_size_2Call = false;
-var lyrics_off_icon = gdi.Image(theme_img_path + "\\icons\\nowplaying_off.png");   
-var lyrics_off_hover_icon = gdi.Image(theme_img_path + "\\icons\\nowplaying_off_hover.png");  
-var lyrics_on_icon = gdi.Image(theme_img_path + "\\icons\\nowplaying_on.png"); 
-var lyrics_on_hover_icon = gdi.Image(theme_img_path + "\\icons\\nowplaying_on_hover.png"); 	
-var lyrics_off_icon_white = gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off.png");   
-var lyrics_off_hover_icon_white = gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off_hover.png");  
-var lyrics_on_icon_white = gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on.png"); 
-var lyrics_on_hover_icon_white = gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_on_hover.png"); 	
-var lyrics_off_icon_white = gdi.Image(theme_img_path + "\\icons\\white\\nowplaying_off.png");  
+/* 歌词宽度按钮已字符化：使用 Segoe Fluent Icons，不再加载 nowplaying_* PNG。 */
+var lyrics_btn_h = 21;
+var lyrics_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
+var lyrics_glyph_left = "\uE76B";
+var lyrics_glyph_right = "\uE76C";
 var g_cursor = new oCursor();
 var g_tooltip = new oTooltip();
 var btns_manager = new SimpleButtonManager();
-btns_manager.addButton("lyricsReduce",-20, 8, 15, lyrics_off_icon.Height, "Reduce Lyrics", "Reduce Lyrics width", function () {
+btns_manager.addButton("lyricsReduce",-20, 8, 15, lyrics_btn_h, "Reduce Lyrics", "Reduce Lyrics width", function () {
 		lyrics_state.decrement(1);
 		positionButtons();
 		g_tooltip.Deactivate();
 		window.Repaint();		
-    },false,lyrics_off_icon,lyrics_off_hover_icon,ButtonStates.normal,255);
-btns_manager.addButton("lyricsIncrease",-45, 8, 15, lyrics_off_icon.Height, "Extend Lyrics", "Extend Lyrics width", function () {
+    },false,null,null,ButtonStates.normal,255);
+btns_manager.buttons.lyricsReduce.glyph = lyrics_glyph_left;
+btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
+btns_manager.addButton("lyricsIncrease",-45, 8, 15, lyrics_btn_h, "Extend Lyrics", "Extend Lyrics width", function () {
 		lyrics_state.increment(1);
 		positionButtons();
 		g_tooltip.Deactivate();
 		window.Repaint();		
-    },false,lyrics_on_icon,lyrics_on_hover_icon,ButtonStates.normal,255);	
+    },false,null,null,ButtonStates.normal,255);
+btns_manager.buttons.lyricsIncrease.glyph = lyrics_glyph_right;
+btns_manager.buttons.lyricsIncrease.glyph_font = lyrics_glyph_font;	
 	
 function positionButtons(){
 	btns_manager.buttons.lyricsReduce.first_draw = true;
+	btns_manager.buttons.lyricsIncrease.first_draw = true;
+	var reduceGlyph, increaseGlyph;
 	if(ui.blur.dark){
-		btns_manager.buttons.lyricsReduce.N_img = lyrics_on_icon_white;
-		btns_manager.buttons.lyricsReduce.H_img = lyrics_on_hover_icon_white;
-		btns_manager.buttons.lyricsReduce.text = "";
-		
-		btns_manager.buttons.lyricsIncrease.N_img = lyrics_off_icon_white;
-		btns_manager.buttons.lyricsIncrease.H_img = lyrics_off_hover_icon_white;
-		btns_manager.buttons.lyricsIncrease.text = "";			
+		reduceGlyph = lyrics_glyph_right;
+		increaseGlyph = lyrics_glyph_left;
 	} else {
-		btns_manager.buttons.lyricsReduce.N_img = lyrics_on_icon;
-		btns_manager.buttons.lyricsReduce.H_img = lyrics_on_hover_icon;
-		btns_manager.buttons.lyricsReduce.text = "";
-		
-		btns_manager.buttons.lyricsIncrease.N_img = lyrics_off_icon;
-		btns_manager.buttons.lyricsIncrease.H_img = lyrics_off_hover_icon;
-		btns_manager.buttons.lyricsIncrease.text = "";				
+		reduceGlyph = lyrics_glyph_left;
+		increaseGlyph = lyrics_glyph_right;
 	}
+	btns_manager.buttons.lyricsReduce.glyph = reduceGlyph;
+	btns_manager.buttons.lyricsReduce.glyph_font = lyrics_glyph_font;
+	btns_manager.buttons.lyricsReduce.text = "";
+	btns_manager.buttons.lyricsReduce.w = 15;
+	btns_manager.buttons.lyricsReduce.x = -20;
+
+	btns_manager.buttons.lyricsIncrease.glyph = increaseGlyph;
+	btns_manager.buttons.lyricsIncrease.glyph_font = lyrics_glyph_font;
+	btns_manager.buttons.lyricsIncrease.text = "";
+	btns_manager.buttons.lyricsIncrease.w = 15;
+	btns_manager.buttons.lyricsIncrease.x = -45;
+
 	if(lyrics_state.isMaximumValue()) {	
 		btns_manager.buttons.lyricsIncrease.hide = true;	
 		btns_manager.buttons.lyricsReduce.hide = false;			
 	} else if(lyrics_state.isMinimumValue()) {
+		btns_manager.buttons.lyricsIncrease.glyph = "";
 		btns_manager.buttons.lyricsIncrease.text = "Lyrics";
-		btns_manager.buttons.lyricsIncrease.first_draw=true;
+		btns_manager.buttons.lyricsIncrease.first_draw = true;
 		btns_manager.buttons.lyricsIncrease.x = -20;		
 		btns_manager.buttons.lyricsReduce.hide = true;
 		btns_manager.buttons.lyricsIncrease.hide = false;		
 	} else {
 		btns_manager.buttons.lyricsReduce.hide = false;		
 		btns_manager.buttons.lyricsIncrease.hide = false;	
-		btns_manager.buttons.lyricsIncrease.w = 15;
-		btns_manager.buttons.lyricsIncrease.x = -45;		
 	}
 }
 

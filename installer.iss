@@ -1,11 +1,11 @@
 ; ============================================================
-; Eole 主题 x64 中文本地化版 —— Inno Setup 安装脚本
+; Eole 主题 x64 简体中文版 —— Inno Setup 安装脚本
 ; 安装模式用一个勾选项切换（勾与不勾天然互斥）：
 ;   勾选 → 标准安装：配置写入 %APPDATA%\foobar2000-v2（程序目录下没有 profile）
 ;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile，主题放 <同目录>\themes
 ; ============================================================
 
-#define MyAppName "Eole 主题 x64 中文本地化版"
+#define MyAppName "Eole 主题 x64 简体中文版 "
 #define MyAppVersion "1.2.3b25chs"
 #define MyAppPublisher "Eole-foobar-theme-x64-chs"
 #define MyAppURL "https://github.com/Ottodix/Eole-foobar-theme"
@@ -52,24 +52,24 @@ Name: "custom"; Description: "自定义安装（自行勾选组件）"; Flags: i
 Name: "stdmode"; Description: {#MESS_STD}; GroupDescription: "安装模式："; Flags: unchecked
 ; 附加选项（默认都不勾）
 Name: "ignoreother"; Description: "允许在另一个 foobar2000 运行时安装（仅当目标目录与运行中的程序不同时生效）"; GroupDescription: "附加选项："; Flags: unchecked
-Name: "openfolder"; Description: "安装完成后打开配置所在文件夹"; GroupDescription: "附加选项："; Flags: unchecked
+Name: "openfolder"; Description: "安装完成后打开配置文件夹"; GroupDescription: "附加选项："; Flags: unchecked
 Name: "launchfb";   Description: "安装完成后启动 foobar2000";       GroupDescription: "附加选项："; Flags: unchecked
 
 [Components]
 Name: "theme";        Description: "Eole 主题核心（必需，脚本 / 图片 / 样式）"; Types: full custom; Flags: fixed
-Name: "fontsfluent";  Description: "Segoe Fluent Icons（默认勾选；Win11 一般已自带，已装则自动跳过）"; Types: full custom
+Name: "fontsfluent";  Description: "Segoe Fluent Icons（Win11已自带，已安装则自动跳过）"; Types: full custom
 Name: "lxbox";        Description: "Lxbox 洛雪音源脚本（必需）"; Types: full custom; Flags: fixed
 Name: "eolesettings"; Description: "eole-settings 个人配置面板"; Types: full custom
-Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（必装插件）"; Types: full custom
+Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（依赖插件）"; Types: full custom
 Name: "eslyric";      Description: "foo_uie_eslyric 组件（歌词）"; Types: full custom
-Name: "webview2";     Description: "foo_ui_webview2 组件（视频模式，替代 foo_mpv）"; Types: full custom
+Name: "webview2";     Description: "foo_ui_webview2 组件（视频模式）"; Types: full custom
 Name: "playcount";    Description: "foo_playcount 组件（播放统计）"; Types: full custom
 Name: "yttm";         Description: "yttm 个人面板配置"; Types: full custom
 Name: "cfg";          Description: "组件配置文件（configuration\*.cfg，会覆盖现有组件设置）"; Types: full custom
 
 [Files]
 ; ---- 主题核心 ----
-; DestDir 全部走 {code:GetProfileRoot} / {code:GetThemesRoot}，标准安装自动落到 AppData。
+; DestDir 全部走 {code:GetProfileRoot} / {code:GetThemesRoot}，标准安装自动落到AppData。
 Source: "{#Src}\Eole\*"; DestDir: "{code:GetProfileRoot}\Eole"; Components: theme; Flags: recursesubdirs ignoreversion
 ; install.json 是运行时状态（node 路径 / 端口 / key），装了会带出别人机器的绝对路径，
 ; 首次运行由 main.js 自己生成；data / logs 同样是运行时数据，不进安装包。
@@ -100,7 +100,7 @@ Source: "{#Src}\assets\payload\theme.fth"; DestDir: "{code:GetProfileRoot}"; Fla
 Source: "{#Src}\assets\payload\DUI_Eole_x64.fth"; DestDir: "{code:GetThemesRoot}"; Flags: ignoreversion
 
 ; ---- 字体（默认勾选，系统级安装，需要管理员）----
-; Remix Icon 已不再使用（浮层按钮改为系统字符与文字），只剩 Segoe Fluent Icons 供 Win10 缺字时补位，默认勾选。
+; png图标已不再使用，Segoe Fluent Icons 供 Win10 缺字时补位，默认勾选。
 ; 释放到 C:\Windows\Fonts（{commonfonts}）。Check 先查是否已装（注册值或任一常见路径），
 ; 已装则整条跳过——不复制、不覆盖、不注册，避免同一族名出现两份。
 ; uninsneveruninstall：卸载时保留字体文件和注册值，字体继续可用。
