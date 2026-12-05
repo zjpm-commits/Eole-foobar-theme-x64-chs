@@ -879,7 +879,7 @@ function build_buttons(){
 	else schedulerPosition = 2;
 	displayed_button = 0;
 	buttons_right = {
-		More: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "更多", "其他控制...", function () {
+		More: new SimpleButton(-button_right_m-(button_width+button_padding)*(displayed_button++), buttons_right_top_m, button_width, ctl_px(32), "更多", "更多...", function () {
 				moreMenu(window.Width, 15);
 				g_tooltip.Deactivate();
 		},false,false,more_img,more_img_hover),

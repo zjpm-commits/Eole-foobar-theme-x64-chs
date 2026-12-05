@@ -122,18 +122,38 @@ var globalProperties = {
 	ResizeQLY: 0,
 	use_ratings_file_tags: ReadRatingMode()
 }
-/* 评级保存模式统一存一份配置文件，避免各面板 window 属性不一致导致有的写数据库、有的写标签 */
-function RatingModeFile(){ return fb.ProfilePath + "Eole\\rating_mode.txt"; }
+/* 评级保存模式：eole-settings\RATINGMODE_0 = 播放统计数据库（默认），RATINGMODE_1 = 文件标签。
+   一个键一个文件，和 eole-settings 其它状态同一命名习惯；只在切换时写，缺失时按默认
+   （数据库）重建——宁可写库，也不要在用户不知情时去改音频文件。
+   两个文件同时存在说明上次切换中途退出：以“数据库”优先。 */
+function RatingModeDir(){ return fb.ProfilePath + "Eole\\eole-settings\\"; }
+function RatingModeFile(use_file_tags){ return RatingModeDir() + "RATINGMODE_" + (use_file_tags ? "1" : "0"); }
 function ReadRatingMode(){
 	try {
-		var v = String(utils.ReadTextFile(RatingModeFile(), 65001) || "").replace(/^\uFEFF/, "").trim().toLowerCase();
-		if (v === "file") return true;
-		if (v === "db") return false;
+		if (utils.FileTest(RatingModeFile(false), 'e')) return false;
+		if (utils.FileTest(RatingModeFile(true), 'e')) return true;
 	} catch(eRM) {}
-	return window.GetProperty("全局·评级存入文件标签", false);
+	WriteRatingMode(false);
+	return false;
 }
 function WriteRatingMode(use_file_tags){
-	try { utils.WriteTextFile(RatingModeFile(), use_file_tags ? "file" : "db"); } catch(eWM) {}
+	try {
+		var keep = RatingModeFile(!!use_file_tags), drop = RatingModeFile(!use_file_tags);
+		if (!utils.FileTest(keep, 'e')) utils.WriteTextFile(keep, "");
+		if (utils.FileTest(drop, 'e')) { try { g_files.DeleteFile(drop); } catch(eD) {} }
+	} catch(eWM) {}
+}
+/* 切到“文件标签”前的确认：评级会写进音频文件本身，且无法撤销。
+   返回 true = 用户确认。utils.MessageBox 没有时退回 WScript，两者都失败按取消处理。 */
+function ConfirmRatingFileMode(){
+	var msg = '切换后，评级会写入音频文件的 RATING 标签，不再写播放统计数据库。\n\n这会改动音频文件本身，且无法撤销。确定切换？';
+	var r = 7;
+	try { r = utils.MessageBox(msg, 'Eole 评级保存设置', 0x4, 0x30); }
+	catch(e1) {
+		try { var wsh = new ActiveXObject('WScript.Shell'); r = wsh.Popup(msg, 0, 'Eole 评级保存设置', 0x4 + 0x30); }
+		catch(e2) { r = 7; }
+	}
+	return r === 6;
 }
 var PlaylistExclude = Array(globalProperties.whole_library,globalProperties.filter_playlist);
 globalProperties.tf_crc = fb.TitleFormat(globalProperties.crc);
@@ -1425,6 +1445,25 @@ var g_uihacks = new oUIHacks();
 function winCfgPath() {
 	return fb.ProfilePath + 'Eole\\eole-settings\\WINDOWCHROME.cfg';
 }
+/* 多值 cfg 的写入方式：先写 .tmp、读回校验、再替换正式文件。
+   utils.WriteTextFile 是“截断再写”，中途失败会留下半截 JSON，解析失败就整份设置回默认。 */
+function writeCfgAtomic(path, text) {
+	try {
+		var tmp = path + '.tmp';
+		utils.WriteTextFile(tmp, text);
+		var back = String(utils.ReadTextFile(tmp) || '').replace(/^\uFEFF/, '');
+		if (back !== String(text)) {
+			try { g_files.DeleteFile(tmp); } catch(eD0) {}
+			return false;
+		}
+		try { if (utils.FileTest(path, 'e')) g_files.DeleteFile(path); } catch(eD1) {}
+		g_files.MoveFile(tmp, path);
+		return true;
+	} catch(eWA) {
+		try { console.log('[cfg] 原子写入失败: ' + path + ' :: ' + eWA); } catch(eWA2) {}
+		return false;
+	}
+}
 function winCfgDefaults() {
 	return {
 		frame: false, menu: false, status: false,
@@ -1454,7 +1493,7 @@ function winCfgRead() {
 }
 function winCfgWriteRaw(st) {
 	try {
-		utils.WriteTextFile(winCfgPath(), JSON.stringify({
+		writeCfgAtomic(winCfgPath(), JSON.stringify({
 			frame: !!st.frame, menu: !!st.menu, status: !!st.status,
 			minw: st.minw, minh: st.minh,
 			mini_minw: st.mini_minw, mini_minh: st.mini_minh,
@@ -2349,16 +2388,6 @@ function showNowPlaying(force){
 		else window.NotifyOthers("FocusOnNowPlayingForce",fb.GetNowPlaying());
 	}
 }
-function rateAlbum(new_rating, old_rating, metadbs){
-	let arr = [];
-		arr.push({
-			'rating_album' : new_rating,
-		});
-	g_avoid_metadb_updated = true;
-	metadbs.UpdateFileInfoFromJSON(JSON.stringify(arr));
-	window.NotifyOthers('rating_album_updated',metadbs);
-	return new_rating;
-}
 /* SMP 2.3 起上下文命令必须写完整路径，foo_playcount 的评级菜单在 “播放统计信息/等级” 下
    （英文界面为 “Playback Statistics/Rating”）。这里把中英文路径都试一遍。 */
 function ratingContextCommand(new_rating, metadb){
@@ -2372,20 +2401,100 @@ function ratingContextCommand(new_rating, metadb){
 	}
 	return false;
 }
+function ratingNotify(metadb){
+	try { window.NotifyOthers('rating_updated', metadb); } catch(eRN) {}
+}
+/* ===== 评级星（三个面板统一） =====
+   Segoe Fluent Icons：E734 空心、E735 实心。星条总宽由调用方给出，5 等分，
+   命中与绘制用同一套分区：没有半颗星，也不留半颗星的点击余量。 */
+var RATING_GLYPH_EMPTY = '\uE734';
+var RATING_GLYPH_FULL = '\uE735';
+var g_rating_glyph_fonts = {};
+var g_rating_no_playcount_warned = false;
+
+function ratingGlyphFont(px){
+	px = Math.max(8, Math.round(px));
+	if(!g_rating_glyph_fonts[px]){
+		try { g_rating_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
+		catch(eRGF){ g_rating_glyph_fonts[px] = null; }
+	}
+	return g_rating_glyph_fonts[px];
+}
+function ratingGlyphWidth(px){
+	try {
+		var img = gdi.CreateImage(8, 8);
+		var g = img.GetGraphics();
+		var w = g.CalcTextWidth(RATING_GLYPH_FULL, ratingGlyphFont(px));
+		img.ReleaseGraphics(g);
+		if (w > 0) return Math.ceil(w);
+	} catch(eRGW){}
+	return 19.5;
+}
+function ratingDrawGlyphs(gr, x, y, w, h, value, on_color, off_color){
+	if(!(w > 0) || !(h > 0)) return;
+	var v = Number(value);
+	if(isNaN(v)) v = 0;
+	v = Math.max(0, Math.min(5, Math.round(v)));
+	var seg = w / 5;
+	var font = ratingGlyphFont(Math.min(seg, h));
+	if(!font) return;
+	for(var i = 0; i < 5; i++){
+		gr.GdiDrawText(i < v ? RATING_GLYPH_FULL : RATING_GLYPH_EMPTY, font, (i < v ? on_color : off_color),
+			Math.round(x + seg * i), y, Math.round(seg), h,
+			DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+	}
+}
+/* 星条内 x → 1..5；落在星条外返回 0（不写评级）。 */
+function ratingStarFromX(x, strip_x, strip_w){
+	if(typeof strip_x != 'number' || !isFinite(strip_x)) return 0;
+	if(!(strip_w > 0)) return 0;
+	if(x < strip_x || x >= strip_x + strip_w) return 0;
+	var star = Math.floor((x - strip_x) / (strip_w / 5)) + 1;
+	if(star < 1) star = 1;
+	if(star > 5) star = 5;
+	return star;
+}
+/* 点到第 N 颗写 N；点到当前评级那颗（同一颗亮星）写 0 = 清空。 */
+function ratingApplyClick(star, current, metadb){
+	var cur = Number(current);
+	if(isNaN(cur)) cur = 0;
+	cur = Math.max(0, Math.min(5, Math.round(cur)));
+	var s = Number(star);
+	if(isNaN(s) || s < 1) return false;
+	s = Math.min(5, Math.round(s));
+	if(s == cur) return rateSong(0, cur, metadb);
+	return rateSong(s, cur, metadb);
+}
+function ratingWarnNoPlaycount(){
+	if(g_rating_no_playcount_warned) return;
+	g_rating_no_playcount_warned = true;
+	var msg = '播放统计插件 foo_playcount 未加载，评级无法写入数据库。\n\n本次评级没有保存。';
+	try { utils.MessageBox(msg, 'Eole 评级', 0, 0x40); }
+	catch(eRNP1){
+		try { var wsh = new ActiveXObject('WScript.Shell'); wsh.Popup(msg, 0, 'Eole 评级', 0x40); }
+		catch(eRNP2){}
+	}
+}
+
 function rateSong(new_rating, old_rating, metadb){
 	var new_rating = Number(new_rating);
 	var old_rating = Number(old_rating);
 	try {
-	if(!globalProperties.use_ratings_file_tags && foo_playcount) {
+	/* 库模式但插件没加载时不要去写文件标签，否则会把只写库的选择变成直接改音频文件。 */
+	if(!globalProperties.use_ratings_file_tags && !foo_playcount) {
+		ratingWarnNoPlaycount();
+		return false;
+	}
+	if(!globalProperties.use_ratings_file_tags) {
 		// Rate to database statistics brought by foo_playcount.dll
 		if (new_rating != old_rating) {
 			if (metadb) {
-				window.NotifyOthers('rating_updated',metadb);
+				ratingNotify(metadb);
 				if(ratingContextCommand(new_rating, metadb)) return new_rating;
 				return false;
 			};
 		} else {
-			window.NotifyOthers('rating_updated',metadb);
+			ratingNotify(metadb);
 			if(ratingContextCommand(0, metadb)) return 0;
 			return false;
 		};
@@ -2393,14 +2502,15 @@ function rateSong(new_rating, old_rating, metadb){
 		// Rate to file
 		if (new_rating != old_rating) {
 			if (metadb) {
-				window.NotifyOthers('rating_updated',metadb);
+				ratingNotify(metadb);
 				var metadbList=new FbMetadbHandleList();
 				metadbList.Add(metadb);
 
 				var arr = [];
 				arr.push({
-					/* 字段名必须大写：SMP 的 UpdateFileInfoFromJSON 对小写键静默丢弃 */
-					"RATING" : String(new_rating),
+					/* 字段名必须大写：SMP 的 UpdateFileInfoFromJSON 对小写键静默丢弃。
+					   0 星写成空串，标签才会真被删掉，而不是留一个 "0"。 */
+					"RATING" : (new_rating === 0 ? "" : String(new_rating)),
 				});
 
 				metadbList.UpdateFileInfoFromJSON(JSON_stringify(arr));
@@ -2408,7 +2518,7 @@ function rateSong(new_rating, old_rating, metadb){
 				return new_rating;
 			};
 		} else {
-			window.NotifyOthers('rating_updated',metadb);
+			ratingNotify(metadb);
 
 			var metadbList=new FbMetadbHandleList();
 			metadbList.Add(metadb);
@@ -4632,7 +4742,7 @@ function fw_cfgWrite() {
         q:   fw_quality()
     };
     try {
-        utils.WriteTextFile(fw_cfgPath(), JSON.stringify(c));
+        writeCfgAtomic(fw_cfgPath(), JSON.stringify(c));
         return true;
     } catch (e) {
         try { console.log('[FW] 写配置文件失败: ' + e); } catch (x) {}

@@ -2214,7 +2214,33 @@ oBrowser = function(name) {
             break;
         case (idx==207):
             var total = plman.PlaylistCount;
-            plman.CreateAutoPlaylist(total, properties.top_rated, (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + " GREATER 1 SORT DESCENDING BY " + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%"), "", 1);
+            /* 数据库模式：%rating% 是 foo_playcount 的查询字段，自动列表合法。
+               文件标签模式：$meta(rating) 是 TitleFormat 函数，自动列表只认查询语法，
+               以前直接报“无效过滤器表达式”。改成本地筛出曲目建普通列表（星级降序）。 */
+            if (!globalProperties.use_ratings_file_tags) {
+                plman.CreateAutoPlaylist(total, properties.top_rated, "%rating% GREATER 1 SORT DESCENDING BY %rating%", "", 1);
+            } else {
+                var tfR = fb.TitleFormat("$if2($meta(rating),0)"), hits = [], rIdx = [];
+                var lib = fb.GetLibraryItems();
+                for (var i = 0; i < lib.Count; i++) {
+                    var rv = Number(tfR.EvalWithMetadb(lib[i]));
+                    if (isFinite(rv) && rv > 1) { hits.push(lib[i]); rIdx.push(rv); }
+                }
+                if (!hits.length) {
+                    try { utils.MessageBox('媒体库里没有评级高于 1 星的曲目（当前评级保存在文件标签）。', properties.top_rated, 0x0, 0x30); } catch(eM) {}
+                    break;
+                }
+                plman.CreatePlaylist(total, properties.top_rated);
+                var order = [];
+                for (var a = 0; a < hits.length; a++) order.push(a);
+                order.sort(function(x, y){ return rIdx[y] - rIdx[x]; });
+                var sorted = new FbMetadbHandleList();
+                for (var b = 0; b < order.length; b++) sorted.Add(hits[order[b]]);
+                plman.InsertPlaylistItems(total, 0, sorted, false);
+                plman.MovePlaylist(total, pl_idx);
+                plman.ActivePlaylist = pl_idx;
+                break;
+            }
             plman.MovePlaylist(total, pl_idx);
             plman.ActivePlaylist = pl_idx;
             break;

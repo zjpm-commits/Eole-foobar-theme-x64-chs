@@ -359,7 +359,11 @@ function tsLoadPage() {
 
 function tsSavePage() {
     try {
-        utils.WriteTextFile(tsCfgPath(), JSON.stringify({ page: g_ts.page, collapsed: g_ts.collapsed }));
+        if (typeof writeCfgAtomic === 'function') {
+            writeCfgAtomic(tsCfgPath(), JSON.stringify({ page: g_ts.page, collapsed: g_ts.collapsed }));
+        } else {
+            utils.WriteTextFile(tsCfgPath(), JSON.stringify({ page: g_ts.page, collapsed: g_ts.collapsed }));
+        }
     } catch (e) {}
 }
 

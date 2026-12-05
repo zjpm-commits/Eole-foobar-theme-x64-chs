@@ -1002,7 +1002,7 @@ oRow = function(metadb,itemIndex) {
 		if (properties.showRating && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
 			rating_vpadding = 4;
 			(typeof this.rating_length === 'undefined' || this.rating_length === 0) && (this.rating_length = gr.CalcTextWidth("HHHHH", g_font.plus6));
-			!g_showlist.ratingImages && g_showlist.SetRatingImages(this.rating_length, text_height-rating_vpadding*(properties.show2lines?1:2), g_showlist.rating_icon_on, g_showlist.rating_icon_off, g_showlist.rating_icon_border, typeof(this.light_bg!=='undefined'));
+			/* 星条宽度沿用原布局，星星由 ratingDrawGlyphs 现画 */
 			this.rating_x = this.x + this.w - length_w - this.rating_length + 15;
 		} else {
 			this.rating_length = 0;
@@ -1092,23 +1092,15 @@ oRow = function(metadb,itemIndex) {
 				}
         }
 		// rating Stars
-		if(properties.showRating && g_showlist.ratingImages && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
-			if(this.ishover_rating && this.hover_rating>-1) {
-				var rating = this.hover_rating;
-			} else
-				var rating = this.rating;
-			rating = parseInt(rating, 10);
-			if(isNaN(rating) || rating < 0 || rating > 5) rating = 0;
-			var rating_img = g_showlist.ratingImages[rating];
-			if(rating_img) {
-				gr.DrawImage(rating_img, this.rating_x, this.y+rating_vpadding, rating_img.Width, rating_img.Height, 0, 0, rating_img.Width, rating_img.Height, 0, 255);
-			}
+		if(properties.showRating && this.rating_length>0 && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
+			var rating = (this.ishover_rating && this.hover_rating>-1) ? this.hover_rating : this.rating;
+			ratingDrawGlyphs(gr, this.rating_x, this.y+rating_vpadding, this.rating_length, text_height-rating_vpadding*(properties.show2lines?1:2), rating, g_showlist.rating_icon_on, g_showlist.rating_icon_off);
 		};
     }
     this.check = function(event, x, y) {
         this.ishover = (x > this.x+10 && x < this.x + 10 + this.w - 5 && y >= this.y && y < this.y + this.h - 1);
 
-        this.ishover_rating = properties.showRating && this.ishover && (x > this.rating_x-this.rating_length/5 && x < this.rating_x + this.rating_length) && (!properties.showRatingSelected || this.isSelected || (properties.showRatingRated && this.rating>0));
+        this.ishover_rating = properties.showRating && this.ishover && (x >= this.rating_x && x < this.rating_x + this.rating_length) && (!properties.showRatingSelected || this.isSelected || (properties.showRatingRated && this.rating>0));
 
         switch(event) {
             case "down":
@@ -1155,16 +1147,12 @@ oRow = function(metadb,itemIndex) {
 						};
 						// check if rating to update ?
 						if(!g_dragR && this.ishover_rating) {
-							// calc new rating
-							var l_rating = Math.ceil((x - this.rating_x) / (this.rating_length / 5) + 0.1);
-							if(l_rating > 5) l_rating = 5;
-							else if(l_rating < 0) l_rating = 0;
-							// update if new rating <> current track rating
-							g_rating_updated = true;
-							brw.dragEnable = false;
-							g_rating_rowId = this.itemIndex;
-							if(l_rating!=this.rating) {
-								var rated = rateSong(l_rating,this.rating, this.metadb);
+							var l_rating = ratingStarFromX(x, this.rating_x, this.rating_length);
+							if(l_rating > 0) {
+								g_rating_updated = true;
+								brw.dragEnable = false;
+								g_rating_rowId = this.itemIndex;
+								var rated = ratingApplyClick(l_rating, this.rating, this.metadb);
 								if(rated !== false && rated !== null && typeof rated !== 'undefined' && rated !== '') {
 									this.rating = parseInt(rated, 10);
 									if(isNaN(this.rating) || this.rating < 0 || this.rating > 5) this.rating = 0;
@@ -1254,9 +1242,7 @@ oRow = function(metadb,itemIndex) {
 						g_tooltip.Deactivate();
 					}
 					this.hover_rating_old = this.hover_rating;
-					this.hover_rating = Math.ceil((x - this.rating_x) / (this.rating_length / 5) + 0.1);
-					if(this.hover_rating > 5) this.hover_rating = 5;
-					else if(this.hover_rating < 0) this.hover_rating = 0;
+					this.hover_rating = ratingStarFromX(x, this.rating_x, this.rating_length);
 					if(this.hover_rating_old != this.hover_rating) this.repaint();
                 } else if(!g_dragR){
                     if(this.cursorHand) {
@@ -1339,7 +1325,6 @@ oShowList = function(parentPanelName) {
     this.columnWidthMin = 230;
     this.columnWidth = 0;
     this.columnsOffset = 0;
-    this.avoid_sending_album_infos = false;
     this.playing_row_x = 0;
     this.playing_row_y = 0;
     this.playing_row_w = 0;
@@ -1560,39 +1545,6 @@ oShowList = function(parentPanelName) {
         gb.DrawLine(13,2, 23,12, 1.0, this.border_color);
         this.showListArrow.ReleaseGraphics(gb);
     }
-	this.SetRatingImages = function(width, height, on_color, off_color, border_color,save_imgs){
-		if(typeof(on_color) == "undefined" || typeof(off_color) == "undefined"|| typeof(border_color) == "undefined") return false;
-		if(typeof(save_imgs) == "undefined") var save_imgs = true;
-
-		if(this.light_bg) this.ratingImages = this.ratingImgsLight;
-		else this.ratingImages = this.ratingImgsDark;
-
-		if(!this.ratingImages) {
-			var star_padding =-1;
-			var star_indent = 2;
-			var star_size = height;
-			var star_height = height;
-			while(star_padding<0) {
-				star_size = star_height;
-				star_padding = Math.round((width-5*star_size)/4);
-				star_height--;
-			}
-			if(star_height < height) var star_vpadding = Math.floor((height - star_height)/2);
-
-			this.ratingImages = Array();
-			for (var rating = 0; rating <= 5; rating++) {
-				var img = gdi.CreateImage(width, height);
-				var gb = img.GetGraphics();
-				for (var i = 0; i < 5; i++) {
-					DrawPolyStar(gb, i*(star_size+star_padding), star_vpadding, star_size, star_indent, 10, 0, colors.border, ((i<rating) ? on_color : off_color));
-				}
-				img.ReleaseGraphics(gb);
-				this.ratingImages[rating] = img;
-			}
-			if(this.light_bg && save_imgs) this.ratingImgsLight = this.ratingImages;
-			else if(save_imgs) this.ratingImgsDark = this.ratingImages;
-		}
-	}
     this.setPlayButton = function () {
 		if(!this.play_bt) {
 			this.play_img = gdi.CreateImage(70, 70);
@@ -1880,21 +1832,6 @@ oShowList = function(parentPanelName) {
 			this.firstRow = ((properties.groupCustomFirstRow == true) ? fb.TitleFormat(properties.groupCustomFirstRowTF).EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].secondRow+this.date);
 			this.secondRow = ((properties.groupCustomSecondRow == true) ? fb.TitleFormat(properties.groupCustomSecondRowTF).EvalWithMetadb(this.pl[0]) : brw.groups[this.idx].firstRow);
 		}
-		if(!this.album_info_sent && !this.avoid_sending_album_infos && trackinfoslib_state.isActive() && nowplayinglib_state.isActive() && properties.right_panel_follow_cursor && !avoidShowNowPlaying) {
-			window.NotifyOthers("trigger_on_focus_change_album",{
-				playlist:brw.getSourcePlaylist(),
-				trackIndex:0,
-				cover_img:brw.groups[this.idx].cover_img,
-				cachekey:brw.groups[this.idx].cachekey,
-				metadb:this.pl[0],
-				tracklist:this.pl,
-				totalTracks:this.total_tracks,
-				genre:this.genre,
-				length:this.length,
-				firstRow: this.firstRow,
-				secondRow: this.secondRow});
-			this.album_info_sent = true;
-		} else this.avoid_sending_album_infos = false;
 	}
 	this.setColors = function(){
 		this.color_showlist_arrow = this.colorSchemeBack;
@@ -7190,7 +7127,6 @@ function on_metadb_changed(metadbs, fromhook) {
 			g_rating_updated = false;
 			return;
 		};
-			g_showlist.avoid_sending_album_infos = true;
 			timer.brw_populate('on_metadb_changed',false,true);
 			return;
 		var columnsOffset_saved = g_showlist.columnsOffset;
@@ -7363,9 +7299,6 @@ function on_notify_data(name, info) {
 				g_showlist.reset(g_showlist.idx, g_showlist.rowIdx);
 			}
 			brw.repaint();
-		break;
-		case "rating_album_updated":
-			g_rating_updated=true;
 		break;
 		case "rating_updated":
 			g_rating_updated=true;

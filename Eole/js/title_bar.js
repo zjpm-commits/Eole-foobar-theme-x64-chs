@@ -3010,6 +3010,7 @@ function draw_main_menu(x,y){
 		setMemoryUsageGlobally(3);
 		break;
 	case (idx == 4047):
+		if (typeof ConfirmRatingFileMode === 'function' && !ConfirmRatingFileMode()) break;
 		globalProperties.use_ratings_file_tags = true;
 		WriteRatingMode(true);
 		window.SetProperty("全局·评级存入文件标签", globalProperties.use_ratings_file_tags);
