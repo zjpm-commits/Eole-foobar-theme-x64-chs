@@ -1,4 +1,9 @@
-﻿var properties = {
+﻿/* 本面板使用 Direct2D 渲染：必须放在脚本最前面、任何 gdi.Font/gdi.Image 之前，
+   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
+   字形悬停圆（EA3B）依赖 D2D 的颜色 alpha，GDI 的 DrawText 会把 alpha 丢掉。 */
+window.DrawMode = 1;
+
+var properties = {
 	panelName: 'playlistheader',
 	darklayout: window.GetProperty("显示·深色布局", false),
 	displayToggleBtns: window.GetProperty("显示·切换按钮", true),
@@ -19,7 +24,6 @@
 var b_img;
 var ww = 0, wh = 0;
 var g_avoid_on_playlist_items_removed = false;
-var settings_off,settings_hover;
 var showTitleTooltip = false;
 var g_pinfo = null;
 var margin_left=28;
@@ -48,34 +52,11 @@ var white_images = {};
 function get_images() {
 }
 
-function setSettingsBtn() {
-	settings_off = gdi.CreateImage(23, 23);
-	gb = settings_off.GetGraphics();
-		gb.SetSmoothingMode(0);
-		gb.FillSolidRect(11,6,2,2,colors.faded_txt);
-		gb.FillSolidRect(11,11,2,2,colors.faded_txt);
-		gb.FillSolidRect(11,16,2,2,colors.faded_txt);
-	settings_off.ReleaseGraphics(gb);
-
-	settings_hover = gdi.CreateImage(23, 23);
-	gb = settings_hover.GetGraphics();
-		gb.SetSmoothingMode(2);
-		gb.FillEllipse(0,0,23,23,colors.settings_hover_bg);
-		gb.SetSmoothingMode(0);
-		gb.FillSolidRect(11,6,2,2,colors.normal_txt);
-		gb.FillSolidRect(11,11,2,2,colors.normal_txt);
-		gb.FillSolidRect(11,16,2,2,colors.normal_txt);
-	settings_hover.ReleaseGraphics(gb);
-}
 function get_colors() {
 	get_colors_global();
 	if(properties.darklayout){
-		colors.settings_hover_bg = GetGrey(255,40);
 		colors.headerbar_line = GetGrey(51);
-	} else {
-		colors.settings_hover_bg = GetGrey(230);
 	}
-	setSettingsBtn();
 	setGroupToggleBtn();
 	refreshGroupToggleBtn();
 	if (typeof buttons !== 'undefined' && buttons && buttons.groupToggle) positionButtons();
@@ -141,21 +122,21 @@ function refreshAutoToggleBtn() {
 buttons = {
     Settings: new SimpleButton(0, 8, 21, 21, "Settings", "设置...", function () {
         if(plman.PlaylistItemCount(plman.ActivePlaylist)>0) draw_menu(buttons.Settings.x+25,buttons.Settings.y+25);
-    },false,settings_off,settings_hover,ButtonStates.normal),
+    },false,null,null,ButtonStates.normal),
     groupToggle: new SimpleButton(1, 8, 20, 20, "groupToggle", "分组标题：开（点击切换）", function () {
         sgState = !sgState;
         try { window.SetProperty("主面板·分组标题状态", sgState); } catch (eSGS0) {}
         refreshGroupToggleBtn();
         window.Repaint();
         try { window.NotifyOthers("showGroupHeaders_set", sgState); } catch (eSGS1) {}
-    },false,group_toggle_imgs.off || settings_off,group_toggle_imgs.hover_off || settings_hover,ButtonStates.normal),
+    },false,null,null,ButtonStates.normal),
     autoToggle: new SimpleButton(1, 8, 20, 20, "autoToggle", "自动分组：关（仅底部播放列表）", function () {
         sgAuto = !sgAuto;
         try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA0) {}
         refreshAutoToggleBtn();
         window.Repaint();
         try { window.NotifyOthers("autoGroup_set", sgAuto); } catch (eSGA1) {}
-    },false,settings_off,settings_hover,ButtonStates.normal),
+    },false,null,null,ButtonStates.normal),
     templateToggle: new SimpleButton(1, 8, 20, 20, "templateToggle", "分组方式：按专辑（默认）（点击切换）", function () {
         sgClassical = !sgClassical;
         try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT0) {}
@@ -179,7 +160,7 @@ buttons = {
                 sgTemplateRetry2 = false;
             }, 150);
         }, 60);
-    },false,settings_off,settings_hover,ButtonStates.normal),
+    },false,null,null,ButtonStates.normal),
     filtersToggle: new SimpleButton(18, 8, 50, 21, "filtersToggle", "加宽筛选器", function () {
 		if(filters_panel_state.isMaximumValue()) filters_panel_state.decrement(1);
 		else filters_panel_state.increment(1);
@@ -200,7 +181,7 @@ function sgDrawPillToggle(gr, btn, label, label_w, on) {
 	var sh = sgSwitchH, arc = sgSwitchArc;
 	var tx = btn.x, ty = btn.y, th = btn.h;
 	/* DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX */
-	gr.GdiDrawText(label, g_font.plus2, colors.normal_txt, tx, ty, label_w, th,
+	gr.DrawText(label, g_font.plus2, colors.normal_txt, tx, ty, label_w, th,
 		0x00000004 | 0x00000020 | 0x00000010);
 	/* 轨道 */
 	var x0 = tx + label_w + sgSwitchGap;
@@ -228,6 +209,47 @@ buttons.templateToggle.draw = function (gr) {
 };
 buttons.autoToggle.draw = function (gr) {
 	sgDrawPillToggle(gr, this, sgAutoLabelTxt, sgAutoLabelW, sgAuto);
+};
+
+/* 「设置...」按钮：图标仍是自绘的三个方点（与原 23×23 位图同样的 2px/5px 间距），
+   悬停时在下面垫一个 Segoe Fluent Icons 的 CircleFill（EA3B）字形做半透明圆——与控制栏同一套做法。
+   圆的字号 = 按钮短边 × 0.88；深色 255/50、浅色 0/27，按下再加一档（80/45）。 */
+var PH_HOVER_CIRCLE_GLYPH = '\uEA3B';
+var PH_HOVER_CIRCLE_SCALE = 0.88;
+var g_ph_circle_fonts = {};
+function phHoverCircleFont(px) {
+	px = Math.max(2, Math.round(px));
+	if (typeof g_ph_circle_fonts[px] === 'undefined') {
+		try { g_ph_circle_fonts[px] = phGlyphFont(px); } catch (ePHC0) { g_ph_circle_fonts[px] = null; }
+	}
+	return g_ph_circle_fonts[px];
+}
+function phDrawHoverCircle(gr, btn) {
+	var px = Math.min(btn.w, btn.h) * PH_HOVER_CIRCLE_SCALE;
+	var f = phHoverCircleFont(px);
+	if (!f) return;
+	var col;
+	if (btn.state == ButtonStates.down) col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
+	else col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
+	/* 矩形只负责居中；放大到容得下字形布局盒，避免圆被按钮矩形裁掉上下边 */
+	var box = Math.ceil(Math.max(px * 1.6, btn.w, btn.h));
+	var cx = btn.x + btn.w / 2, cy = btn.y + btn.h / 2;
+	gr.DrawText(PH_HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
+		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+}
+buttons.Settings.draw = function (gr) {
+	if (this.state == ButtonStates.hide) return;
+	var hovered = (this.state == ButtonStates.hover || this.state == ButtonStates.down);
+	if (hovered) phDrawHoverCircle(gr, this);
+	var uis = phUiScale();
+	var d = Math.max(2, Math.round(2 * uis));
+	var gap = Math.max(3, Math.round(5 * uis));
+	var col = hovered ? colors.normal_txt : colors.faded_txt;
+	var cx = Math.round(this.x + this.w / 2 - d / 2);
+	var cy = Math.round(this.y + this.h / 2);
+	for (var k = -1; k <= 1; k++) {
+		gr.FillSolidRect(cx, Math.round(cy + k * gap - d / 2), d, d, col);
+	}
 };
 
 function positionButtons(){
@@ -272,8 +294,6 @@ function positionButtons(){
 	refreshTemplateToggleBtn();
 	refreshAutoToggleBtn();
 
-	buttons.Settings.N_img = settings_off;
-	buttons.Settings.H_img = settings_hover;
 	if(!properties.displayToggleBtns){
 		buttons.filtersToggle.changeState(ButtonStates.hide);
 		buttons.Settings.changeState(ButtonStates.normal);
@@ -358,7 +378,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
             var gf = phGlyphFont(b_img.size || 20);
             if (!gf) return;
             var gw = b_img.Width || this.w, gh = b_img.Height || this.h;
-            gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf,
+            gr.DrawText(String.fromCharCode(b_img.glyph), gf,
                 properties.darklayout ? GetGrey(255) : GetGrey(0),
                 this.x + Math.round((this.w - gw) / 2), this.y + Math.round((this.h - gh) / 2),
                 gw, gh, 0x00000001 | 0x00000004 | 0x00000020 | 0x00000800);
@@ -1087,8 +1107,8 @@ function on_paint(gr) {
 		time_txt_right_margin = 115;
 	}
 
-	gr.GdiDrawText(g_pinfo.main_txt, g_font.plus2, colors.normal_txt, margin_left, 1, main_txt_space, wh - 2, DT_VCENTER | DT_END_ELLIPSIS | DT_CALCRECT | DT_NOPREFIX);
-	if(properties.showStats) gr.GdiDrawText(g_pinfo.time_txt+((g_pinfo.time_txt !== "") ? ", " : "") + g_pinfo.items_txt, g_font.plus1, colors.faded_txt, 53, 0, ww - time_txt_right_margin, wh, DT_VCENTER | DT_END_ELLIPSIS | DT_RIGHT | DT_CALCRECT | DT_NOPREFIX);
+	gr.DrawText(g_pinfo.main_txt, g_font.plus2, colors.normal_txt, margin_left, 1, main_txt_space, wh - 2, DT_VCENTER | DT_END_ELLIPSIS | DT_SINGLELINE | DT_NOPREFIX);
+	if(properties.showStats) gr.DrawText(g_pinfo.time_txt+((g_pinfo.time_txt !== "") ? ", " : "") + g_pinfo.items_txt, g_font.plus1, colors.faded_txt, 53, 0, ww - time_txt_right_margin, wh, DT_VCENTER | DT_END_ELLIPSIS | DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
 
 	showTitleTooltip = (g_pinfo.main_txt_width >  main_txt_space);
 
@@ -1292,7 +1312,6 @@ function on_notify_data(name, info) {
 			/* 字体族变了，组头/分组切换按钮的文字宽度要重测，否则按钮错位 */
 			setGroupToggleBtn();
 			refreshGroupToggleBtn();
-			if (typeof setSettingsBtn !== 'undefined') setSettingsBtn();
 			if (typeof buttons !== 'undefined' && buttons && buttons.groupToggle) positionButtons();
 			window.Repaint();
 		break;

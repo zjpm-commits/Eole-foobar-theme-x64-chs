@@ -22,14 +22,14 @@ Eole 是一款极其优雅、高度可定制的 foobar2000 主题。原版主要
 - foo_ui_webview2（作者 NereaFantasia，GPL-3.0）：第 6 模式的视频由它的 WebView2 面板承载，取代旧版 foo_mpv。
 - 说明：无边框与贴靠窗口统一由 foo_uie_jsplitter 的窗口接口接管（主题已不再依赖 foo_openhacks）。
 - 无需再安装：foo_ui_columns、foo_ui_hacks、foo_uie_panel_splitter、foo_spider_monkey_panel、foo_Shpeck。
-- Lxbox（ [洛雪音源](https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter/releases)）脚本，附件中已包含。
+- Lxbox（ 洛雪音源面板），附件中已包含（不含音源插件）。
 
 ## 🚀 安装说明
 
 ### 方式一：安装包（推荐）
 
 - 现在你的电脑上安装好 64 位 foobar2000。
-- 运行 `Eole_x64_v1.2.3b25chs_setup.exe`。
+- 运行 `Eole_x64_setup.exe`。
 - 安装程序自动定位 foobar2000 x64目录，按需勾选组件及配置，一键写入 `profile/`，无需手动覆盖文件夹。
 - 视频模式（第6模式）由 `foo_ui_webview2` 的 WebView2 面板承担：
    首次使用到 `首选项 → Display → Webview2 UI` 里把模板选为 `video`，重启 foobar2000 生效。
@@ -76,7 +76,7 @@ Eole与Lxbox的部分图标靠字形字体绘制，释放到 `C:\Windows\Fonts`�
 - 增加第7模式：主题设置，标题栏增加设置入口图标。
 - 在线更新：设置面板「检查更新」将覆盖旧文件。
 - 标题栏模式增加第四种可折叠侧边栏模式。
-- 为进一步适应高清屏，png图标都改为字符图标。
+- 为进一步适应高清屏，png图标都已替换为字符图标。
 
 ## 🙏 致谢
 - 感谢 **Ottodix** 及所有贡献者开发了如此精美的Eole主题。

@@ -1,6 +1,6 @@
 {
-    "version":  "2026.12.04-1454",
-    "generated":  "2026-12-04T06:54:30Z",
+    "version":  "2026.12.05-1022",
+    "generated":  "2026-12-05T02:22:38Z",
     "base":  [
                  "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
                  "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -2163,9 +2163,9 @@
                   },
                   {
                       "path":  "Eole/js/playlistheader.js",
-                      "mtime":  1796263936,
-                      "md5":  "04b0bbeb3a3e8a700e795fc5f1648c24",
-                      "md5lf":  "04b0bbeb3a3e8a700e795fc5f1648c24"
+                      "mtime":  1796377227,
+                      "md5":  "568552ff37a5014eddb7e66b598a2263",
+                      "md5lf":  "568552ff37a5014eddb7e66b598a2263"
                   },
                   {
                       "path":  "Eole/js/pss_switch.js",
@@ -2181,9 +2181,9 @@
                   },
                   {
                       "path":  "Eole/js/sidebar_rail.js",
-                      "mtime":  1796347475,
-                      "md5":  "c9d9200198631a8e7666b9dd3aa6dd48",
-                      "md5lf":  "cc196f7d6f882e9c01943ee27ef4c110"
+                      "mtime":  1796393421,
+                      "md5":  "7ebd21b8b69f562a239b08b71b465af4",
+                      "md5lf":  "95f127b11820b57ff826081128383294"
                   },
                   {
                       "path":  "Eole/js/smoothplaylist.js",
@@ -2199,15 +2199,15 @@
                   },
                   {
                       "path":  "Eole/js/theme_common.js",
-                      "mtime":  1796353013,
-                      "md5":  "27af09d2415c67bd2c7ab6a09b0a8ecb",
-                      "md5lf":  "297e0b43fbb88cc3e3c763b5957f67d9"
+                      "mtime":  1796436795,
+                      "md5":  "16af0e8939c74bd5244d8b2b2e32b674",
+                      "md5lf":  "39f09a51b879869ccd14281de39caf2c"
                   },
                   {
                       "path":  "Eole/js/theme_settings.js",
-                      "mtime":  1796263936,
-                      "md5":  "acd99f27e8d48c4b49ec13720779c479",
-                      "md5lf":  "a00cbbe0ada5ebb2eaf5b7dc0558d6fa"
+                      "mtime":  1796436532,
+                      "md5":  "19f947f615048116ed4bb4648d885f5c",
+                      "md5lf":  "cf7a864c1b3db73baf103230665aca22"
                   },
                   {
                       "path":  "Eole/js/title_bar.js",

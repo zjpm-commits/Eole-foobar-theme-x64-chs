@@ -6,7 +6,7 @@
 ; ============================================================
 
 #define MyAppName "Eole 主题 x64 简体中文版 "
-#define MyAppVersion "1.2.3b25chs"
+#define MyAppVersion "1.2.4.86.2"
 #define MyAppPublisher "Eole-foobar-theme-x64-chs"
 #define MyAppURL "https://github.com/Ottodix/Eole-foobar-theme"
 #define Src "C:\Users\Administrator\Documents\GitHub\Eole-foobar-theme-x64-chs"
@@ -21,12 +21,12 @@
 [Setup]
 AppId={{8E1F4A52-6B0D-4E6E-9A3B-E01E00000001}
 AppName=Foobar Eole x64 theme
-AppVersion=1.2.3b25chs
-AppVerName=Foobar Eole x64 theme v1.2.3b25chs
+AppVersion=1.2.4.86.2
+AppVerName=Foobar Eole x64 theme v1.2.4.86.2
 AppPublisher=zjpm（QQ 414901338）
 AppCopyright=(C) 2020-2026 Ottodix & zjpm (x64)
 AppPublisherURL=https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs
-VersionInfoVersion=1.2.3.25
+VersionInfoVersion=1.2.4.862
 VersionInfoProductVersion={#BuildDate}
 DefaultDirName={code:GetDefaultFb2kRoot}
 UsePreviousAppDir=yes
@@ -34,7 +34,7 @@ AppendDefaultDirName=no
 DirExistsWarning=no
 DisableProgramGroupPage=yes
 OutputDir=release
-OutputBaseFilename=Eole_x64_v{#MyAppVersion}_setup
+OutputBaseFilename=Eole_x64_setup
 SetupIconFile={#Src}\assets\setup.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -61,7 +61,7 @@ Name: "launchfb";   Description: "安装完成后启动 foobar2000";       Group
 
 [Components]
 Name: "theme";        Description: "Eole 主题核心（必需，脚本 / 图片 / 样式）"; Types: full custom; Flags: fixed
-Name: "fontsfluent";  Description: "Segoe Fluent Icons（默认勾选；系统版本低于 1.56 时覆盖安装）"; Types: full custom
+Name: "fontsfluent";  Description: "Segoe Fluent Icons（系统字体版本更低时覆盖安装）"; Types: full custom
 Name: "lxbox";        Description: "Lxbox 洛雪音源脚本（必需）"; Types: full custom; Flags: fixed
 Name: "eolesettings"; Description: "eole-settings 个人配置面板"; Types: full custom
 Name: "jsplitter";    Description: "foo_uie_jsplitter 组件（依赖插件）"; Types: full custom

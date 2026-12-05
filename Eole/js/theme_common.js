@@ -76,7 +76,7 @@ var foo_playcount = utils.CheckComponent("foo_playcount", true);
 var timers = [];
 
 var globalProperties = {
-	theme_version: '1.2.3b25',
+	theme_version: '1.2.4.86.2',
 	lastest_breaking_version: '1.2.3b24',
     thumbnailWidthMax: window.GetProperty("全局·缩略图最大宽度", 200),
     coverCacheWidthMax: window.GetProperty("全局·封面缓存最大宽度", 400),

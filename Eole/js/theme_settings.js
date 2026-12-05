@@ -1691,7 +1691,11 @@ function tsDrawNav(gr, c) {
     var pad = Math.round(18 * k);
     var x0 = 22, tw = tsNavW() - 44;
 
-    tsText(gr, 'Eole', tsFont('min1'), c.sub, x0, pad, tw, lh, DT_LEFT | DT_VCENTER);
+    var brand = 'Eole简体中文版';
+    var brandFont = tsFont('min1');
+    /* 左栏被拖窄时自动降一档字号，避免品牌名被截断 */
+    if (tsTextW(gr, brand, brandFont) > tw) brandFont = tsFont('min2');
+    tsText(gr, brand, brandFont, c.sub, x0, pad, tw, lh, DT_LEFT | DT_VCENTER);
     tsText(gr, '主题设置', tsFont('boldplus1'), c.text, x0, pad + lh, tw, lh, DT_LEFT | DT_VCENTER);
     tsText(gr, 'v' + String(globalProperties.theme_version || ''), tsFont('min2'), c.sub2,
         x0, pad + lh * 2, tw, lh, DT_LEFT | DT_VCENTER);

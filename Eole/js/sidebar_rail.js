@@ -156,12 +156,20 @@ function get_colors() {
         /* 折叠态灰圆与控制栏完全同色：悬停 255/50、按下档 255/80 */
         colors.rail_circle_hover = GetGrey(255, 50);
         colors.rail_circle_active = GetGrey(255, 80);
+        /* 底部过渡带：与控制栏的接缝，参数与 graphicbrowser 一致（深色 0/70、高 65） */
+        colors.rail_fade_1 = GetGrey(0, 70);
+        colors.rail_fade_2 = GetGrey(0, 0);
+        colors.rail_fade_h = 65;
     } else {
         colors.rail_hover = GetGrey(0, 22);
         colors.rail_active = GetGrey(0, 12);
         colors.rail_scroll = GetGrey(0, 110);
         colors.rail_circle_hover = GetGrey(0, 27);
         colors.rail_circle_active = GetGrey(0, 45);
+        /* 底部过渡带：浅色比深色轻得多，高度也矮一半 */
+        colors.rail_fade_1 = GetGrey(0, 10);
+        colors.rail_fade_2 = GetGrey(0, 0);
+        colors.rail_fade_h = 30;
     }
     colors.rail_txt = colors.normal_txt;
     colors.rail_txt_dim = colors.faded_txt;
@@ -493,6 +501,12 @@ function on_paint(gr) {
     var iconFont = railEnsureIconFont();
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
+    /* 底部过渡带：和 graphicbrowser 一样盖在内容上，凸显与控制栏的边界 */
+    try {
+        var fadeH = Math.min(colors.rail_fade_h, wh);
+        if (fadeH > 0)
+            gr.FillGradRect(0, wh - fadeH, ww, fadeH, 90, colors.rail_fade_2, colors.rail_fade_1, 1);
+    } catch (eFade) {}
     railDrawScrollbar(gr);
 }
 
