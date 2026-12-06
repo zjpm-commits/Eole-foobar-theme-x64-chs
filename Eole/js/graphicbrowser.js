@@ -65,7 +65,6 @@ var g_flash_idx = -1;
 var gTime_covers = null;
 var g_image_cache = false;
 
-// wallpaper infos
 var update_headerbar = false;
 var g_hiddenLoadTimer = false;
 var LibraryItems_counter = 0;
@@ -161,11 +160,7 @@ var properties = {
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
 	deleteSpecificImageCache : window.GetProperty("封面·待删除缓存的键(下次启动)", ""),
 	darklayout: window.GetProperty("显示·深色布局", false),
-	showwallpaper: window.GetProperty("显示·显示壁纸", false),
-    wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
 	displayToggleBtns: window.GetProperty("显示·切换按钮", true),
-    wallpapermode: 0,
-    wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
 	show_covers_progress: window.GetProperty("封面·显示加载进度", true),
 	showToolTip: window.GetProperty("主面板·显示工具提示", true),
     lockOnPlaylistNamed: window.GetProperty("主面板·锁定指定播放列表名称", ""),
@@ -301,13 +296,12 @@ var cover = {
     extend_img: { glyph: 0xE96E, size: 18, Width: 22, Height: 22 },
     retract_img: { glyph: 0xE96D, size: 18, Width: 22, Height: 22 },
 	btn_play: play_img,
-    nocover_img: themeImg(theme_img_path+"\\no_cover.png"),
-    stream_img: themeImg(theme_img_path+"\\stream_icon.png"),
+    nocover_img: themeImg(themeJsplImagesPath()+"nocover.png"),
+    stream_img: themeImg(themeJsplImagesPath()+"stream.png"),
 	marginBottom:30,
     masks: window.GetProperty("封面·封面蒙版(磁盘缓存用)","*front*.*;*cover*.*;*folder*.*;*.*"),
 };
 var cover_path = new RegExp("(artwork)|(cover)|(scan)|(image)");
-var cover_img = cover.masks.split(";");
 var avoidShowNowPlaying = false;
 // ---------------------------------------------------------------------- // Objects
 var g_filterbox = null;
@@ -1346,8 +1340,6 @@ oShowList = function(parentPanelName) {
 	this.drag_x = 0;
 	this.last_click_row_index = -1;
 	this.getColorSchemeFromImageDone = false;
-	this.ratingImgsLight = false;
-	this.ratingImgsDark = false;
 	this.tooltipActivated = false;
 	this.selected_row = false;
 	this.track_rated = false;
@@ -1388,10 +1380,7 @@ oShowList = function(parentPanelName) {
 		}
 		this.margins_plus_paddings = this.paddingTop + this.paddingBot + (this.marginTop+this.marginBot);
 	}
-	this.onFontChanged = function(){
-		this.ratingImages = false;
-		this.ratingImgsLight = false;
-		this.ratingImgsDark = false;		
+	this.onFontChanged = function(){		
 		this.textHeight = Math.ceil(g_fsize * 1.8)*(properties.show2lines?2:1)+this.textBot;
 		this.on_init();
 	}
@@ -1995,8 +1984,6 @@ oShowList = function(parentPanelName) {
 				this.setColors();
 			}
 
-			if(this.light_bg) this.ratingImages = this.ratingImgsLight;
-			else this.ratingImages = this.ratingImgsDark;
 
 			time = brw.groups[this.idx].length;
 
@@ -3045,8 +3032,6 @@ oHeaderBar = function(name) {
 		this.append_group_menu(basemenu, actions);
 		this.append_properties_menu(basemenu, actions);
 
-		var menu_settings = window.CreatePopupMenu();
-
 		if(utils.IsKeyPressed(VK_SHIFT)) {
 			basemenu.AppendMenuItem(MF_STRING, 3100, "属性 ");
 			basemenu.AppendMenuItem(MF_STRING, 3101, "配置...");
@@ -3095,15 +3080,12 @@ oHeaderBar = function(name) {
 		if(actions[idx]) actions[idx]();
 
 		basemenu = undefined;
-		menu_settings = undefined;
 		if (typeof SortMenu != "undefined") SortMenu = undefined;
 		if (typeof GroupMenu != "undefined") GroupMenu = undefined;
 	}
 }
 function draw_settings_menu(x,y,right_align,sort_group){
 	var _menu = window.CreatePopupMenu();
-	var _menu2 = window.CreatePopupMenu();
-	var _menu2A = window.CreatePopupMenu();
 	var _menuGroupDisplay = window.CreatePopupMenu();
 	var _menuCoverShadow = window.CreatePopupMenu();
 	var _menuFilters = window.CreatePopupMenu();
@@ -3261,17 +3243,6 @@ function draw_settings_menu(x,y,right_align,sort_group){
 
 	_menuTracklist.AppendTo(_menu,MF_STRING, "曲目列表");
 
-	_menu2.AppendMenuItem(MF_STRING, 200, "启用");
-	_menu2.CheckMenuItem(200, properties.showwallpaper);
-	_menu2.AppendMenuItem(MF_STRING, 220, "模糊");
-	_menu2.CheckMenuItem(220, properties.wallpaperblurred);
-
-	_menu2A.AppendMenuItem(MF_STRING, 221, "填充");
-	_menu2A.CheckMenuItem(221, properties.wallpaperdisplay==0);
-	_menu2A.AppendMenuItem(MF_STRING, 222, "适应");
-	_menu2A.CheckMenuItem(222, properties.wallpaperdisplay==1);
-	_menu2A.AppendMenuItem(MF_STRING, 223, "拉伸");
-	_menu2A.CheckMenuItem(223, properties.wallpaperdisplay==2);
 	_menu.AppendMenuItem(MF_STRING, 9, "刷新图像缓存");
 
 	idx = 0;
@@ -3668,31 +3639,6 @@ function draw_settings_menu(x,y,right_align,sort_group){
 			brw.toggle_grid_mode(false,true);
 			brw.repaint();
 			break;
-		case (idx == 200):
-			toggleWallpaper();
-			break;
-
-		case (idx == 220):
-			properties.wallpaperblurred = !properties.wallpaperblurred;
-			on_colours_changed();
-			window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-			brw.repaint();
-			break;
-		case (idx == 221):
-			properties.wallpaperdisplay = 0;
-			window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-			brw.repaint();
-			break;
-		case (idx == 222):
-			properties.wallpaperdisplay = 1;
-			window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-			brw.repaint();
-			break;
-		case (idx == 223):
-			properties.wallpaperdisplay = 2;
-			window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-			brw.repaint();
-			break;
 		case (idx == 300):
 			properties.groupCustomFirstRow = false;
 			window.SetProperty("主面板·媒体库自定义分组第一行", properties.groupCustomFirstRow);
@@ -3772,8 +3718,6 @@ function draw_settings_menu(x,y,right_align,sort_group){
 	if(actions[idx]) actions[idx]();
 
 	_menu = undefined;
-	_menu2 = undefined;
-	_menu2A = undefined;
 	_menuTracklist = undefined;
 	_menuCover = undefined;	
 	_menuProgressBar = undefined;
@@ -5825,35 +5769,13 @@ function createCoverShadowStack(cover_width, cover_height, color, radius, circle
 	shadow.StackBlur(radius);
 	return shadow;
 };
-;
 
-// ===================================================== // Wallpaper =====================================================
-function toggleWallpaper(wallpaper_state){
-	wallpaper_state = typeof wallpaper_state !== 'undefined' ? wallpaper_state : !properties.showwallpaper;
-	properties.showwallpaper = wallpaper_state;
-	window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-	on_colours_changed();
-	/* 「透明背景」档的 alpha 取决于壁纸开关，切换后要重算一次列表底色 */
-	try { g_showlist.reset(); } catch (eWR) {}
-
-	brw.repaint();
-}
-function toggleBlurWallpaper(wallpaper_blur_state){
-	wallpaper_blur_state = typeof wallpaper_blur_state !== 'undefined' ? wallpaper_blur_state : !properties.wallpaperblurred;
-	properties.wallpaperblurred = wallpaper_blur_state; on_colours_changed();
-	window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-	brw.repaint();
-}
-
-/* 「透明背景」档的底色。
-   壁纸开着时列表这一层是整幅 FillSolidRect，只要颜色不透明就会在壁纸上
-   压出一条纯黑/纯白带；面板本身靠 SupportPseudoTransparency 透出宿主壁纸，
-   所以这里必须留 0 alpha。壁纸没开时仍用主题底色，和原来一致。 */
+/* 列表底色：宿主全屏壁纸开启时保持全透明，让 SupportPseudoTransparency
+   透出壁纸；未开启时用主题底色。 */
 function fwListPlainBg() {
 	var base = colors.showlist_bg;
 	var wp = false;
 	try { wp = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false; } catch (eFW) { wp = false; }
-	if (!wp) wp = !!properties.showwallpaper;
 	if (!wp) return base;
 	try { return properties.darklayout ? GetGrey(25, 0) : GetGrey(255, 0); } catch (eFW2) { return base; }
 }
@@ -6231,14 +6153,12 @@ function on_mouse_rbtn_down(x, y){
         var MF_SEPARATOR = 0x00000800;
         var MF_STRING = 0x00000000;
         var _menu = window.CreatePopupMenu();
-        var menu_settings = window.CreatePopupMenu();
         var Context = fb.CreateContextMenuManager();
 		var sendTo = window.CreatePopupMenu();
 		var contextMenu = window.CreatePopupMenu();
         var idx;
 
         var check__ = brw.activeIndex;
-        var drawSeparator = false;
 
 		_menu.AppendMenuItem(MF_STRING, 1, "设置...");
 
@@ -6351,16 +6271,11 @@ function on_mouse_rbtn_down(x, y){
 			Context.InitContext(brw.GetAllFilteredTracks());
 			Context.BuildMenu(contextMenu, 100, -1);	
 			contextMenu.AppendTo(_menu, MF_STRING, "曲目右键菜单");	
-			
-			drawSeparator = true;
+
 		}
 
 		if(y>0 && y<brw.headerBarHeight && properties.showheaderbar) {
 			 g_headerbar.on_mouse("rbtn_up",x,y); return true;
-			// inputBox
-			if(brw.showFilterBox && g_filterbox.inputbox.visible) {
-				g_filterbox.on_mouse("rbtn_down", x, y);
-			}
 		}
 
 		if(utils.IsKeyPressed(VK_SHIFT)) {
@@ -6875,8 +6790,8 @@ function get_images() {
 	if (typeof cover !== "undefined" && cover) {
 		cover.extend_img = { glyph: 0xE96E, size: 18, Width: 22, Height: 22 };
 		cover.retract_img = { glyph: 0xE96D, size: 18, Width: 22, Height: 22 };
-		cover.nocover_img = themeImg(theme_img_path+"\\no_cover.png");
-		cover.stream_img = themeImg(theme_img_path+"\\stream_icon.png");
+		cover.nocover_img = themeImg(themeJsplImagesPath()+"nocover.png");
+		cover.stream_img = themeImg(themeJsplImagesPath()+"stream.png");
 	}
 	if (g_filterbox && g_filterbox.images)
 		g_filterbox.images.search_icon = { glyph: 0xE721, size: 14, Width: 27, Height: 25 };
@@ -6925,9 +6840,6 @@ function on_playback_stop(reason) {
 		switch(reason) {
 		case 0: // user stop
 		case 1: // eof (e.g. end of playlist)
-			// update wallpaper
-			if(properties.showwallpaper) {
-			};
 			brw.repaint();
 			break;
 		case 2: // starting_another (only called on user action, i.e. click on next button)
@@ -7129,35 +7041,6 @@ function on_metadb_changed(metadbs, fromhook) {
 		};
 			timer.brw_populate('on_metadb_changed',false,true);
 			return;
-		var columnsOffset_saved = g_showlist.columnsOffset;
-		// refresh meta datas of the grid
-		var total = brw.groups.length;
-
-		var item;
-		var str = "";
-		var arr = [];
-		for(var i=0; i < total; i++) {
-			item = brw.groups[i].metadb;
-			str = TF.meta_changed.EvalWithMetadb(item);
-			arr = str.split(" ^^ ");
-			if(brw.groups[i].artist != arr[0]){
-				brw.groups[i].artist = arr[0];
-				refresh = true;
-			}
-			if(brw.groups[i].album != arr[1]){
-				brw.groups[i].album = arr[1];
-				refresh = true;
-			}
-		}
-		// refresh rows of the active showList if this one is expanded
-		var idx = g_showlist.idx;
-		if(idx > -1) {
-			var playlist = brw.groups[idx].pl;
-			g_showlist.calcHeight(playlist, idx, undefined, true, false);
-			g_showlist.setColumnsOffset(columnsOffset_saved);
-			g_showlist.getHeaderInfos(true);
-		}
-		brw.repaint();
 	} else {
 		if(g_avoid_on_metadb_changed || fromhook) {
 			g_avoid_on_metadb_changed = false;
@@ -7378,14 +7261,6 @@ function on_notify_data(name, info) {
 			window.SetProperty("显示·深色布局", properties.darklayout);
 			on_colours_changed();
 			brw.repaint();
-		break;
-		case "wallpaperVisibilityGlobal":
-		case "wallpaperVisibility":
-			if(window.IsVisible || name=="wallpaperVisibilityGlobal") toggleWallpaper(info);
-		break;
-		case "wallpaperBlurGlobal":
-		case "wallpaperBlur":
-			if(window.IsVisible || name=="wallpaperBlurGlobal") toggleBlurWallpaper(info);
 		break;
 		case "DiskCacheState":
 			globalProperties.enableDiskCache = info;

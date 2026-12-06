@@ -11,10 +11,6 @@ var properties = {
 	remaining_time: window.GetProperty("显示剩余时间",false),
 	maindarklayout: window.GetProperty("显示·主布局深色", true),
 	minidarklayout: window.GetProperty("显示·迷你布局深色", true),
-	showwallpaper: window.GetProperty("显示·显示壁纸", false),
-    wallpapermode: window.GetProperty("系统·壁纸模式", 0),
-    wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
-    wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
     library_dark_theme: window.GetProperty("媒体库·深色主题", false),
     playlists_dark_theme: window.GetProperty("播放列表·深色主题", false),
     displayDevice: window.GetProperty("显示·输出设备", false),	
@@ -584,8 +580,6 @@ function get_colors(){
 	} else properties.darklayout = properties.minimode_dark_theme || (globalProperties.colorsMainPanel!=0 && globalProperties.colorsMainPanel!=1 && globalProperties.colorsMainPanel!=2);
 	get_colors_global();
 	if(properties.darklayout) {
-		colors.wallpaper_overlay = GetGrey(0,180);
-		colors.wallpaper_overlay_blurred = GetGrey(0,122);
 		colors.slidersOn=GetGrey(255);
 		colors.slidersOff=GetGrey(255,40);
 		colors.ellipse_inner=GetGrey(0,20);
@@ -596,8 +590,6 @@ function get_colors(){
 		colors.normal_txt = darkcolors.normal_txt;
         colors.normal_txt_secondary = GetGrey(192);
 	} else {
-		colors.wallpaper_overlay = GetGrey(255,212);
-		colors.wallpaper_overlay_blurred = GetGrey(255,206);
 		colors.slidersOn=GetGrey(30);
 		colors.slidersOff=GetGrey(30,32);
 		colors.ellipse_inner=GetGrey(255);
@@ -1724,9 +1716,6 @@ function on_playback_new_track(metadb) {
 	progress_vars.drag = false;
 	current_played_track = metadb;
 	get_text();
-	if(properties.showwallpaper) {
-		if(!globalProperties.loaded_covers2memory) g_image_cache.resetAll();
-	};
 	window.Repaint();
 }
 function on_playback_stop(reason) {
@@ -1786,36 +1775,6 @@ function on_playback_stop(reason) {
 	};
 
     window.Repaint();
-}
-function Scheduler(callBackName){
-	if((scheduler.shutdown_after_current || scheduler.hibernate_after_current || scheduler.shutdown_after_playlist || scheduler.hibernate_after_playlist) && callBackName!="on_playback_stop0" && callBackName!="on_playback_stop2"){
-		if(!scheduler_timer) {
-			setSchedulerText();window.Repaint();
-			scheduler_timer = setTimeout(function() {
-				if(scheduler.hibernate_after_current) {
-					setScheduler(0);
-					window.Repaint();
-					hibernate_computer();
-				} else if(scheduler.shutdown_after_current) {
-					setScheduler(0);
-					window.Repaint();
-					shutdown_computer();
-				} else if(scheduler.shutdown_after_playlist && !fb.IsPlaying) {
-					setScheduler(0);
-					window.Repaint();
-					shutdown_computer();
-				} else if(scheduler.hibernate_after_playlist && !fb.IsPlaying) {
-					setScheduler(0);
-					window.Repaint();
-					hibernate_computer();
-				}
-				scheduler_timer && clearTimeout(scheduler_timer);
-				scheduler_timer = false;
-			}, 2000);
-		}
-	} else {
-		setSchedulerText();
-	}
 }
 function oPanel(){
 	this.title_length = -1;
@@ -2180,8 +2139,6 @@ function on_notify_data(name, info) {
 			globalProperties.colorsMainPanel = info;
 			window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
 			if(globalProperties.colorsControls==4){
-				properties.showwallpaper = (globalProperties.colorsControls!=2 && globalProperties.colorsControls!=0 && !(globalProperties.colorsControls==4 && (globalProperties.colorsMainPanel==0 || globalProperties.colorsMainPanel==3)));
-				window.SetProperty("显示·显示壁纸", properties.showwallpaper);
 				get_colors();
 			}
 		break;
@@ -2199,8 +2156,6 @@ function on_notify_data(name, info) {
 				window.SetProperty("显示·迷你布局深色", properties.minidarklayout);
 				window.NotifyOthers("controls_mini_dark_layout", properties.minidarklayout);
 			}
-			properties.showwallpaper = (globalProperties.colorsControls!=2 && globalProperties.colorsControls!=0 && !(globalProperties.colorsControls==4 && (globalProperties.colorsMainPanel==3 || globalProperties.colorsMainPanel==0)));
-			window.SetProperty("显示·显示壁纸", properties.showwallpaper);
 			get_colors();
 			window.Repaint();
 		break;
@@ -2217,10 +2172,6 @@ function on_notify_data(name, info) {
 				globalProperties.colorsMiniPlayer = info;
 				window.SetProperty("全局·迷你播放器配色", globalProperties.colorsMiniPlayer);
 				if(layout_state.isEqual(1)) {
-					if(globalProperties.colorsControls==4) {
-						properties.showwallpaper=(info==1 || info==3);
-						window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-					}
 					get_colors(); window.Repaint();
 				}
 			}
@@ -2243,10 +2194,8 @@ function on_notify_data(name, info) {
 		break;
 		case "RefreshImageCover":
 			var metadb = new FbMetadbHandleList(info);
-			if(properties.showwallpaper && properties.wallpapermode == 0) {
-				g_image_cache.resetMetadb(metadb[0]);
-				window.Repaint();
-			};
+			g_image_cache.resetMetadb(metadb[0]);
+			window.Repaint();
 		break;
 		case "rating_updated":
 			if(current_played_track && info.Compare(current_played_track)){
@@ -2294,17 +2243,9 @@ function on_notify_data(name, info) {
 			layout_state.value = info;
 			if(layout_state.isEqual(1)){
 				properties.showTrackInfo = showtrackinfo_small.isActive();
-				if(globalProperties.colorsControls==4) {
-					properties.showwallpaper=(globalProperties.colorsMiniPlayer==1 || globalProperties.colorsMiniPlayer==3);
-					window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-				}
 				VolumeSliderActive = false;
 			} else {
 				properties.showTrackInfo = showtrackinfo_big.isActive();
-				if(globalProperties.colorsControls==4) {
-					properties.showwallpaper=(globalProperties.colorsMainPanel==1 || globalProperties.colorsMainPanel==3);
-					window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-				}
 				VolumeSliderActive = properties.volumeA1waysVisible;
 			}
 			get_colors();
@@ -2716,6 +2657,7 @@ function moreMenu(x, y){
 			createGenrePopupMenu(false, -1, genrePopupMenu);
 			genrePopupMenu.AppendTo(_playRandom, MF_STRING, "指定流派");
 
+			_playRandom.CheckMenuRadioItem(502, 505, checked_item_menu);
 			_playRandom.AppendTo(_moreMenu, MF_STRING, "随机播放");
 		}
 
@@ -3122,8 +3064,6 @@ function schedulerMenu(x, y){
 }
 function draw_controls_menu(x,y){
         var _menu = window.CreatePopupMenu();
-		var _menu3 = window.CreatePopupMenu();
-		var _menu3A = window.CreatePopupMenu();
         var idx;
 
 		_menu.AppendMenuItem(MF_STRING, 1, "设置...");
@@ -3299,9 +3239,7 @@ function draw_controls_menu(x,y){
 }
 function draw_settings_menu(x,y){
         var _menu = window.CreatePopupMenu();
-		var _menu3 = window.CreatePopupMenu();
-		var _menu3A = window.CreatePopupMenu();
-		var _menu_button = window.CreatePopupMenu();
+        var _menu_button = window.CreatePopupMenu();
 		var _menu_slider = window.CreatePopupMenu();
 		var _menu_track_infos = window.CreatePopupMenu();		
         var idx;
@@ -3355,13 +3293,7 @@ function draw_settings_menu(x,y){
 
 		idx = _menu.TrackPopupMenu(x,y,0x0020);
         switch(true) {
-			case (idx == 200):
-				properties.showwallpaper = !properties.showwallpaper;
-				window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-				get_colors();
-				window.Repaint();
-				break;
-            case (idx == 3015):
+			case (idx == 3015):
 				if(layout_state.isEqual(0)){
 					showtrackinfo_big.toggleValue();
 					properties.showTrackInfo = showtrackinfo_big.isActive();
@@ -3569,8 +3501,6 @@ function draw_settings_menu(x,y){
         /* 右键菜单里的设置项改过了：通知主题设置页重查一次缓存 */
         try { window.NotifyOthers("ts_control_refresh", 1); } catch (eTRC) {}
         _menu = undefined;
-		_menu3 = undefined;
-		_menu3A = undefined;
 		_menu_track_infos = undefined;
 		_menu_button = undefined;
         return true;

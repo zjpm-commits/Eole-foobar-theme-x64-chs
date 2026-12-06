@@ -80,7 +80,11 @@ function fwApplyCfg() {
     try {
         if (typeof c.on === 'boolean')  window.SetProperty(FW_PROP_ENABLED, c.on);
         if (typeof c.src === 'number')  window.SetProperty(FW_PROP_SOURCE, c.src);
-        if (typeof c.img === 'string')  window.SetProperty(FW_PROP_IMAGE, c.img);
+        if (typeof c.img === 'string') {
+            var img = c.img;
+            try { if (typeof fw_normalizeImagePath === 'function') img = fw_normalizeImagePath(img); } catch (eN) {}
+            window.SetProperty(FW_PROP_IMAGE, img);
+        }
         if (typeof c.bd === 'number')   window.SetProperty(FW_PROP_BLUR, c.bd);
         if (typeof c.bl === 'number')   window.SetProperty(FW_PROP_BLUR_LT, c.bl);
         if (typeof c.md === 'number')   window.SetProperty(FW_PROP_MASK, c.md);
@@ -899,7 +903,6 @@ function fwEnsure(force, qOverride) {
     try {
         var np = null;
         try { np = fb.GetNowPlaying(); } catch (e) { np = null; }
-        var __t0 = (new Date()).getTime();
         var __built = low ? fw_buildWallpaper(w, h, np, qOverride) : fw_buildWallpaper(w, h, np);
         fwImg = __built || __fwOld;
         fwKey = __built ? cacheKey : "";

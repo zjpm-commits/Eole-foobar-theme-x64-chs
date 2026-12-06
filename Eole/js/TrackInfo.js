@@ -20,10 +20,6 @@ var properties = {
 	circleMode: window.GetProperty("显示·圆形模式", true),
 	doubleRowText: window.GetProperty("显示·双行文本", false),
 	customInfos: window.GetProperty("显示·信息格式化", ""),	
-    showwallpaper: window.GetProperty("显示·显示壁纸", false),
-    wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
-    wallpapermode: window.GetProperty("系统·壁纸模式", 0),
-    wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
 	showRating: window.GetProperty("显示·显示评级", true),
 	showSpectrum: window.GetProperty("显示·曲目信息频谱", true),
 	tintOnHover : true,
@@ -58,7 +54,6 @@ var randomBtnTimer = false;
 var animationStartTime = 0;
 var animationCounter = 0;
 var Randomsetfocus=false;
-var border_right=1;
 var g_avoid_on_focus_change = false;
 var g_avoid_metadb_updated = false;
 var focus_on_now_playing = false;
@@ -74,7 +69,6 @@ var rating_x, imgw = 19.5,
 var is_hover_rating = false;
 var rating_hover_id = false;
 var rbutton = Array();
-var img_rating_on, img_rating_off;
 var rating_spacing = 0;
 
 var g_dragndrop_x = 0;
@@ -167,16 +161,6 @@ function positionButtons(){
 		buttons[i].y = g_cover.y;
     }
 }
-var g_ti_glyph_fonts = {};
-function tiGlyphFont(size) {
-    size = Math.max(10, Math.round(size));
-    if (!g_ti_glyph_fonts[size]) {
-        try { g_ti_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
-        catch (eTGF) { g_ti_glyph_fonts[size] = null; }
-    }
-    return g_ti_glyph_fonts[size];
-}
-
 function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_img, H_img, state) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -248,7 +232,7 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonClick, fonDbleClick, N_
 
         if (b_img && b_img.glyph) {
             if (opacity <= 0) return;
-            var gf = tiGlyphFont(b_img.size || 26);
+            var gf = buttonGlyphFont(b_img.size || 26);
             if (!gf) return;
             var gw = b_img.Width || 68, gh = b_img.Height || 68;
             gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, b_img.color == 'btns' ? colors.btns : 0xFFFFFF,
@@ -339,9 +323,9 @@ function on_paint(gr) {
 		try{
 			tracktype = TrackType(fb.GetNowPlaying());
 			if(tracktype == 3) g_cover.setArtwork(globalProperties.stream_img,true,true)
-			else g_cover.setArtwork(img_blank_cover,true,true);
+			else g_cover.setArtwork(globalProperties.nocover_img,true,true);
 		} catch (e){
-			g_cover.setArtwork(img_blank_cover,true,true)
+			g_cover.setArtwork(globalProperties.nocover_img,true,true)
 		}
 	}
 	setButtonStates();
@@ -530,7 +514,7 @@ function on_drag_over(action, x, y, mask) {
 		else action.Text = "播放";
 	} catch(e){}
 
-    g_dragndrop_x = x;590
+    g_dragndrop_x = x;
 
     g_dragndrop_y = y;
 };
@@ -1271,14 +1255,6 @@ function on_notify_data(name, info) {
 				window.NotifyOthers("hereIsGenreList",JSON_stringify(g_genre_cache));
 			}
 		break;
-		case "wallpaperVisibilityGlobal":
-		case "wallpaperVisibility":
-			if(window.IsVisible || name=="wallpaperVisibilityGlobal" || getNowPlayingState()==1) toggleWallpaper(info);
-		break;
-		case "wallpaperBlurGlobal":
-		case "wallpaperBlur":
-			if(window.IsVisible || name=="wallpaperBlurGlobal" || getNowPlayingState()==1) toggleBlurWallpaper(info);
-		break;
 	}
 }
 
@@ -1713,8 +1689,6 @@ function on_mouse_rbtn_up(x, y){
 }
 function draw_settings_menu(x,y){
         var _menu = window.CreatePopupMenu();
-		var wallpapper_menu = window.CreatePopupMenu();
-		var wallpapper_menub = window.CreatePopupMenu();
         var idx;
 
 		_menu.AppendMenuItem(MF_STRING, 10, "封面始终跟随光标");
@@ -1753,17 +1727,6 @@ function draw_settings_menu(x,y){
 		_dble_click_menu.AppendMenuItem(MF_STRING, 8, "编辑曲目属性");		
 		_dble_click_menu.CheckMenuRadioItem(3, 8, 3+properties.dble_click_action);
 		_dble_click_menu.AppendTo(_menu, MF_STRING, "双击操作");
-
-		wallpapper_menu.AppendMenuItem(MF_STRING, 200, "启用");
-		wallpapper_menu.CheckMenuItem(200, properties.showwallpaper);
-		wallpapper_menu.AppendMenuItem(MF_STRING, 220, "模糊");
-		wallpapper_menu.CheckMenuItem(220, properties.wallpaperblurred);
-		wallpapper_menub.AppendMenuItem(MF_STRING, 221, "填充");
-		wallpapper_menub.CheckMenuItem(221, properties.wallpaperdisplay==0);
-		wallpapper_menub.AppendMenuItem(MF_STRING, 222, "适应");
-		wallpapper_menub.CheckMenuItem(222, properties.wallpaperdisplay==1);
-		wallpapper_menub.AppendMenuItem(MF_STRING, 223, "拉伸");
-		wallpapper_menub.CheckMenuItem(223, properties.wallpaperdisplay==2);
 
         idx = _menu.TrackPopupMenu(x,y);
         switch(true) {
@@ -1887,43 +1850,9 @@ function draw_settings_menu(x,y){
 				g_cover.refreshCurrent(undefined,true);
 				window.Repaint();
 				break;					
-			case (idx == 200):
-				toggleWallpaper();
-				break;
-			case (idx == 210):
-				properties.wallpapermode = 99;
-				window.SetProperty("系统·壁纸模式", properties.wallpapermode);
-				toggleWallpaper(properties.showwallpaper);
-				break;
-			case (idx == 211):
-				properties.wallpapermode = 0;
-				window.SetProperty("系统·壁纸模式", properties.wallpapermode);
-				toggleWallpaper(properties.showwallpaper);
-				break;
-			case (idx == 221):
-				properties.wallpaperdisplay = 0;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				toggleWallpaper(properties.showwallpaper);
-				break;
-			case (idx == 222):
-				properties.wallpaperdisplay = 1;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				toggleWallpaper(properties.showwallpaper);
-				break;
-			case (idx == 223):
-				properties.wallpaperdisplay = 2;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				toggleWallpaper(properties.showwallpaper);
-				break;
-
-			case (idx == 220):
-				toggleBlurWallpaper();
-				break;
             default:
 				return true;
         }
-		wallpapper_menu = undefined;
-		wallpapper_menub = undefined;
         _menu = undefined;
         return true;
 }
@@ -1967,7 +1896,6 @@ function get_colors(){
 		colors.animation = GetGrey(255);
 		colors.btn_grad_borders = GetGrey(0,50);
 		colors.btn_grad_middle = GetGrey(0,180);
-		colors.border_right = GetGrey(0,100);
 		colors.border_covers = GetGrey(255,50);
 		colors.btn_bg_inverse = GetGrey(255,220);
 		colors.btn_bg = GetGrey(0,220);
@@ -1979,7 +1907,6 @@ function get_colors(){
 		colors.animation = GetGrey(255);
 		colors.btn_grad_borders = GetGrey(0,30);
 		colors.btn_grad_middle = GetGrey(0,120);
-		colors.border_right = GetGrey(0,10);
 		colors.border_covers = GetGrey(0,50);
 		colors.btn_bg = GetGrey(255,220);
 		colors.btn_bg_inverse = GetGrey(0,220);
@@ -1996,23 +1923,12 @@ function on_font_changed(){
 	themeRebuildImages();
 }
 function get_images(){
-	if(properties.darklayout) {
-		var theme_path = "controls_Dark";
-		var theme_inverse_path = "controls_Light";
-	} else {
-		var theme_path = "controls_Light";
-		var theme_inverse_path = "controls_Dark";
-	}
-	var theme_btns = "controls_Dark";
 	images.mini_pause_img = { glyph: 0xE769, size: 21, Width: 68, Height: 68, color: 'btns' };
 	images.mini_mini_pause_img = { glyph: 0xE769, size: 17, Width: 68, Height: 68, color: 'btns' };
 	images.pause_img = { glyph: 0xE769, size: 30, Width: 70, Height: 70, color: 'btns' };
 	images.random_img = { glyph: 0xE7AD, size: 30, Width: 68, Height: 68, color: 'btns' };
 	images.random_img_mini = { glyph: 0xE7AD, size: 23, Width: 68, Height: 68, color: 'btns' };
-	images.nothing_played = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
-	images.nothing_played_mini = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
-	images.nothing_played_compact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
-	images.nothing_played_supercompact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
+	
 
 	
 	images.play_img = { glyph: 0xE768, size: 26, Width: 70, Height: 70, color: 'btns' };
@@ -2038,24 +1954,6 @@ function get_images(){
 		p1: Array(9, 1, 6.4, 6, 1, 6.6, 4.6, 10.6, 4, 16.2, 9, 13.4, 14, 16.2, 13.6, 10.6, 17, 6.6, 11.6, 6),
 		p2: Array(2,1,2,16,8,12,14,16,14,1)
 	}
-
-	
-	img_blank_cover = gdi.CreateImage(10, 10);
-	gb = img_blank_cover.GetGraphics();
-		gb.FillSolidRect(0,0,10,10,colors.normal_bg);
-	img_blank_cover.ReleaseGraphics(gb);	
-}
-function toggleWallpaper(wallpaper_state){
-	wallpaper_state = typeof wallpaper_state !== 'undefined' ? wallpaper_state : !properties.showwallpaper;
-	properties.showwallpaper = wallpaper_state;
-	window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-	on_colours_changed();
-}
-function toggleBlurWallpaper(wallpaper_blur_state){
-	wallpaper_blur_state = typeof wallpaper_blur_state !== 'undefined' ? wallpaper_blur_state : !properties.wallpaperblurred;
-	properties.wallpaperblurred = wallpaper_blur_state;
-	window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-	on_colours_changed();
 }
 function on_colours_changed(){
 	if(tiSpec) tiSpecBuildPalette();

@@ -41,7 +41,6 @@ var buttons = {};
 var animationTimer = false;
 var randomBtnTimer = false;
 var Randomsetfocus=false;
-var border_right=1;
 var tooltipDoubleClicText = "";
 var ww = 0,
     wh = 0;
@@ -179,16 +178,6 @@ function setTooltipDoubleClicText(){
 		break;
 	}
 }
-var g_cp_glyph_fonts = {};
-function cpGlyphFont(size) {
-    size = Math.max(10, Math.round(size));
-    if (!g_cp_glyph_fonts[size]) {
-        try { g_cp_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
-        catch (eCPF) { g_cp_glyph_fonts[size] = null; }
-    }
-    return g_cp_glyph_fonts[size];
-}
-
 function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, state, id) {
     this.state = state ? state : ButtonStates.normal;
     this.x = x;
@@ -252,7 +241,7 @@ function SimpleButton(x, y, w, h, text, fonClick, fonDbleClick, N_img, H_img, st
 		if (this.state == ButtonStates.normal && opacity!=0) gr.FillGradRect(0,0, ww, wh, 0, colors.btn_grad_borders, colors.btn_grad_middle, 0.5);
         if (b_img && b_img.glyph) {
             if (opacity <= 0) return;
-            var gf = cpGlyphFont(b_img.size || 26);
+            var gf = buttonGlyphFont(b_img.size || 26);
             if (!gf) return;
             var gw = b_img.Width || 68, gh = b_img.Height || 68;
             gr.GdiDrawText(String.fromCharCode(b_img.glyph), gf, 0xFFFFFF,
@@ -300,16 +289,8 @@ function calculate_visu_margin_left(){
    字体缺失时仍回退到原 PNG。 */
 var g_cover_glyph_ok = false;
 try { g_cover_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eGGO) { g_cover_glyph_ok = false; }
-var g_cover_glyph_fonts = {};
-function cover_glyph_font(px){
-	if(typeof g_cover_glyph_fonts[px] === 'undefined'){
-		try { g_cover_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
-		catch(eCGF) { g_cover_glyph_fonts[px] = null; }
-	}
-	return g_cover_glyph_fonts[px];
-}
-/* 字符占位的深浅：每次画都现算（cover_dark_layout 现读窗口属性），
-   这样标题栏切浅色/深色时颜色立刻跟着变，不再依赖 on_layout_change 缓存的那份值。 */
+/* 字符占位的深浅：cover_dark_layout 已按布局/主题通知失效，这里只读缓存，
+   不再每次重绘都重复 GetProperty。 */
 function cover_glyph_is_dark(){
 	try {
 		if (typeof cover_dark_layout === 'function') return !!cover_dark_layout();
@@ -320,7 +301,7 @@ function draw_unplayed_glyph(gr, ch){
 	/* 大封面也按面板短边算，封顶 96px，免得整块面板只剩一个巨大音符 */
 	var side = Math.round(Math.min(ww, wh) * 0.55);
 	side = Math.max(12, Math.min(side, 96));
-	var f = cover_glyph_font(side);
+	var f = buttonGlyphFont(side);
 	if(!f) return false;
 	var is_dark = cover_glyph_is_dark();
 	var col = is_dark ? GetGrey(215) : GetGrey(45);
@@ -346,18 +327,10 @@ function on_paint(gr) {
 	/* 迷你布局 E72C；主布局完整 / 紧凑 / 超紧凑三档统一 EDA4 */
 	var placeholder_glyph = layout_state.isEqual(1) ? '\uE72C' : '\uEDA4';
 	if (!fb.IsPlaying) {
-		if (g_cover_glyph_ok) {
-			use_glyph_placeholder = true;
-			g_cover.reset();
-		} else if (layout_state.isEqual(0) && mini_controlbar.isActive() && showtrackinfo_big.isActive()) {
-			g_cover.setArtwork(images.nothing_played_compact, false, true);
-		} else if (layout_state.isEqual(0) && mini_controlbar.isActive()) {
-			g_cover.setArtwork(images.nothing_played_supercompact, false, true);
-		} else if (layout_state.isEqual(0)) {
-			g_cover.setArtwork(images.nothing_played, false, true);
-		} else {
-			g_cover.setArtwork(images.nothing_played_mini, false, true);
-		}
+		/* 未播放一律清掉旧封面：字体可用时画音符字形，字体缺失时走下面的
+		   nocover / stream 占位（原 nothing_played*.png 已随 Eole\img 删除）。 */
+		g_cover.reset();
+		if (g_cover_glyph_ok) use_glyph_placeholder = true;
     nowPlaying_cachekey = null;
 	}
 
@@ -710,9 +683,27 @@ function on_playback_time() {
    开关写成同一个值并逐个通知。所以先吃这些开关，配色（colorsControls/colorsMainPanel）
    只当兜底——旧逻辑拿 colorsMainPanel >= 3 当深色，深色配色下会把浅色又拉回去，
    于是字符占位的颜色永远不变。 */
+var g_cover_dark_cache_valid = false;
+var g_cover_dark_cache_value = false;
+function cover_dark_invalidate() {
+	g_cover_dark_cache_valid = false;
+}
 function cover_dark_layout(){
+	/* 跟随开关可能被标题栏菜单直接改属性、不广播，所以每次读；只缓存后面的深色判定结果。 */
 	var follow_cui = false;
 	try { follow_cui = !!window.GetProperty("显示·深色布局跟随CUI", false); } catch(eFD0) { follow_cui = false; }
+	/* 跟随 CUI 时颜色可能由宿主直接改，不缓存；同时清掉旧缓存，防止关掉跟随后拿到跟随前的值。 */
+	if (follow_cui) {
+		g_cover_dark_cache_valid = false;
+		return cover_dark_layout_calc(true);
+	}
+	if (g_cover_dark_cache_valid) return g_cover_dark_cache_value;
+	var val = cover_dark_layout_calc(false);
+	g_cover_dark_cache_value = val;
+	g_cover_dark_cache_valid = true;
+	return val;
+}
+function cover_dark_layout_calc(follow_cui){
 	if (follow_cui) {
 		try { if (typeof fw_isDark === 'function') return !!fw_isDark(true); } catch(eFD1) {}
 		try {
@@ -745,7 +736,12 @@ function cover_dark_layout(){
 	if (cc === 2 || cc === 3) return true;
 	return !!properties.darklayout;
 }
+function on_colours_changed() {
+	cover_dark_invalidate();
+	window.Repaint();
+}
 function on_layout_change() {
+	cover_dark_invalidate();
 	var base_dark = cover_dark_layout();
 	/* 「强制深色」只在本身已是深色时兜底，不能把浅色布局拉去取 controls_Dark */
 	properties.darklayout = (properties.forcedarklayout && base_dark) ? true : base_dark;
@@ -797,6 +793,7 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 		case "fw_theme_dark":
+			cover_dark_invalidate();
 			window.Repaint();
 		break;
 		case "colorsControls":
@@ -1269,7 +1266,6 @@ function get_colors(){
 		colors.animation = GetGrey(255);
 		colors.btn_grad_borders = GetGrey(0,50);
 		colors.btn_grad_middle = GetGrey(0,180);
-		colors.border_right = GetGrey(0,100);
 	} else {
 		colors.grad_bottom = GetGrey(0,20);
 		colors.grad_top = GetGrey(0,20);
@@ -1278,7 +1274,6 @@ function get_colors(){
 		colors.animation = GetGrey(255);
 		colors.btn_grad_borders = GetGrey(0,30);
 		colors.btn_grad_middle = GetGrey(0,120);
-		colors.border_right = GetGrey(0,10);
 	}
 	colors.border_light = GetGrey(255,20);
 	colors.border_dark = GetGrey(0,50);
@@ -1287,16 +1282,11 @@ function get_colors(){
 	colors.overlay_on_hover = GetGrey(0,130);
 }
 function get_images(){
-	if(properties.darklayout) var theme_path = "controls_Dark"; else var theme_path = "controls_Light";
 	images.mini_pause_img = { glyph: 0xE769, size: 21, Width: 68, Height: 68 };
 	images.mini_mini_pause_img = { glyph: 0xE769, size: 17, Width: 68, Height: 68 };
 	images.pause_img = { glyph: 0xE769, size: 26, Width: 68, Height: 68 };
 	images.random_img = { glyph: 0xE7AD, size: 30, Width: 68, Height: 68 };
 	images.random_img_mini = { glyph: 0xE7AD, size: 23, Width: 68, Height: 68 };
-	images.nothing_played = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played.png");
-	images.nothing_played_mini = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_mini.png");
-	images.nothing_played_compact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_compact.png");
-	images.nothing_played_supercompact = themeImg(theme_img_path + "\\"+theme_path+"\\nothing_played_supercompact.png");
 
 }
 function on_init(){

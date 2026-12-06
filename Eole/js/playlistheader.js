@@ -14,11 +14,7 @@ var properties = {
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
     filtred_playlist_idx: window.GetProperty("属性·筛选结果播放列表索引", -1),		
 	panelFontAdjustement: -2,     /* 各自 -1：-1 → -2（最小档） */
-	TFsorting: window.GetProperty("主面板·播放列表排序格式",""),
-	showwallpaper: window.GetProperty("显示·显示壁纸", true),
-	wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
-	wallpapermode: window.GetProperty("系统·壁纸模式", 0),
-	wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0)
+	TFsorting: window.GetProperty("主面板·播放列表排序格式","")
 }
 
 var b_img;
@@ -33,7 +29,6 @@ var rightpadding=6;
 var sgState = window.GetProperty("主面板·分组标题状态", true);
 /* 「古典分组」切换按钮状态：由播放列表面板广播 groupTemplate_state 回传（0=按专辑（默认），1=按专辑（古典）） */
 var sgClassical = window.GetProperty("主面板·古典分组状态", false);
-var group_toggle_imgs = { off: null, on: null, hover_on: null, hover_off: null };
 /* 药丸开关几何：左侧文字 + 右侧 38×18 胶囊轨道，滑块直径 12 */
 var sgSwitchW = 38, sgSwitchH = 18, sgSwitchArc = 9, sgSwitchGap = 6, sgKnobD = 12, sgKnobPad = 3;
 var sgLabelW = 28, sgLabelTxt = "分组";
@@ -45,12 +40,6 @@ var sgTemplateToggleW = 72, sgAutoToggleW = 72;
 var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
-
-var black_images = {};
-var white_images = {};
-
-function get_images() {
-}
 
 function get_colors() {
 	get_colors_global();
@@ -325,14 +314,8 @@ var timers = {
 var cur_btn = null;
 var g_down = false;
 
-var g_ph_glyph_fonts = {};
 function phGlyphFont(size) {
-	size = Math.max(10, Math.round(size));
-	if (!g_ph_glyph_fonts[size]) {
-		try { g_ph_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
-		catch (ePHF) { g_ph_glyph_fonts[size] = null; }
-	}
-	return g_ph_glyph_fonts[size];
+	return buttonGlyphFont(size);
 }
 
 /* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化；图标按同一倍率缩放。 */
@@ -1398,7 +1381,6 @@ function on_notify_data(name, info) {
 };
 function on_init(){
     get_font();
-	get_images();
 	g_cursor = new oCursor();
 	g_tooltip = new oTooltip();
 	g_pinfo = new playlistInfo();

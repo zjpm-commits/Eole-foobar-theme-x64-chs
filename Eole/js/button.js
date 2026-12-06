@@ -371,7 +371,6 @@ function JSButtonGroup(alignment, x, y, name, adaptCursor){
 	this.draw = function(gr, x, y){
 		if(this.hide) return;
 		var x_shift = 0;
-		var button_size = Array();
 		for (var i in this.buttons) {
 			if(this.buttons[i].obj.isVisible()){
 				x_shift += this.buttons[i].margins[3];

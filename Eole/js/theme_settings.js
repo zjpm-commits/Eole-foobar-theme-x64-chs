@@ -459,8 +459,8 @@ function tsWallPickImage() {
             '粘贴图片完整路径（jpg / png / bmp / gif / webp 均可）。\n\n' +
             '支持三种写法：\n' +
             '  绝对路径      C:\\Pictures\\wall.jpg\n' +
-            '  带变量        %profile%\\Eole\\img\\wall.jpg\n' +
-            '  相对 profile  Eole\\img\\wall.jpg',
+            '  带变量        %profile%\\Eole\\image\\wall.jpg\n' +
+            '  相对 profile  Eole\\image\\wall.jpg',
             '全屏壁纸图片', cur, true);
     } catch (e1) { inp = null; }
     if (inp === null || inp === undefined) return;
@@ -479,12 +479,12 @@ function tsWallPickImage() {
     tsFwApply();
 }
 
-/* 预置背景：img\Background 下的图片弹成菜单，点一下就换（同标题栏「预置背景」） */
+/* 预置背景：image 下的图片弹成菜单，点一下就换（同标题栏「预置背景」） */
 function tsWallPresetMenu(x, y) {
     var presets = [];
     try { presets = fw_presetFiles() || []; } catch (e0) { presets = []; }
     if (!presets.length) {
-        fb.ShowPopupMessage('img\\Background 里还没有图片。\n\n把图片放进去之后再来这里选。',
+        fb.ShowPopupMessage('image 里还没有图片。\n\n把图片放进去之后再来这里选。',
             '预置背景');
         return;
     }
@@ -1308,7 +1308,7 @@ function tsRows() {
             action: function () { tsWallPickImage(); }
         });
         R.push({
-            id: 'wallpreset', label: '预置背景', desc: 'img\\Background 下的图片，点选即换',
+            id: 'wallpreset', label: '预置背景', desc: 'image 下的图片，点选即换',
             kind: 'button', button: '选择预置背景…',
             get: function () { return 0; }, set: function () {},
             action: function () { tsWallPresetMenu(g_ts.mouse.x, g_ts.mouse.y); }
@@ -1953,6 +1953,7 @@ function tsIconImage(it) {
     /* 只用常态素材、只按当前深浅取配色：设置页图标条不做悬停换图，也不再有蓝底，
        所以原 hover / onBlue 两个分支是死代码，已删 */
     var f = it.file || '';
+    if (!f) return null;
     var dir = (it.dir === 'ctl') ? 'ctl' : 'tb';
     var useLight = tsIsDark();
     var key = dir + '|' + f + '|' + (useLight ? 'L' : 'D');

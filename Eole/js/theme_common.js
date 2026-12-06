@@ -55,10 +55,36 @@ function reloadPanelSafe(clear) {
 	}
 }
 var ProfilePath = fb.ProfilePath;
-var FoobarPath = fb.FoobarPath;
 var skin_global_path = ProfilePath + "Eole";
 var theme_img_path = skin_global_path + "\\img";
-var theme_scripts_path = skin_global_path + "\\js";
+/* jsplitter 自带示例图：fb.ComponentPath 正常时指向 user-components(-x64)\foo_uie_jsplitter，
+   为空时按 x64 / x86 两个组件目录探测。占位图直接用示例原图，不缩放。 */
+var g_theme_jspl_images_path = null;
+function themeJsplImagesPath() {
+	if (g_theme_jspl_images_path !== null) return g_theme_jspl_images_path;
+	var base = '';
+	try { base = String(fb.ComponentPath || '').replace(/[\\/]+$/, ''); } catch (e0) { base = ''; }
+	if (!base) {
+		var pp = String(ProfilePath || '').replace(/[\\/]+$/, '');
+		var cand = [pp + '\\user-components-x64\\foo_uie_jsplitter', pp + '\\user-components\\foo_uie_jsplitter'];
+		for (var i = 0; i < cand.length; i++) {
+			var probe = null;
+			try { probe = utils.Glob(cand[i] + '\\samples\\jsplaylist-mod\\images\\*'); } catch (e1) { probe = null; }
+			if (probe && probe.length) { base = cand[i]; break; }
+		}
+		if (!base) base = cand[0];
+	}
+	g_theme_jspl_images_path = base + '\\samples\\jsplaylist-mod\\images\\';
+	return g_theme_jspl_images_path;
+}
+var g_theme_jspl_img_cache = {};
+function themeJsplImage(name) {
+	if (!name) return null;
+	if (Object.prototype.hasOwnProperty.call(g_theme_jspl_img_cache, name)) return g_theme_jspl_img_cache[name];
+	try { g_theme_jspl_img_cache[name] = gdi.Image(themeJsplImagesPath() + name); }
+	catch (e2) { g_theme_jspl_img_cache[name] = null; }
+	return g_theme_jspl_img_cache[name];
+}
 var search_results_order = fb.TitleFormat("%album artist%|%date%|%album%|%discnumber%|%tracknumber%");
 var sort_by_default = "%album artist%|%date%|%album%|%discnumber%|%tracknumber%";
 var sort_by_album_artist = "%album artist%|%date%|%album%|%discnumber%|%tracknumber%";
@@ -116,9 +142,9 @@ var globalProperties = {
 	filter_playlist : "筛选结果",	
 	whole_library : "整个媒体库",
 	media_library : "媒体库",
-	default_wallpaper : theme_img_path+"\\Background\\玫瑰花.png",
-    nocover_img: gdi.Image(theme_img_path+"\\no_cover.png"),
-    stream_img: gdi.Image(theme_img_path+"\\stream_icon.png"),
+	default_wallpaper : skin_global_path+"\\image\\Background.jpg",
+    nocover_img: themeJsplImage("nocover.png"),
+    stream_img: themeJsplImage("stream.png"),
 	ResizeQLY: 0,
 	use_ratings_file_tags: ReadRatingMode()
 }
@@ -695,10 +721,6 @@ var oCursor = function () {
 		return this.active_zone;
 	}
 }
-function SetPlaylistFocusItemByHandle(playlist_id,metadb){
-	plman.ActivePlaylist = playlist_id;
-	plman.SetPlaylistFocusItem(playlist_id, metadb);
-}
 // HTML dialogs ---------------------------------------------------------------------
 function get_windows_version() {
     let version = '';
@@ -1005,9 +1027,6 @@ function get_colors_global(){
 			colors.padding_gradient = 0;
 		}
 
-		colors.wallpaper_overlay = GetGrey(25,180);
-		colors.wallpaper_overlay_blurred = GetGrey(25,160);
-
 		colors.normal_txt = darkcolors.normal_txt;
 		colors.faded_txt = GetGrey(165);
 		colors.superfaded_txt = GetGrey(105);
@@ -1085,9 +1104,6 @@ function get_colors_global(){
 			colors.track_gradient_size = 0;
 			colors.padding_gradient = 0;
 		}
-
-		colors.wallpaper_overlay = GetGrey(255,210);
-		colors.wallpaper_overlay_blurred = GetGrey(255,210);
 
 		colors.normal_txt = GetGrey(0);
 		colors.faded_txt = GetGrey(140);
@@ -1880,7 +1896,6 @@ var MF_GRAYED = 0x00000001;
 var MF_STRING = 0x00000000;
 var MF_DISABLED = 0x00000002;
 var MF_CHECKED = 0x00000008;
-var MF_POPUP = 0x00000010;
 var DT_TOP = 0x00000000;
 var DT_LEFT = 0x00000000;
 var DT_CENTER = 0x00000001;
@@ -2181,24 +2196,20 @@ function getBlue(color) {
     return (color & 0xff);
 };
 function setAlpha(color, alpha) {
-	colorRGB = toRGB(color);
-    return RGBA(colorRGB[0], colorRGB[1], colorRGB[2],alpha);
+	/* 直接位运算取 RGB，省掉一次临时数组分配。 */
+	var d = color - 0xff000000;
+	return RGBA(d >> 16, (d >> 8) & 0xFF, d & 0xFF, alpha);
 };
-function toRGB(d){ // convert back to RGB values
-	var d = d - 0xff000000;
-	var r = d >> 16;
-	var g = d >> 8 & 0xFF;
-	var b = d & 0xFF;
-	return [r,g,b];
-};
-
 function blendColors(c1, c2, factor) {
 	// When factor is 0, result is 100% color1, when factor is 1, result is 100% color2.
-	var c1 = toRGB(c1);
-	var c2 = toRGB(c2);
-	var r = Math.round(c1[0] + factor * (c2[0] - c1[0]));
-	var g = Math.round(c1[1] + factor * (c2[1] - c1[1]));
-	var b = Math.round(c1[2] + factor * (c2[2] - c1[2]));
+	// 直接取位，避免每次混合都创建两个 [r,g,b] 临时数组。
+	var d1 = c1 - 0xff000000;
+	var d2 = c2 - 0xff000000;
+	var r1 = d1 >> 16, g1 = (d1 >> 8) & 0xFF, b1 = d1 & 0xFF;
+	var r2 = d2 >> 16, g2 = (d2 >> 8) & 0xFF, b2 = d2 & 0xFF;
+	var r = Math.round(r1 + factor * (r2 - r1));
+	var g = Math.round(g1 + factor * (g2 - g1));
+	var b = Math.round(b1 + factor * (b2 - b1));
 	return (0xff000000 | (r << 16) | (g << 8) | (b));
 };
 oGenreCache = function () {
@@ -2548,7 +2559,7 @@ function SetGenre(GenreNumber, plist_items, max_items, clean_file){
 				var arr = [];
 				for (var i = 0; i < plist_items.Count; i++) {
 					arr.push({
-						"genre" : [g_genre_cache.genreList[GenreNumber][0]] // we can use an array here for multiple value tags
+						"GENRE" : [g_genre_cache.genreList[GenreNumber][0]] // we can use an array here for multiple value tags
 					});
 				}
 				var str = JSON_stringify(arr);
@@ -2931,37 +2942,29 @@ function GetKeyboardMask() {
 
 // Used everywhere!
 function TrackType(metadb) {
-    var taggable;
     var type;
 	var trackpath = metadb.RawPath.substring(0, 4);
     switch (trackpath) {
         case "file":
-        taggable = 1;
         type = 0;
         break;
         case "cdda":
-        taggable = 1;
         type = 1;
         break;
         case "FOO_":
-        taggable = 0;
         type = 2;
         break;
         case "fy+h":		
         case "http":
-        taggable = 0;
         type = 3;
         break;
         case "mms:":
-        taggable = 0;
         type = 3;
         break;
         case "unpa":
-        taggable = 0;
         type = 4;
         break;
         default:
-        taggable = 0;
         type = 5;
     };
     return type;
@@ -3128,9 +3131,6 @@ function DrawPolyStar(gr, x, y, out_radius, in_radius, points, line_thickness, l
     gr.DrawImage(img, x, y, out_radius, out_radius, 0, 0, out_radius, out_radius, angle, opacity);
 };
 
-function zoom(value, factor) {
-    return Math.ceil(value * factor / 100);
-};
 Number.prototype.toHHMMSS = function () {
     var sec_num = parseInt(this, 10); // don't forget the second param
     var hours   = Math.floor(sec_num / 3600);
@@ -3271,8 +3271,6 @@ String.prototype.removeAccents = function() {
 
 var g_instancetype = window.InstanceType;
 
-var g_hires_checked = false;
-
 
 var g_font = {};
 var g_font_cache = {};
@@ -3386,7 +3384,6 @@ function tsFontStepGlobal(dir) {
 	try { window.Repaint(); } catch (eFS7) {}
 }
 function get_font() {
-    var font_error = false;
     var default_font = null;
 
 	if (g_instancetype == 0) {
@@ -3424,7 +3421,6 @@ function get_font() {
         g_fstyle = 0;
         g_fstyle_light = 0;
         g_fstyle_bold = 0;
-        font_error = true;
     };
     // adjust font size if extra zoom activated
 	globalProperties.fontAdjustement = Math.min(globalProperties.fontAdjustement_max,Math.max(globalProperties.fontAdjustement_min,globalProperties.fontAdjustement));
@@ -4239,10 +4235,19 @@ function fw_source() {
     return (v === 1 || v === 2) ? v : 0;
 }
 
+function fw_normalizeImagePath(p) {
+    /* 早期资源目录是 Eole\img\Background，后来整体迁到 Eole\image。
+       面板属性和旧版 FULLSCREENWALLPAPER.cfg 里可能还留着旧路径，统一折算。 */
+    return String(p == null ? "" : p).replace(/Eole[\\\/]img[\\\/]Background[\\\/]/i, "Eole\\image\\");
+}
 function fw_imagePath() {
     var p = "";
     try { p = String(window.GetProperty(FW_PROP_IMAGE, "") || ""); } catch (e) { p = ""; }
-    return p;
+    var q = fw_normalizeImagePath(p);
+    if (q !== p) {
+        try { window.SetProperty(FW_PROP_IMAGE, q); } catch (e2) {}
+    }
+    return q;
 }
 function fw_setImagePath(p) {
     try { window.SetProperty(FW_PROP_IMAGE, String(p || "")); } catch (e) {}
@@ -4283,19 +4288,19 @@ function fw_absImagePath(p) {
     return "";
 }
 
-/* ===== 预置背景（img\Background）=====
-   把图片丢进 themes\eole\img\Background，标题栏右键「全屏壁纸 → 壁纸来源 →
+/* ===== 预置背景（image）=====
+   把图片丢进 themes\eole\image，标题栏右键「全屏壁纸 → 壁纸来源 →
    预置背景」里就会直接列出来，点一下即设为固定图片。
    只认图片扩展名；子目录不递归；文件多了只列前 FW_PRESET_MAX 张。 */
-var FW_PRESET_SUBDIR = "Background";
+var FW_PRESET_SUBDIR = "image";
 var FW_ID_PRESET_BASE = 7300;
 var FW_PRESET_MAX = 40;
 var fw_presetCache = [];
 
 function fw_presetDir() {
-    var base = (typeof theme_img_path === "string" && theme_img_path)
-        ? theme_img_path
-        : (String(typeof fb.ProfilePath === "string" ? fb.ProfilePath : "").replace(/[\\\/]+$/, "") + "\\Eole\\img");
+    var base = (typeof skin_global_path === "string" && skin_global_path)
+        ? skin_global_path
+        : (String(typeof fb.ProfilePath === "string" ? fb.ProfilePath : "").replace(/[\\\/]+$/, "") + "\\Eole");
     return base + "\\" + FW_PRESET_SUBDIR;
 }
 
@@ -4767,7 +4772,6 @@ function fw_broadcast(on) {
     try { g_fw_sharedRaw = null; } catch (eC) {}
     try { g_fw_live = v; } catch (eL) {}
     try { window.NotifyOthers("fullscreenWallpaper", v); } catch (e) {}
-    try { window.NotifyOthers("wallpaper", { enabled: v }); } catch (e2) {}
     try { window.Repaint(); } catch (e3) {}
 }
 
@@ -4879,6 +4883,7 @@ function CreatePlaylist(pl_place, pl_name) {
 var g_lx_now = null;
 var g_lx_items = null;
 var g_lx_file = '';
+var g_lx_fileLoaded = false;
 
 function lxInfoPaths() {
 	var out = [];
@@ -4892,7 +4897,7 @@ function lxInfoPaths() {
 function lxLoadItems(force) {
 	if (!g_lx_items) g_lx_items = {};
 	if (!force) return g_lx_items;
-	if (typeof utils.ReadTextFile !== 'function') return g_lx_items;
+	if (typeof utils.ReadTextFile !== 'function') { g_lx_fileLoaded = true; return g_lx_items; }
 	var paths = lxInfoPaths();
 	for (var i = 0; i < paths.length; i++) {
 		try {
@@ -4907,6 +4912,7 @@ function lxLoadItems(force) {
 			}
 		} catch (e) { }
 	}
+	g_lx_fileLoaded = true;
 	return g_lx_items;
 }
 
@@ -4916,8 +4922,7 @@ function lxInfoOf(metadb) {
 	var p = '';
 	try { p = String(metadb.Path || '').toLowerCase(); } catch (e) { return null; }
 	if (!p) return null;
-	if (!g_lx_items) lxLoadItems(true);
-	if (!g_lx_items[p]) lxLoadItems(true);
+	if (!g_lx_fileLoaded) lxLoadItems(true);
 	return g_lx_items[p] || null;
 }
 
@@ -4939,6 +4944,7 @@ function lxFillFormat(fmt) {
 }
 
 function lxApplyNow(info) {
+	g_lx_fileLoaded = false;   /* 新曲目广播到了：下一次 lxInfoOf 允许重读一次 info.json */
 	if (!info || (!info.title && !info.artist)) {
 		g_lx_now = null;
 	} else {

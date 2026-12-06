@@ -16,10 +16,6 @@
     drawUpAndDownScrollbar: window.GetProperty("属性·显示上下滚动按钮", false),
     drawItemsCounter: window.GetProperty("属性·显示条目数量", true),
 	darklayout: window.GetProperty("显示·深色布局", false),
-	showwallpaper: window.GetProperty("显示·显示壁纸", false),
-    wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
-    wallpapermode: window.GetProperty("系统·壁纸模式", 0),
-    wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
     enableTouchControl: window.GetProperty("属性·触摸控制", false),
     enableCustomColors: window.GetProperty("自定义颜色·启用", true),
 	customColorTextNormal: window.GetProperty("自定义颜色·普通文字", "0-0-0"),
@@ -42,8 +38,8 @@
 	external_files : "外部文件",
 };
 var cover = {
-    nocover_img: themeImg(theme_img_path+"\\no_cover.png"),
-    stream_img: themeImg(theme_img_path+"\\stream_icon.png"),
+    nocover_img: themeImg(themeJsplImagesPath()+"nocover.png"),
+    stream_img: themeImg(themeJsplImagesPath()+"stream.png"),
 };
 
 var update_size = true;
@@ -100,9 +96,7 @@ cColumns = {
     genreWidth: 0
 };
 
-images = {
-    path: theme_img_path + "\\"
-};
+images = {};
 images_inverse = {}
 
 blink = {
@@ -2268,12 +2262,6 @@ oBrowser = function(name) {
             plman.MovePlaylist(total, pl_idx);
             plman.ActivePlaylist = pl_idx;
             break;
-        case (idx==250):
-            var total = plman.PlaylistCount;
-            plman.CreateAutoPlaylist(total, "Loved Tracks", "%mood% GREATER 0", "%album artist% | $if(%album%,%date%,'9999') | %album% | %discnumber% | %tracknumber% | %title%", 0);
-            plman.MovePlaylist(total, pl_idx);
-            plman.ActivePlaylist = pl_idx;
-            break;
         };
         _autoplaylist = undefined;
         _newplaylist = undefined;
@@ -2285,10 +2273,6 @@ oBrowser = function(name) {
 
     this.settings_context_menu = function(x, y) {
         var _menu = window.CreatePopupMenu();
-        var _menu1 = window.CreatePopupMenu();
-        var _menu2 = window.CreatePopupMenu();
-		var _menu2A = window.CreatePopupMenu();
-        var _menu3 = window.CreatePopupMenu();
         var _rowHeight = window.CreatePopupMenu();
 
         var idx;
@@ -2319,56 +2303,9 @@ oBrowser = function(name) {
 		_panelWidth.AppendMenuItem(MF_STRING, 1032, "重置");
 		_panelWidth.AppendTo(_menu,MF_STRING, "面板宽度");
 
-		_menu2.AppendMenuItem(MF_STRING, 200, "启用");
-		_menu2.CheckMenuItem(200, properties.showwallpaper);
-		_menu2.AppendMenuItem(MF_STRING, 220, "模糊");
-		_menu2.CheckMenuItem(220, properties.wallpaperblurred);
-
-		_menu2A.AppendMenuItem(MF_STRING, 221, "填充");
-		_menu2A.CheckMenuItem(221, properties.wallpaperdisplay==0);
-		_menu2A.AppendMenuItem(MF_STRING, 222, "适应");
-		_menu2A.CheckMenuItem(222, properties.wallpaperdisplay==1);
-		_menu2A.AppendMenuItem(MF_STRING, 223, "拉伸");
-		_menu2A.CheckMenuItem(223, properties.wallpaperdisplay==2);
-
-
         idx = _menu.TrackPopupMenu(x,y);
 
         switch(true) {
-			case (idx == 200):
-				toggleWallpaper();
-				break;
-			case (idx == 210):
-				properties.wallpapermode = 99;on_colours_changed();
-				window.SetProperty("系统·壁纸模式", properties.wallpapermode);
-				brw.repaint();
-				break;
-			case (idx == 211):
-				properties.wallpapermode = 0;on_colours_changed();
-				window.SetProperty("系统·壁纸模式", properties.wallpapermode);
-				brw.repaint();
-				break;
-
-			case (idx == 220):
-				properties.wallpaperblurred = !properties.wallpaperblurred;on_colours_changed();
-				window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-				brw.repaint();
-				break;
-			case (idx == 221):
-				properties.wallpaperdisplay = 0;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				brw.repaint();
-				break;
-			case (idx == 222):
-				properties.wallpaperdisplay = 1;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				brw.repaint();
-				break;
-			case (idx == 223):
-				properties.wallpaperdisplay = 2;
-				window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-				brw.repaint();
-				break;
             case (idx == 910):
                 properties.showHeaderBar = !properties.showHeaderBar;
                 window.SetProperty("显示项·显示顶栏", properties.showHeaderBar);
@@ -2386,7 +2323,7 @@ oBrowser = function(name) {
                 properties.drawItemsCounter = !properties.drawItemsCounter;
                 window.SetProperty("属性·显示条目数量", properties.drawItemsCounter);
                 get_metrics();
-                brw.repaint();properties.showPlaylistIcons
+                brw.repaint();
                 break;
             case (idx == 913):
                 properties.showPlaylistIcons = !properties.showPlaylistIcons;
@@ -2423,9 +2360,6 @@ oBrowser = function(name) {
 				playlistpanel_width.userInputValue("请输入所需的宽度（像素）。\n默认宽度为 180 像素。\n最小宽度：100 像素。最大宽度：900 像素", "自定义左侧菜单宽度");
 				break;
         };
-        _menu2 = undefined;
-		_menu2A = undefined;
-        _menu1 = undefined;
         _menu = undefined;
 		_rowHeight = undefined;
 		_panelWidth = undefined;
@@ -2481,7 +2415,6 @@ var g_first_populate_done = false;
 var g_first_populate_launched = false;
 
 var repaintforced = false;
-var launch_time = fb.CreateProfiler("launch_time");
 var repaint_main = true, repaint_main1 = true, repaint_main2 = true;
 var window_visible = false;
 var scroll_ = 0, scroll = 0, scroll_prev = 0;
@@ -2502,11 +2435,6 @@ function on_size(w, h) {
 	if(window.IsVisible || first_on_size) {
 		window.MinWidth = 1;
 		window.MinHeight = 1;
-
-		// set wallpaper
-		if (properties.showwallpaper){
-		} else {
-        }
 
 		// set Size of browser
 		brw.setSize(0, (properties.showHeaderBar ? properties.headerBarHeight + properties.paddingTop: properties.paddingTop), ww, wh - (properties.showHeaderBar ? properties.headerBarHeight + properties.paddingTop: properties.paddingTop));
@@ -2893,10 +2821,6 @@ function get_colors() {
 		colors.grad_bottom_1 = GetGrey(0,10);
 		colors.grad_bottom_2 = GetGrey(0,0);
 		colors.fading_bottom_height = 39;
-
-		if(properties.showwallpaper) {
-			colors.headerbar_line = GetGrey(0,40);
-		}
 	}
 }
 
@@ -3385,14 +3309,6 @@ function on_notify_data(name, info) {
 			layout_state.value = info;
 			if(layout_state.isEqual(1)) window.NotifyOthers("pmanager_height",window.Height);
 			break;
-		case "wallpaperVisibilityGlobal":
-		case "wallpaperVisibility":
-			if(window.IsVisible || name=="wallpaperVisibilityGlobal") toggleWallpaper(info);
-		break;
-		case "wallpaperBlurGlobal":
-		case "wallpaperBlur":
-			if(window.IsVisible || name=="wallpaperBlurGlobal") toggleBlurWallpaper(info);
-		break;
 		case"playlists_dark_theme":
 			properties.darklayout = info;
 			window.SetProperty("显示·深色布局", properties.darklayout);
@@ -3553,21 +3469,6 @@ function on_drag_drop(action, x, y, mask) {
     }
     g_dragndrop_status = false;
     brw.repaint();
-}
-
-function toggleWallpaper(wallpaper_state){
-	wallpaper_state = typeof wallpaper_state !== 'undefined' ? wallpaper_state : !properties.showwallpaper;
-	properties.showwallpaper = wallpaper_state;
-	window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-	on_colours_changed();
-	brw.repaint();
-}
-
-function toggleBlurWallpaper(wallpaper_blur_state){
-	wallpaper_blur_state = typeof wallpaper_blur_state !== 'undefined' ? wallpaper_blur_state : !properties.wallpaperblurred;
-	properties.wallpaperblurred = wallpaper_blur_state; on_colours_changed();
-	window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-	brw.repaint();
 }
 
 function on_init() {

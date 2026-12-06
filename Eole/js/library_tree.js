@@ -4,10 +4,6 @@ var ltNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
 var properties = {
     panelName: 'library_tree',
     darklayout: window.GetProperty("显示·深色布局", false),
-    showwallpaper: window.GetProperty("显示·显示壁纸", false),
-    wallpaperblurred: window.GetProperty("显示·壁纸模糊", true),
-    wallpapermode: window.GetProperty("系统·壁纸模式", 0),
-    wallpaperdisplay: window.GetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", 0),
     genre_customGroup_label: window.GetProperty("显示·流派自定义分组名称", ""),
     artist_customGroup_label: window.GetProperty("显示·艺术家自定义分组名称", ""),
     album_customGroup_label: window.GetProperty("显示·专辑自定义分组名称", ""),
@@ -3372,18 +3368,6 @@ function button_manager() {
     this.btns = [];
     this.b = null;
 	this.cursor = IDC_ARROW;
-    var browser = function(c) {
-        if (!run(c)) fb.ShowPopupMessage("无法启动您的默认浏览器。", "媒体库树");
-    }
-    var run = function(c) {
-        try {
-            var WshShell = new ActiveXObject("WScript.Shell");
-            WshShell.Run(c);
-            return true;
-        } catch (e) {
-            return false;
-        }
-    }
     this.lbtn_dn = function(x, y) {
         if (!this.b) return false;
         this.btns[this.b].lbtn_dn(x, y);
@@ -3580,7 +3564,6 @@ function menu_object() {
     var i = 0,
 
         MF_GRAYED = 0x00000001,
-        MF_POPUP = 0x00000010,
         MF_SEPARATOR = 0x00000800,
         MF_STRING = 0x00000000;
 	this.MenuMap = [];
@@ -3664,19 +3647,6 @@ function menu_object() {
 
 			_panelWidth.AppendTo(Menu,MF_STRING, "面板宽度");
 
-			var wallpaper = window.CreatePopupMenu();
-			wallpaper.AppendMenuItem(MF_STRING, 9000, "启用");
-			wallpaper.CheckMenuItem(9000, properties.showwallpaper);
-			wallpaper.AppendMenuItem(MF_STRING, 9020, "模糊");
-			wallpaper.CheckMenuItem(9020, properties.wallpaperblurred);
-			var wallpaper2 = window.CreatePopupMenu();
-			wallpaper2.AppendMenuItem(MF_STRING, 9021, "填充");
-			wallpaper2.CheckMenuItem(9021, properties.wallpaperdisplay==0);
-			wallpaper2.AppendMenuItem(MF_STRING, 9022, "适应");
-			wallpaper2.CheckMenuItem(9022, properties.wallpaperdisplay==1);
-			wallpaper2.AppendMenuItem(MF_STRING, 9023, "拉伸");
-			wallpaper2.CheckMenuItem(9023, properties.wallpaperdisplay==2);
-
 			Menu.AppendMenuItem(MF_SEPARATOR, 0, 0);
 
 			Menu.AppendMenuItem(MF_STRING, 7015, "自动折叠");
@@ -3700,8 +3670,6 @@ function menu_object() {
 		nodeStyle = undefined;
 		lineStyle = undefined;
 		rowPadding = undefined;
-		wallpaper = undefined;
-		wallpaper2 = undefined;
 		menuDisplay = undefined;
         return Index;
     }
@@ -3756,26 +3724,16 @@ function menu_object() {
     }
 	this.rbtn_down = function(x, y) {
         var Context = fb.CreateContextMenuManager(),
-            FilterMenu = window.CreatePopupMenu(),
             idx, Index = 1,
             menu = window.CreatePopupMenu(),
             sendTo = window.CreatePopupMenu(),
             new_sel = false,
-            OptionsMenu = window.CreatePopupMenu(),
-            PlaylistMenu = window.CreatePopupMenu(),
             show_context = false,
 			show_open_folder = false,
             ix = Math.round((y + sbar.delta - p.s_h - ui.row_h * 0.5) / ui.row_h);
         if (y > p.s_h && pop.tree.length > ix && ix >= 0 && pop.check_ix(pop.tree[ix], x, y, false)) {
             menu.AppendMenuItem(MF_STRING, 7004, "设置...");
             menu.AppendMenuItem(MF_STRING, 7006, "定位正在播放的分组");
-
-			var show_collapse = false
-			for(var i=0; i < pop.tree.length; i++) {
-				if(pop.tree[i].child && pop.tree[i].child.length>0) {
-					show_collapse = true; break;
-				}
-			}
 
 			if(ui.show_collapse_rclick && !pop.auto){
 				menu.AppendMenuItem(MF_STRING, 7005, "全部折叠");
@@ -3991,20 +3949,6 @@ function showSettingsMenu(x,y){
 	_panelWidth.AppendMenuItem(MF_STRING, 1032, "重置");
 	_panelWidth.AppendTo(menu,MF_STRING, "面板宽度");
 
-	var wallpaper = window.CreatePopupMenu();
-	wallpaper.AppendMenuItem(MF_STRING, 9000, "启用");
-	wallpaper.CheckMenuItem(9000, properties.showwallpaper);
-	wallpaper.AppendMenuItem(MF_STRING, 9020, "模糊");
-	wallpaper.CheckMenuItem(9020, properties.wallpaperblurred);
-
-	var wallpaper2 = window.CreatePopupMenu();
-	wallpaper2.AppendMenuItem(MF_STRING, 9021, "填充");
-	wallpaper2.CheckMenuItem(9021, properties.wallpaperdisplay==0);
-	wallpaper2.AppendMenuItem(MF_STRING, 9022, "适应");
-	wallpaper2.CheckMenuItem(9022, properties.wallpaperdisplay==1);
-	wallpaper2.AppendMenuItem(MF_STRING, 9023, "拉伸");
-	wallpaper2.CheckMenuItem(9023, properties.wallpaperdisplay==2);
-
 	menu.AppendMenuItem(MF_SEPARATOR, 0, 0);
 
 	menu.AppendMenuItem(MF_STRING, 7015, "自动折叠");
@@ -4108,33 +4052,11 @@ function showSettingsMenu(x,y){
 		libraryfilter_width.setDefault();
 	} else if(idx==1033){
 		libraryfilter_width.userInputValue("请输入所需的宽度（像素）。\n默认宽度为 210 像素。\n最小宽度：100 像素。最大宽度：900 像素", "自定义左侧菜单宽度");
-	} else if(idx==9000){
-		toggleWallpaper();
-} else if(idx==9020){
-		properties.wallpaperblurred = !properties.wallpaperblurred;
-		on_colours_changed();
-		window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-		window.Repaint();
-	} else if(idx==9021){
-		properties.wallpaperdisplay = 0;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
-	} else if(idx==9022){
-		properties.wallpaperdisplay = 1;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
-	} else if(idx==9023){
-		properties.wallpaperdisplay = 2;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
 	}
 	menu = undefined;
 	searchbar = undefined;
 	nodeStyle = undefined;
 	lineStyle = undefined;
-	rowPadding = undefined;
-	wallpaper = undefined;
-	wallpaper2 = undefined;
 	menuDisplay = undefined;
 }
 function showOptionsMenu(x,y,reduced){
@@ -4277,25 +4199,6 @@ function showOptionsMenu(x,y,reduced){
 		libraryfilter_width.setDefault();
 	} else if(idx==1033){
 		libraryfilter_width.userInputValue("请输入所需的宽度（像素）。\n默认宽度为 210 像素。\n最小宽度：100 像素。最大宽度：900 像素", "自定义左侧菜单宽度");
-	} else if(idx==9000){
-		toggleWallpaper();
-} else if(idx==9020){
-		properties.wallpaperblurred = !properties.wallpaperblurred;
-		on_colours_changed();
-		window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-		window.Repaint();
-	} else if(idx==9021){
-		properties.wallpaperdisplay = 0;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
-	} else if(idx==9022){
-		properties.wallpaperdisplay = 1;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
-	} else if(idx==9023){
-		properties.wallpaperdisplay = 2;
-		window.SetProperty("显示·壁纸(0=填充 1=适应 2=拉伸)", properties.wallpaperdisplay);
-		window.Repaint();
 	} else if (idx >= 1 && idx <= Index) {
 		i = men.MenuMap[idx].value;
 		switch (men.MenuMap[idx].type) {
@@ -4406,10 +4309,7 @@ function on_playback_stop(reason) {
     switch(reason) {
     case 0: // user stop
     case 1: // eof (e.g. end of playlist)
-        // update wallpaper
-        if(properties.showwallpaper && properties.wallpapermode == 0) {
-			window.Repaint();
-        };
+        window.Repaint();
         break;
     case 2: // starting_another (only called on user action, i.e. click on next button)
         break;
@@ -4657,10 +4557,6 @@ function get_colors() {
         colors.grad_bottom_2 = GetGrey(0, 0);
         colors.fading_bottom_height = 30;
 
-        if (properties.showwallpaper) {
-            colors.headerbar_line = GetGrey(0, 40);
-        }
-
 		colors.settings_hover_bg = GetGrey(230);
     }
 };
@@ -4854,33 +4750,9 @@ function on_notify_data(name, info) {
 		case "librarytree":
 			librarytree.value=info;
 		break;
-		case "wallpaperVisibilityGlobal":
-		case "wallpaperVisibility":
-			if(window.IsVisible || name=="wallpaperVisibilityGlobal") toggleWallpaper(info);
-		break;
-		case "wallpaperBlurGlobal":
-		case "wallpaperBlur":
-			if(window.IsVisible || name=="wallpaperBlurGlobal") toggleBlurWallpaper(info);
-		break;
     };
 };
 //=================================================// Cover Tools
-function toggleWallpaper(wallpaper_state){
-	wallpaper_state = typeof wallpaper_state !== 'undefined' ? wallpaper_state : !properties.showwallpaper;
-	properties.showwallpaper = wallpaper_state;
-	window.SetProperty("显示·显示壁纸", properties.showwallpaper);
-	on_colours_changed();
-	if(properties.showwallpaper || properties.darklayout) {
-	};
-	window.Repaint();
-}
-function toggleBlurWallpaper(wallpaper_blur_state){
-	wallpaper_blur_state = typeof wallpaper_blur_state !== 'undefined' ? wallpaper_blur_state : !properties.wallpaperblurred;
-	properties.wallpaperblurred = wallpaper_blur_state;
-	on_colours_changed();
-	window.SetProperty("显示·壁纸模糊", properties.wallpaperblurred);
-	window.Repaint();
-}
 function on_init() {
 	get_font();
     get_colors();

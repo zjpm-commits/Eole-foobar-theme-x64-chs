@@ -225,8 +225,6 @@ function railDrawTextUnderline(gr, tx, text, font, r) {
 
 /* ---------------------------------------------------------------- 尺寸/布局 */
 
-var RAIL_TOP_PAD = 10;
-
 /* 字号倍率：100% 时 g_fsize≈12。侧栏行高、图标盒和间距都按它同比放大，
    不能只按侧栏宽度放大，否则高 DPI 下图标会挤在一起。 */
 function railScale() {
@@ -272,22 +270,18 @@ function railRecalc() {
     var iconBox = Math.max(24, Math.round(iconH * 1.05));
     var gap = expanded ? 2 : railItemGap(iconH, scale);
     var rowH = Math.max(44, Math.round(44 * scale), iconH + 8);
-    /* 折叠态优先把 8 行塞进当前高度，避免最后几个图标被面板底边遮住；
-       实在塞不下（窗口极矮）再退回滚动，但不把行高压到图标以下 */
-    if (!expanded) {
-        var fitRowH = Math.floor((wh - n * gap) / (n + 1));
-        if (fitRowH >= iconH + 8) rowH = Math.min(rowH, fitRowH);
-    }
+    /* 两态都优先把 8 行塞进当前高度：窗口矮时收回行高，避免一展开就冒出滚动条，
+       也避免最后几个图标被面板底边遮住；实在塞不下（行高会压到图标）才退回滚动 */
+    var fitRowH = Math.floor((wh - n * gap) / (n + 1));
+    if (fitRowH >= iconH + 8) rowH = Math.min(rowH, fitRowH);
     g_rail.iconH = iconH;
     g_rail.iconBox = iconBox;
     g_rail.scale = scale;
     g_rail.gap = gap;
     g_rail.rowH = rowH;
-    /* 折叠态：折叠按钮 + n 个入口作为一整列，从顶部起排；内容超出才滚动。
-       展开态保持原来的顶部起排。 */
-    var total = expanded
-        ? rowH + RAIL_TOP_PAD + n * rowH + (n - 1) * gap
-        : (n + 1) * rowH + n * gap;
+    /* 折叠 / 展开用同一套槽位：折叠按钮占第 0 槽，入口占 1…n 槽。
+       两态的行距因此完全一致，展开时入口不会整体下移，也不会和折叠按钮拉开额外间距。 */
+    var total = (n + 1) * rowH + n * gap;
     g_rail.scrollMax = Math.max(0, total - wh);
     if (g_rail.scroll > g_rail.scrollMax) g_rail.scroll = g_rail.scrollMax;
     if (g_rail.scroll < 0) g_rail.scroll = 0;
@@ -367,7 +361,8 @@ function railHeaderRect() {
         var c = railCellSize();
         return { x: railCollapsedRowX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
     }
-    return { x: 8, y: 0, w: Math.max(32, ww - 8), h: g_rail.rowH };
+    /* 展开态整行都是按钮，横跨面板全宽；和入口一样随滚动走，两态滚动行为一致 */
+    return { x: 0, y: -g_rail.scroll, w: Math.max(1, ww), h: g_rail.rowH };
 }
 
 function railItemRect(i) {
@@ -380,9 +375,9 @@ function railItemRect(i) {
         };
     }
     return {
-        x: 8,
-        y: g_rail.rowH + RAIL_TOP_PAD + i * (g_rail.rowH + g_rail.gap) - g_rail.scroll,
-        w: Math.max(1, ww - 8), h: g_rail.rowH
+        x: 0,
+        y: (i + 1) * (g_rail.rowH + g_rail.gap) - g_rail.scroll,
+        w: Math.max(1, ww), h: g_rail.rowH
     };
 }
 
@@ -403,7 +398,7 @@ function railItemAt(x, y) {
     for (var i = 0; i < g_rail.items.length; ++i) {
         var r = railItemRect(i);
         if (y >= r.y && y < r.y + r.h &&
-            (railExpanded() || (x >= r.x && x < r.x + r.w))) return i;
+            (x >= r.x && x < r.x + r.w)) return i;
     }
     return -1;
 }

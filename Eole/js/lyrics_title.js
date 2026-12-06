@@ -51,8 +51,6 @@ var properties = {
 	panelName: 'lyrics_title',
 	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
-    wallpaperdisplay: window.GetProperty("壁纸(0=填充 1=适应 2=拉伸)", 2),
-	showwallpaper: window.GetProperty("显示·显示壁纸", false),
 	darklayout: window.GetProperty("显示·深色布局", false),
 	stick2darklayout: window.GetProperty("显示·固定深色布局", true),
     album_review: window.GetProperty("系统·显示专辑评论", false),
