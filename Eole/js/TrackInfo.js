@@ -339,6 +339,9 @@ function on_paint(gr) {
 	if(tiSpecH > 0) tiSpecDraw(gr, 10, wh-tiSpecH, Math.max(20, ww-20), tiSpecH);
 	if(g_resizing.showResizeBorder()) gr.FillSolidRect(0, 0, 1, wh, colors.dragdrop_marker_line);
 }
+function tiSpecReserveReport() {
+	try { window.NotifyOthers("ti_spec_reserve", tiSpecReserveHeight()); } catch (eR) {}
+}
 function on_size(w, h) {
     ww = w;
     wh = h;
@@ -361,6 +364,7 @@ function on_size(w, h) {
 		rbutton[i].height = imgh;
 	}
 	TextBtn_info.setSize(0, wh-track_infos_height-rating_height-tiSpecReserve, ww, track_infos_height+rating_height);
+	tiSpecReserveReport();
 }
 
 function on_mouse_lbtn_up(x, y, m) {

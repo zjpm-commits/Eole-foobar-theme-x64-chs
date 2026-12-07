@@ -6975,6 +6975,21 @@ function on_item_focus_change(playlist, from, to) {
 	}
 };
 
+function refreshPlaycountRow(handle) {
+	try {
+		if (!brw || !brw.rows || !handle) return false;
+		var refreshed = false;
+		for (var i = 0; i < brw.rows.length; i++) {
+			var row = brw.rows[i];
+			if (row.metadb && row.metadb.Compare(handle)) {
+				row.infosraw = properties.tf_track.EvalWithMetadb(row.metadb).replace(/\r?\n/mg, ' ');
+				row.infos = row.infosraw.split(" ^^ ");
+				refreshed = true;
+			}
+		}
+		return refreshed;
+	} catch (eR) { return false; }
+}
 function on_metadb_changed(metadbs, fromhook) {
     /* 标签变了，古典分组的缓存必须作废，否则 work/album 改动不会立刻反映到分组 */
     sg_cls_handle_cache = {};
@@ -6985,11 +7000,16 @@ function on_metadb_changed(metadbs, fromhook) {
 		g_avoid_on_metadb_changed = false;
 		return;
 	}
-	playing_track_new_count = parseInt(playing_track_playcount,10)+1
+	var oldCount = parseInt(playing_track_playcount, 10);
+	if (isNaN(oldCount)) oldCount = 0;
+	playing_track_new_count = oldCount + 1;
 	try {
 		if(fb.IsPlaying && metadbs.Count==1 && metadbs[0].RawPath==fb.GetNowPlaying().RawPath && TF.play_count.Eval()==(playing_track_new_count)) {
 			playing_track_playcount = playing_track_new_count;
-			return;
+			if(window.IsVisible && refreshPlaycountRow(metadbs[0])) {
+				brw.repaint();
+				return;
+			}
 		}
 	} catch(e){
 		console.log("ERROR:on_metadb_changed, smoothplaylist try/catch");

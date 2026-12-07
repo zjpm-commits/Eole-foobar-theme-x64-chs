@@ -37,7 +37,8 @@ var properties = {
     cursor_style: window.GetProperty("显示·滑块样式", 0),	//0 circle, 1 full disk, 2 full disk on hover
 	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
 	volumeA1waysVisible: window.GetProperty("显示·始终显示音量条", false),
-	twoLinesDetails: window.GetProperty("显示·信息显示两行", false),	
+	twoLinesDetails: window.GetProperty("显示·信息显示两行", false),
+	sliderSchemeFromCover: window.GetProperty("滑块·使用封面取色", false),
 	repeatRandom: true,
 }
 properties.tf_custom_firstRow = fb.TitleFormat(properties.custom_firstRow);
@@ -484,7 +485,9 @@ function build_images(){
 
 	slider_cursor = gdi.CreateImage(volume_vars.ellipse_diameter_start+3, volume_vars.ellipse_diameter_start+3);
 	gb = slider_cursor.GetGraphics();
+		var sliderShadow = properties.darklayout ? GetGrey(255,35) : GetGrey(0,45);
 		gb.SetSmoothingMode(2);
+		gb.FillEllipse(0,0,volume_vars.ellipse_diameter_start+3,volume_vars.ellipse_diameter_start+3,sliderShadow);
 		if(properties.cursor_style==1 || properties.cursor_style==2) {
 			gb.FillEllipse(1,1,volume_vars.ellipse_diameter_start+1,volume_vars.ellipse_diameter_start+1,volumeOncolor);
 		} else if(properties.cursor_style==0) {
@@ -499,6 +502,7 @@ function build_images(){
 	slider_cursor_hover = gdi.CreateImage(diameter_hover+3, diameter_hover+3);
 	gb = slider_cursor_hover.GetGraphics();
 		gb.SetSmoothingMode(2);
+		gb.FillEllipse(0,0,diameter_hover+3,diameter_hover+3,sliderShadow);
 		if(properties.cursor_style==1 || properties.cursor_style==2) {
 			gb.FillEllipse(1,1,diameter_hover+1,diameter_hover+1,volumeOncolor);
 		} else if(properties.cursor_style==0) {
@@ -512,6 +516,83 @@ function build_images(){
 	setSchedulerText();
 }
 var colors = {};
+
+/* 控制栏滑块封面取色：与频谱顶部单色相同，独立计算不依赖它，缓存按曲目封面身份失效。 */
+var g_sliderScheme = { key: "", color: 0, loaded: false };
+function ctlMixColor(c1, c2, t) {
+	c1 = c1 >>> 0; c2 = c2 >>> 0;
+	var r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * t);
+	var g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * t);
+	var b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * t);
+	return RGB(r, g, b);
+}
+function ctlCoverSchemeTop(img, dark) {
+	if (!isImage(img)) return 0;
+	var size = 15, sc = null;
+	try {
+		if (typeof img.GetThemeColourSchemeJSON === 'function') {
+			var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
+			if (cs && typeof cs === 'object') {
+				var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
+				var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
+				if (((hl ^ bg) & 0xffffff) === 0)
+					hl = ctlMixColor(bg, dark ? 0xffffffff : 0xff000000, 0.35);
+				sc = { hl: hl >>> 0, bg: bg >>> 0 };
+			}
+		}
+	} catch (e1) {}
+	if (!sc) {
+		try {
+			if (typeof img.GetColourSchemeJSON === 'function') {
+				var arr = JSON.parse(img.GetColourSchemeJSON(size));
+				if (arr && arr.length) {
+					var hl2 = (arr[0].col >>> 0) & 0xffffff;
+					for (var ai = 0; ai < arr.length && ai < 8; ai++) {
+						var a0 = RGB2HSL(arr[ai].col >>> 0);
+						if (a0.L > 12 && a0.L < 92 && a0.S > 12) {
+							hl2 = (arr[ai].col >>> 0) & 0xffffff;
+							break;
+						}
+					}
+					hl2 |= 0xff000000;
+					var bg2 = ctlMixColor(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
+					sc = { hl: hl2 >>> 0, bg: bg2 >>> 0 };
+				}
+			}
+		} catch (e2) {}
+	}
+	if (!sc) return 0;
+	var th = RGB2HSL(sc.hl);
+	var hh = th.H, topS = th.S, topL = th.L;
+	if (topS < 10) topS = 0;
+	else topS = Math.min(100, Math.max(45, topS));
+	if (dark) {
+		if (topL < 58) topL = 58;
+		if (topL > 95) topL = 95;
+	} else {
+		if (topL > 42) topL = 42;
+		if (topL < 8) topL = 8;
+	}
+	return HSL2RGB(hh, topS, topL);
+}
+function ctlSliderSchemeColor() {
+	if (!properties.sliderSchemeFromCover) return 0;
+	var metadb = null;
+	try { metadb = fb.GetNowPlaying() || current_played_track; } catch (eM) {}
+	if (!metadb) return 0;
+	var key = "";
+	try { key = process_cachekey(metadb); } catch (eK) {}
+	if (!key) { try { key = String(metadb.Path || ""); } catch (eP) {} }
+	if (g_sliderScheme.key === key && g_sliderScheme.loaded) return g_sliderScheme.color;
+	var img = null;
+	try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (eA) {}
+	if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (eB) {} }
+	var col = isImage(img) ? ctlCoverSchemeTop(img, properties.darklayout) : 0;
+	g_sliderScheme.key = key;
+	g_sliderScheme.color = col;
+	g_sliderScheme.loaded = true;
+	return col;
+}
 function get_colors(){
 	if(globalProperties.colorsControls==0 || globalProperties.colorsControls==1) properties.darklayout = false;
 	else if(globalProperties.colorsControls==2 || globalProperties.colorsControls==3) properties.darklayout = true;
@@ -538,7 +619,7 @@ function get_colors(){
 	get_colors_global();
 	if(properties.darklayout) {
 		colors.slidersOn=GetGrey(255);
-		colors.slidersOff=GetGrey(255,40);
+		colors.slidersOff=GetGrey(255,102); /* 40% 白：255 × 0.40 */
 		colors.ellipse_inner=GetGrey(0,20);
 		colors.line_top_light = GetGrey(255,20);
 		colors.line_top_dark = GetGrey(200);
@@ -548,7 +629,7 @@ function get_colors(){
         colors.normal_txt_secondary = GetGrey(192);
 	} else {
 		colors.slidersOn=GetGrey(30);
-		colors.slidersOff=GetGrey(30,32);
+		colors.slidersOff=GetGrey(30,82); /* 32% 深灰：255 × 0.32 */
 		colors.ellipse_inner=GetGrey(255);
 		colors.line_top_light = GetGrey(255,20)
 		colors.line_top_dark = GetGrey(215);
@@ -561,6 +642,11 @@ function get_colors(){
 	progressOncolor=colors.slidersOn;
 	volumeOffcolor=colors.slidersOff;
 	progressOffcolor=colors.slidersOff;
+	var schemeOn = ctlSliderSchemeColor();
+	if (schemeOn) {
+		volumeOncolor=schemeOn;
+		progressOncolor=schemeOn;
+	}
 
 	build_images();
 	adapt_display_to_layout();
@@ -1167,6 +1253,8 @@ function on_paint(gr) {
 		}
 
 		if (fb.IsPlaying && g_length_progress > 0) {
+			var progressShadow = properties.darklayout ? GetGrey(255,35) : GetGrey(0,45);
+			gr.FillSolidRect(progress_margin_left, offset_progress_top+margin_top_adapted-Math.round(progress_vars.height/2), g_pos_progress-ellipse_radius, progress_vars.height+2, progressShadow);
 			gr.FillSolidRect(progress_margin_left, offset_progress_top+margin_top_adapted-Math.round(progress_vars.height/2)+1, g_pos_progress-ellipse_radius, progress_vars.height,progressOncolor);
 			if(!(properties.cursor_style==2 && !(progress_vars.hover_slider || progress_vars.drag))){
 				var slider2draw = (progress_vars.hover_slider || progress_vars.drag)?slider_cursor_hover:slider_cursor;
@@ -1231,6 +1319,8 @@ function on_paint(gr) {
 				dot_x = dot_x-3;
 			}
 		}
+		var volumeShadow = properties.darklayout ? GetGrey(255,35) : GetGrey(0,45);
+		gr.FillSolidRect(volume_vars.margin_left,volume_vars.margin_top-Math.round(volume_vars.height/2), volume_vars.volumesize-ellipse_radius, volume_vars.height+2, volumeShadow);
 		gr.FillSolidRect(volume_vars.margin_left,volume_vars.margin_top-Math.round(volume_vars.height/2)+1, volume_vars.volumesize-ellipse_radius, volume_vars.height,volumeOncolor);
 		if(!(properties.cursor_style==2 && !(volume_vars.hover_slider || volume_vars.drag))){
 			var slider2draw = (volume_vars.hover_slider || volume_vars.drag)?slider_cursor_hover:slider_cursor;
@@ -1672,6 +1762,9 @@ function on_playback_new_track(metadb) {
 	g_pos_progress = 0;
 	progress_vars.drag = false;
 	current_played_track = metadb;
+	g_sliderScheme.key = "";
+	g_sliderScheme.loaded = false;
+	get_colors();
 	get_text();
 	window.Repaint();
 }
@@ -2152,6 +2245,9 @@ function on_notify_data(name, info) {
 		case "RefreshImageCover":
 			var metadb = new FbMetadbHandleList(info);
 			g_image_cache.resetMetadb(metadb[0]);
+			g_sliderScheme.key = "";
+			g_sliderScheme.loaded = false;
+			get_colors();
 			window.Repaint();
 		break;
 		case "rating_updated":
@@ -3218,6 +3314,8 @@ function draw_settings_menu(x,y){
 		_menu.CheckMenuItem(3030, properties.volumeA1waysVisible);		
 		_menu.AppendMenuItem(MF_STRING, 3016, "显示当前播放封面");
 		_menu.CheckMenuItem(3016, (layout_state.isEqual(0)?coverpanel_state_big.isActive():coverpanel_state_mini.isActive()));
+		_menu.AppendMenuItem(MF_STRING, 3041, "滑条使用封面取色");
+		_menu.CheckMenuItem(3041, properties.sliderSchemeFromCover);
 		_menu_slider.AppendMenuItem(MF_STRING, 3024, "圆形");
 		_menu_slider.CheckMenuItem(3024, properties.cursor_style==0);
 		_menu_slider.AppendMenuItem(MF_STRING, 3025, "实心圆盘");
@@ -3408,6 +3506,15 @@ function draw_settings_menu(x,y){
 				window.Repaint();
 				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
+                break;
+            case (idx == 3041):
+				properties.sliderSchemeFromCover = !properties.sliderSchemeFromCover;
+				window.SetProperty("滑块·使用封面取色", properties.sliderSchemeFromCover);
+				g_sliderScheme.key = "";
+				g_sliderScheme.loaded = false;
+				get_colors();
+				on_size(window.Width, window.Height);
+				window.Repaint();
                 break;
             case (idx == 3030):
 				properties.volumeA1waysVisible = !properties.volumeA1waysVisible;

@@ -219,6 +219,7 @@ var videoFullscreen = false;
 var VIDEO_FS_REQ = fb.ProfilePath + 'Eole\\eole-settings\\.video_fs_request';
 
 var INFO_EXTRA_HEIGHT = 41;
+var g_tiSpecReserve = 0;
 
 var FINGERPRINT_KEYS = ['MAINPANEL', 'LAYOUT', 'COMPACTTITLEBAR', 'SIDEBARCOLLAPSED', 'SIDEBARWIDEBAR',
     'LIBRARYFILTER', 'LIBRARYFILTERWIDTH',
@@ -277,7 +278,7 @@ function arrange(arg) {
 
     var fp = snapshot();
     if (fp !== null) {
-        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow();
+        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow() + ":" + g_tiSpecReserve;
         if (arg !== 'force' && layoutKey === previousLayout) return;
         previousLayout = layoutKey;
     }
@@ -503,8 +504,10 @@ function arrange(arg) {
         if (info && !getPanel('TrackInfo')) info = 0;
 
         var infoText = setting('TRACKINFOSTEXT', 1);
-        var infoHeight = info ? Math.min(right + (infoText ? INFO_EXTRA_HEIGHT : 0), bodyHeight / 2) : 0;
-        if (info && infoHeight < right * 0.5) infoHeight = Math.min(right * 0.5, bodyHeight / 2);
+        if (!info) g_tiSpecReserve = 0;
+        var tiExtra = info ? g_tiSpecReserve : 0;
+        var infoHeight = info ? Math.min(right + (infoText ? INFO_EXTRA_HEIGHT : 0) + tiExtra, bodyHeight) : 0;
+        if (info && infoHeight < right * 0.5) infoHeight = Math.min(right * 0.5, bodyHeight);
 
         var rx = mini ? 0 : mainWidth + railW;
         var tp = info ? panel('TrackInfo', rx, info === 2 ? top + bodyHeight - infoHeight : top, right, infoHeight) : null;
@@ -673,6 +676,18 @@ function on_notify_data(name, info) {
        pss_switch.js 的 RefreshPSS()（每次 setValue 后调用），以及面板重载前
        补发的地方——普通重排同时退出 MilkDrop 全屏；'milkdrop_fullscreen'
        是 milkdrop_panel.js 右键菜单的全屏开关，force 绕过指纹去重。 */
+    /* TrackInfo 报频谱预留高度：宿主把这条高度加到面板上，封面不再被频谱条挤占。 */
+    if (name === 'ti_spec_reserve') {
+        var tr = Math.round(Number(info));
+        if (!isFinite(tr)) tr = 0;
+        if (tr < 0) tr = 0;
+        if (tr > 200) tr = 200;
+        if (tr !== g_tiSpecReserve) {
+            g_tiSpecReserve = tr;
+            relayoutSoon();
+        }
+        return;
+    }
     /* Sidebar 按字号档位报展开宽度：高 DPI 下用 130/150/170/190，再重排一次 */
     if (name === 'rail_expanded_w') {
         var rw = Math.round(Number(info));

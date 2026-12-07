@@ -4307,11 +4307,13 @@ function on_playback_stop(reason) {
     };
 };
 function on_metadb_changed(metadbs, fromhook) {
-	playing_track_new_count = parseInt(playing_track_playcount,10)+1
+	var oldCount = parseInt(playing_track_playcount, 10);
+	if (isNaN(oldCount)) oldCount = 0;
+	playing_track_new_count = oldCount + 1;
 	try {
 		if(fb.IsPlaying && metadbs.Count==1 && metadbs[0].RawPath==fb.GetNowPlaying().RawPath && TF.play_count.Eval()==(playing_track_new_count)) {
 			playing_track_playcount = playing_track_new_count;
-			return;
+			/* 不直接 return：按播放次数筛选的树节点也要随次数变化刷新。 */
 		}
 	} catch(e){}
 	if(window.IsVisible){
