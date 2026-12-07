@@ -167,6 +167,15 @@ function getPanel(names) {
 
 var previousLayout = "";
 
+/* 子面板状态按「索引」记，不挂在面板对象上。
+   jsplitter 的 GetPanel/GetPanelByIndex 每次返回新的 JS 包装对象，
+   挂在对象上的 __fwGlass / __plOn 之类属性下一次全变成 undefined，
+   于是每次重排都把面板当成"没摆过"，整排 Hide→Show 一遍（切界面闪的根源）。 */
+var g_panelState = {};
+/* 索引 → 稳定名字（优先面板 Text，其次 Name）。索引顺序会随面板增减变化，
+   所以状态表的键用名字，索引只用于当轮取面板对象。 */
+var g_slotKeys = [];
+
 /* 侧栏展开宽度由 Sidebar 面板按字号档位上报：100% 用 110，
    高 DPI 用 130/150/170/190，文字才不会被省略号截断。 */
 var g_railExpandedW = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
@@ -272,9 +281,38 @@ function snapshot() {
 
 
 function arrange(arg) {
-    var live = (arg === 'live') || (arg !== 'force' && rsLive);
+    /* 本轮布局计划：panel() 只往里登记，applyPlan() 最后统一落地。
+       必须先于任何 panel() 调用初始化 —— 全屏分支在下面很早就 return 了。 */
+    var plan = [];
     var w = window.Width, h = window.Height;
     if (w < 1 || h < 1) return;
+
+    /* 名字 → 面板索引。索引在一轮里是稳定的，跨轮靠它对齐状态；
+       对象包装每次都换，不能拿对象本身当身份。 */
+    var slotByKey = {};
+    var slotCount = 0;
+    try { slotCount = window.GetPanelCount(); } catch (eSL0) { slotCount = 0; }
+    g_slotKeys = [];
+    for (var si = 0; si < slotCount; ++si) {
+        var sq = null;
+        try { sq = window.GetPanelByIndex(si); } catch (eSL1) { continue; }
+        if (!sq) continue;
+        var stxRaw = '', snmRaw = '';
+        try { stxRaw = String(sq.Text === undefined ? '' : sq.Text).replace(/^\s+|\s+$/g, ''); } catch (eSL2) {}
+        try { snmRaw = String(sq.Name === undefined ? '' : sq.Name).replace(/^\s+|\s+$/g, ''); } catch (eSL3) {}
+        g_slotKeys[si] = stxRaw || snmRaw || ("#" + si);
+        var stx = stxRaw.toLowerCase(), snm = snmRaw.toLowerCase();
+        if (stx) slotByKey[stx] = si;
+        if (snm) slotByKey[snm] = si;
+    }
+    function slotOf(names) {
+        var arr = (typeof names === 'string') ? [names] : names;
+        for (var i = 0; i < arr.length; ++i) {
+            var k = String(arr[i]).toLowerCase();
+            if (slotByKey[k] !== undefined) return slotByKey[k];
+        }
+        return -1;
+    }
 
     var fp = snapshot();
     if (fp !== null) {
@@ -328,7 +366,7 @@ function arrange(arg) {
             try { window.GetPanelByIndex(fi).Show(false); } catch (eF) {}
         }
         if (!panel('MilkDrop', 0, 0, w, h, true)) mdFullscreen = false;
-        else return;
+        else { applyPlan(); return; }
     }
 
     /* 视频全屏：只留 video 面板，铺满整窗（连标题栏、控制栏、侧栏的位置一起吃掉）。
@@ -339,14 +377,8 @@ function arrange(arg) {
             for (var vi = 0; vi < panelCount; ++vi) {
                 try { window.GetPanelByIndex(vi).Show(false); } catch (eV) {}
             }
-            if (panel('video', 0, 0, w, h, true)) return;
+            if (panel('video', 0, 0, w, h, true)) { applyPlan(); return; }
             videoFullscreen = false;
-        }
-    }
-
-    if (!live) {
-        for (var i = 0; i < panelCount; ++i) {
-            try { window.GetPanelByIndex(i).Show(false); } catch (e) {}
         }
     }
 
@@ -356,20 +388,71 @@ function arrange(arg) {
         try { railPanel.Show(false); } catch (eSH) {}
     }
 
+    /* 第一遍只登记位置，不动面板：等所有分支都算完，再统一「藏掉这一轮没点名的、
+       摆上点过名的」。这样切界面时位置尺寸压根没变的标题栏不会被白藏一帧
+       —— 那正是切换 7 个界面时标题栏抖一下的来源。 */
     function panel(names, x, y, width, height, opaque) {
         if (width <= 0 || height <= 0) return null;
+        var idx = slotOf(names);
+        if (idx < 0) return null;
         var p = getPanel(names);
         if (!p) return null;
-        try {
-            var px = Math.round(x), py = Math.round(y);
-            var pw = Math.max(1, Math.round(width)), ph = Math.max(1, Math.round(height));
-            p.__fwOpaque = !!opaque;
-            p.Move(px, py, pw, ph);
-            p.Show(true);
-            p.Move(px, py, pw, ph);
-            glass(p, false, !!opaque);
-        } catch (e) { return null; }
+        var px = Math.round(x), py = Math.round(y);
+        var pw = Math.max(1, Math.round(width)), ph = Math.max(1, Math.round(height));
+        for (var k = 0; k < plan.length; ++k) {
+            if (plan[k].idx === idx) {
+                plan[k].x = px; plan[k].y = py;
+                plan[k].w = pw; plan[k].h = ph;
+                plan[k].opaque = !!opaque;
+                return p;
+            }
+        }
+        plan.push({ key: g_slotKeys[idx] || ("#" + idx), idx: idx, p: p, name: String(names),
+                    x: px, y: py, w: pw, h: ph, opaque: !!opaque });
         return p;
+    }
+
+    /* 第二遍：先收起没参与本轮布局的面板，再按计划摆位显示。 */
+    function applyPlan() {
+        var n = 0;
+        try { n = window.GetPanelCount(); } catch (e0) { n = 0; }
+        /* 先把这一轮没参与的面板收起来；已经在隐藏状态的不再碰 */
+        for (var i = 0; i < n; ++i) {
+            var keyI = g_slotKeys[i] || ("#" + i);
+            var hit = false;
+            for (var j = 0; j < plan.length; ++j) {
+                if (plan[j].key === keyI) { hit = true; break; }
+            }
+            if (hit) continue;
+            var st0 = g_panelState[keyI] || (g_panelState[keyI] = {});
+            if (st0.on === false) continue;
+            var q = null;
+            try { q = window.GetPanelByIndex(i); } catch (e1) { q = null; }
+            if (!q) continue;
+            try { q.Show(false); } catch (e2) {}
+            st0.on = false; st0.x = -1; st0.y = -1; st0.w = 0; st0.h = 0;
+        }
+        /* 再按计划摆位：坐标和显示状态都没变的直接跳过，避免无谓的 Move/Show */
+        for (var m = 0; m < plan.length; ++m) {
+            var it = plan[m];
+            var cur = g_panelState[it.key] || (g_panelState[it.key] = {});
+            if (cur.on === true && cur.x === it.x && cur.y === it.y &&
+                cur.w === it.w && cur.h === it.h) {
+                glassAt(it.key, it.idx, false, it.opaque);
+                continue;
+            }
+            var p = null;
+            try { p = window.GetPanelByIndex(it.idx); } catch (e3) { p = null; }
+            if (!p) continue;
+            try {
+                p.Move(it.x, it.y, it.w, it.h);
+                p.Show(true);
+                p.Move(it.x, it.y, it.w, it.h);
+                cur.x = it.x; cur.y = it.y; cur.w = it.w; cur.h = it.h;
+                cur.on = true; cur.opaque = !!it.opaque;
+                glassAt(it.key, it.idx, false, it.opaque);
+            } catch (e4) {}
+        }
     }
 
     /* 主区内容一律走 mp：x 以主区左边界为基准，railW 自动让开侧栏。
@@ -378,32 +461,41 @@ function arrange(arg) {
         return panel(names, x + railW, y, width, height, opaque);
     }
 
-    function glass(p, force, opaque) {
+    /* 伪透明按「稳定名字」记状态：对象包装每次都是新的，索引顺序也会变 */
+    function glassAt(key, idx, force, opaque) {
+        if (!key) return;
+        var p = null;
+        try { p = window.GetPanelByIndex(idx); } catch (eG0) { return; }
         if (!p) return;
         var on = false;
-        try { on = fw_hostOn(); } catch (e) { on = false; }
+        try { on = fw_hostOn(); } catch (eG1) { on = false; }
         if (opaque) on = false;
-        if (!force && p.__fwGlass === on) return;
-        p.__fwGlass = on;
-        try { p.SupportPseudoTransparency = on; } catch (e) {}
-        try { p.ShowCaption = false; } catch (e) {}
+        var st = g_panelState[key] || (g_panelState[key] = {});
+        if (!force && st.glass === on) return;
+        st.glass = on;
+        try { p.SupportPseudoTransparency = on; } catch (eG2) {}
+        try { p.ShowCaption = false; } catch (eG3) {}
     }
 
-    function glassNowPlaying(p, force) {
+    function glassNowPlayingAt(key, idx, force) {
+        if (!key) return;
+        var p = null;
+        try { p = window.GetPanelByIndex(idx); } catch (eN0) { return; }
         if (!p) return;
-        p.__fwNpp = true;
+        var st = g_panelState[key] || (g_panelState[key] = {});
+        st.npp = true;
         var on = false;
-        try { on = fw_hostOn(); } catch (e) { on = false; }
+        try { on = fw_hostOn(); } catch (eN1) { on = false; }
         if (on) {
             var circle = true, txt = false;
-            try { circle = !!p.GetProperty("显示·圆形模式", true); } catch (e2) {}
-            try { txt = !!p.GetProperty("显示曲目信息", false); } catch (e3) {}
+            try { circle = !!p.GetProperty("显示·圆形模式", true); } catch (eN2) {}
+            try { txt = !!p.GetProperty("显示曲目信息", false); } catch (eN3) {}
             on = (circle || txt);
         }
-        if (!force && p.__fwGlass === on) return;
-        p.__fwGlass = on;
-        try { p.SupportPseudoTransparency = on; } catch (e) {}
-        try { p.ShowCaption = false; } catch (e) {}
+        if (!force && st.glass === on) return;
+        st.glass = on;
+        try { p.SupportPseudoTransparency = on; } catch (eN4) {}
+        try { p.ShowCaption = false; } catch (eN5) {}
     }
 
     /* CoverPanel 不标 opaque：未播放时只画音符字符，不铺底色，
@@ -513,12 +605,23 @@ function arrange(arg) {
         var tp = info ? panel('TrackInfo', rx, info === 2 ? top + bodyHeight - infoHeight : top, right, infoHeight) : null;
         panel(['NowPlayingPlaylist', 'BottomPlaylist'], rx, info === 1 ? top + infoHeight : top, right,
             bodyHeight - infoHeight);
-        if (tp) glassNowPlaying(tp, true);
+        /* TrackInfo 的伪透明要在 applyPlan() 之后设，否则会被普通的 glass() 覆盖 */
     }
 
     panel('TitleBar', 0, 0, w, top);
     /* 侧栏最后摆：它盖在标题栏之下的整条左边，宽度就是算出来的 110 / CoverPanel 宽 */
     if (railOn) panel('Sidebar', 0, top, railW, bodyHeight);
+
+    /* 所有分支都算完了，在这里一次性落地：没点名的收起来，点名的摆上去 */
+    applyPlan();
+    /* TrackInfo 的伪透明必须晚于 applyPlan()：普通 glass() 会先按 opaque 关掉它 */
+    if (tp) {
+        try {
+            var tiSlot = slotOf('TrackInfo');
+            glassNowPlayingAt(g_slotKeys[tiSlot] || ("#" + tiSlot), tiSlot, true);
+        } catch (eGT) {}
+    }
+
     if (railOn) railReportPanels();
     /* 布局形态变了就主动告诉标题栏一次：它不靠轮询也能立刻切成 40px 单行栏 */
     var railStateNow = railOn ? '1' : '0';
@@ -532,14 +635,18 @@ function arrange(arg) {
             var pj = null;
             try { pj = window.GetPanelByIndex(j); } catch (e2) { pj = null; }
             if (!pj) continue;
-            if (pj.__fwGlass !== false) {
-                pj.__fwGlass = false;
+            var keyJ = g_slotKeys[j] || ("#" + j);
+            var stj = g_panelState[keyJ] || (g_panelState[keyJ] = {});
+            if (stj.glass !== false) {
+                stj.glass = false;
                 try { pj.SupportPseudoTransparency = false; } catch (e3) {}
             }
         }
     }
 
-    window.Repaint();
+    /* 这里故意不再 window.Repaint()。
+       面板自己的 Move/Show 会触发重绘；再补一次整窗重绘只会让标题栏、控制栏、
+       右栏这些本来就没事的面板重画一遍，重画过程中的空白帧就是肉眼看到的"闪"。 */
 }
 
 /* 侧边栏要知道「MilkDrop / 视频这两个入口在不在」：本面板是 Splitter，
@@ -670,7 +777,7 @@ function on_notify_data(name, info) {
 	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
 	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
-		try { window.Repaint(); } catch (eSyncRp) {}
+		/* 同理：状态对象同步后不整窗重绘，交给随后的 arrange() 和面板自己 */
 	}
     /* 布局重排只认这几个名字，不做兜底。'eole_layout' 的发送方主要是
        pss_switch.js 的 RefreshPSS()（每次 setValue 后调用），以及面板重载前
@@ -953,19 +1060,21 @@ function fwGlassAll(force, noPaint) {
         var p = null;
         try { p = window.GetPanelByIndex(i); } catch (e2) { p = null; }
         if (!p) continue;
+        var key = g_slotKeys[i] || ("#" + i);
+        var st = g_panelState[key] || (g_panelState[key] = {});
         var on = hostOn;
-        if (p.__fwOpaque) on = false;
+        if (st.opaque) on = false;
         /* 子面板自己也不擦背景：恢复/尺寸变化时它保留上一帧内容直到 on_paint 覆盖，
            不会再先被清成纯色（那就是“一块一块黑下去”的来源）。 */
         if (force) { try { p.EraseBackground = false; } catch (eEB) {} }
-        if (p.__fwNpp && on) {
+        if (st.npp && on) {
             var circle = true, txt = false;
             try { circle = !!p.GetProperty("显示·圆形模式", true); } catch (e3) {}
             try { txt = !!p.GetProperty("显示曲目信息", false); } catch (e4) {}
             on = (circle || txt);
         }
-        if (!force && p.__fwGlass === on) continue;
-        p.__fwGlass = on;
+        if (!force && st.glass === on) continue;
+        st.glass = on;
         try { p.SupportPseudoTransparency = on; } catch (e5) {}
         try { p.ShowCaption = false; } catch (e6) {}
         if (!noPaint) { try { p.Repaint(); } catch (e7) {} }

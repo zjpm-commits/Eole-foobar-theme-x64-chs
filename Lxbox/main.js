@@ -1719,6 +1719,509 @@ function coverDownload(url, target) {
   return p;
 }
 
+/* ===========================================================================
+ * 封面文本索引（歌手 - 歌名 → 缓存文件）+ 列表预热
+ *
+ * 列表里是 http 直链，foobar 手上没有内嵌图，只有把图挂到 metadb handle 上
+ * 才有封面。原来要等播到那一首才下载、才挂，前面几十条一直是空白。
+ *
+ * 这里在列表加载/推送完成时做两件事：
+ *   ① 按「歌手 - 歌名」把封面下载进 covers\，并写一张 index.json
+ *      图片实体仍然是 coverHash(url).jpg 那一份，索引只记哈希，不复制文件
+ *   ② 前 20 项立即挂到各自的 handle 上，其余进后台队列，下一张挂一张
+ *
+ * 时长差超过 3 秒视为同名不同版本（Live/Remix/重录），不认这张图，重新下载。
+ * 目录总量超过 100MB 时按最后使用时间淘汰最旧的文件。
+ * =========================================================================== */
+var CVR_IDX = null;
+var CVR_IDX_FILE = '';
+var CVR_IDX_TIMER = 0;
+var CVR_IDX_DIRTY = false;
+
+var CVR_LIMIT_BYTES = 100 * 1024 * 1024;   /* 封面目录上限 */
+var CVR_LIMIT_AT = 0;                      /* 上次限额扫描时间 */
+var CVR_WARM_MAX = 500;                    /* 一次最多预热多少首，超出等播放时再下 */
+var CVR_MAX = 3;                           /* 并发下载数 */
+var CVR_ACTIVE = 0;
+var CVR_Q = [];
+var CVR_Q_KEYS = Object.create(null);
+var CVR_FAIL = Object.create(null);      /* 取图失败的键：10 分钟内不反复重试 */
+var CVR_FAIL_MS = 10 * 60 * 1000;
+var CVR_ATTACHED = Object.create(null);    /* 已挂过的「路径|文件」 */
+var CVR_PATH_TR = Object.create(null);     /* 小写播放地址 → 曲目，供右栏取缩略图 */
+
+var CVR_WARM_LEFT = 0;        /* 本轮前 N 首还有几首没处理完 */
+var CVR_ANNOUNCE_TIMER = 0;   /* 兜底通知定时器 */
+var CVR_ANNOUNCE_AT = 0;      /* 上次通知时间，5 秒节流 */
+var CVR_DONE_ALL = 0;         /* 累计处理数，每 50 首补一次通知 */
+
+/* 告诉 Eole 各面板：封面已就位，把占位行放回待取状态。
+   传布尔而不是 handle —— 跨组件传 metadb 对象不可靠。 */
+function cvrAnnounce(force) {
+  var now = Date.now();
+  if (!force && now - CVR_ANNOUNCE_AT < 5000) return;
+  CVR_ANNOUNCE_AT = now;
+
+  /* 表由 cvrWriteMap 在每次索引落盘时持续刷新，这里只把路径递过去，
+     再喊一声让 Eole 立刻复位一次。真正「逐步出现」靠 Eole 那边轮询文件。 */
+  var mf = '';
+  try { mf = cvrWriteMap(); } catch (eW) { mf = ''; }
+  if (mf) { try { window.NotifyOthers('lx_cover_map_file', mf); } catch (e1) {} }
+
+  try { window.NotifyOthers('lx_cover_warm', true); } catch (e) {}
+}
+
+function cvrWarmDone() {
+  if (CVR_WARM_LEFT > 0) CVR_WARM_LEFT--;
+  if (CVR_WARM_LEFT > 0) return;
+  if (CVR_ANNOUNCE_TIMER) { clearTimeout(CVR_ANNOUNCE_TIMER); CVR_ANNOUNCE_TIMER = 0; }
+  cvrAnnounce(true);
+}
+
+function cvrIndexFile() {
+  if (CVR_IDX_FILE) return CVR_IDX_FILE;
+  var d = coverCacheDir();
+  CVR_IDX_FILE = d ? (d + '\\index.json') : '';
+  return CVR_IDX_FILE;
+}
+
+/* 归一化：全角转半角、小写、去零宽字符、合并空白。
+   故意不去括号 —— 歌名本身常带 (Live) / (Remix)，去掉会误判成同一首。 */
+function cvrNorm(s) {
+  s = String(s == null ? '' : s);
+  if (!s) return '';
+  s = s.replace(/[\uFF01-\uFF5E]/g, function (c) {
+    return String.fromCharCode(c.charCodeAt(0) - 0xFEE0);
+  }).replace(/\u3000/g, ' ');
+  s = s.replace(/[\u200B-\u200D\uFEFF]/g, '');
+  s = s.toLowerCase();
+  s = s.replace(/\s+/g, ' ');
+  return s.replace(/^\s+|\s+$/g, '');
+}
+
+function cvrKey(track) {
+  if (!track) return '';
+  var t = cvrNorm(track.title);
+  if (!t) return '';
+  var a = cvrNorm(track.artist);
+  return (a || '未知歌手') + ' - ' + t;
+}
+
+var CVR_DIR = '';   /* 缓存目录缓存一份，cvrPathOf 会被查表高频调用 */
+
+function cvrPathOf(hash) {
+  if (!hash) return '';
+  if (!CVR_DIR) {
+    try { CVR_DIR = coverCacheDir(); } catch (e) { CVR_DIR = ''; }
+  }
+  return CVR_DIR ? (CVR_DIR + '\\' + hash + '.jpg') : '';
+}
+
+function cvrIndexLoad() {
+  if (CVR_IDX) return CVR_IDX;
+  CVR_IDX = { v: 1, m: Object.create(null) };
+  var f = cvrIndexFile();
+  if (!f) return CVR_IDX;
+  try {
+    if (!utils.FileExists(f)) return CVR_IDX;
+    var j = JSON.parse(String(utils.ReadTextFile(f, 65001) || '{}').replace(/^\uFEFF/, ''));
+    if (j && j.m && typeof j.m === 'object') CVR_IDX.m = j.m;
+    else if (j && typeof j === 'object') CVR_IDX.m = j;   /* 容错：裸映射表 */
+  } catch (e) {
+    CVR_IDX = { v: 1, m: Object.create(null) };
+  }
+  return CVR_IDX;
+}
+
+/* 一个「歌手 - 歌名」可能对应多个版本（Live / Remix / 重录），
+   索引值统一按数组存，最多留 3 个；老格式的单对象读出来也认。 */
+function cvrEntriesOf(e) {
+  if (!e) return [];
+  if (Object.prototype.toString.call(e) === '[object Array]') return e;
+  return e.h ? [e] : [];
+}
+
+function cvrLatestT(e) {
+  var arr = cvrEntriesOf(e), m = 0;
+  for (var i = 0; i < arr.length; i++) {
+    var t = Number(arr[i] && arr[i].t) || 0;
+    if (t > m) m = t;
+  }
+  return m;
+}
+
+function cvrIndexSave() {
+  if (!CVR_IDX_DIRTY) return;
+  CVR_IDX_DIRTY = false;
+  var f = cvrIndexFile();
+  if (!f || !CVR_IDX) return;
+  var idx = CVR_IDX;
+  var keys = Object.keys(idx.m);
+  /* 索引别无限长：超 5000 条按最后使用时间砍掉最旧的 1000 条 */
+  if (keys.length > 5000) {
+    keys.sort(function (a, b) { return cvrLatestT(idx.m[a]) - cvrLatestT(idx.m[b]); });
+    keys.slice(0, 1000).forEach(function (k) { delete idx.m[k]; });
+  }
+  try { utils.WriteTextFile(f, JSON.stringify(idx)); } catch (e) {}
+  /* 索引一变就同步导出地址表，Eole 那边轮询文件，不再等广播 */
+  try { cvrWriteMap(); } catch (eW2) {}
+}
+
+/* 把「播放地址 → 本地封面文件」导出成 map.json。Eole 轮询这一份，
+   每下好一张图这里就会多一条，不依赖任何通知。
+   刻意不走 cvrLookup —— 那个会更新 LRU 时间戳并重新标脏，会形成保存死循环。 */
+function cvrWriteMap() {
+  if (!CVR_DIR || !CVR_IDX) return '';
+  var m = {}, n = 0;
+
+  try {
+    Object.keys(CVR_PATH_TR).forEach(function (p) {
+      if (n >= 800) return;
+      var arr = cvrEntriesOf(CVR_IDX.m[cvrKey(CVR_PATH_TR[p])]);
+      for (var i = 0; i < arr.length; i++) {
+        var e = arr[i];
+        if (!e || !e.h) continue;
+        var f = cvrPathOf(e.h);
+        if (!f || !fileReady(f)) continue;
+        m[p] = f;
+        n++;
+        var km = /\/lx\/play\/([^?]+)/i.exec(p);
+        if (km) {
+          var k2 = km[1];
+          try { k2 = decodeURIComponent(k2).toLowerCase(); } catch (eD) { k2 = k2.toLowerCase(); }
+          m['@' + k2] = f;
+        }
+        break;
+      }
+    });
+  } catch (e) {}
+
+  if (!n) return '';
+  var mf = CVR_DIR + '\\map.json';
+  var tmp = mf + '.tmp';
+  try {
+    if (utils.WriteTextFile(tmp, JSON.stringify(m)) === false) return '';
+    try { utils.RemovePath(mf); } catch (eR) {}
+    if (!utils.RenamePath(tmp, mf)) return '';
+    return mf;
+  } catch (e2) { return ''; }
+}
+
+function cvrIndexDirty() {
+  CVR_IDX_DIRTY = true;
+  if (CVR_IDX_TIMER) return;
+  CVR_IDX_TIMER = setTimeout(function () {
+    CVR_IDX_TIMER = 0;
+    cvrIndexSave();
+  }, 1500);
+}
+
+/* 命中返回本地文件路径；文件没了或版本对不上返回 '' */
+function cvrLookup(track) {
+  var key = cvrKey(track);
+  if (!key) return '';
+  var idx = cvrIndexLoad();
+  var arr = cvrEntriesOf(idx.m[key]);
+  if (!arr.length) return '';
+
+  var d2 = Number(track && track.duration) || 0;
+  var dead = false, hit = '', hitAt = 0;
+
+  for (var i = 0; i < arr.length; i++) {
+    var e = arr[i];
+    if (!e || !e.h) { dead = true; continue; }
+    var f = cvrPathOf(e.h);
+    if (!f || !fileReady(f)) { dead = true; continue; }
+
+    /* 同名不同版本：两边时长都有效且差超过 3 秒就不认这一条 */
+    var d1 = Number(e.d) || 0;
+    if (d1 > 0 && d2 > 0 && Math.abs(d1 - d2) > 3) continue;
+
+    hit = f; hitAt = i;
+    break;
+  }
+
+  if (dead) {
+    var keep = arr.filter(function (e0) {
+      var p0 = (e0 && e0.h) ? cvrPathOf(e0.h) : '';
+      return !!(p0 && fileReady(p0));
+    });
+    if (keep.length) idx.m[key] = keep; else delete idx.m[key];
+    cvrIndexDirty();
+  }
+  if (!hit) return '';
+
+  var now = Date.now();
+  var e1 = arr[hitAt];
+  if (e1 && now - (Number(e1.t) || 0) > 3600000) {   /* LRU 时间戳一小时更新一次就够 */
+    e1.t = now;
+    cvrIndexDirty();
+  }
+  return hit;
+}
+
+function cvrRemember(track, url, file) {
+  var key = cvrKey(track);
+  if (!key || !url || !file) return;
+  /* fitCoverWidth 改名失败时会给回 .fit 路径，那种情况不记，免得索引指向临时文件 */
+  var hash = coverHash(url);
+  var want = (hash + '.jpg').toLowerCase();
+  if (baseName(file).toLowerCase() !== want) return;
+
+  var idx = cvrIndexLoad();
+  var arr = cvrEntriesOf(idx.m[key]).slice(0);
+  var d = Math.max(0, Math.round(Number(track && track.duration) || 0));
+
+  /* 同版本（时长差 3 秒内）就覆盖那一条，否则追加；最多留 3 个版本 */
+  var slot = -1;
+  for (var i = 0; i < arr.length; i++) {
+    var e = arr[i];
+    if (!e || !e.h) continue;
+    var d1 = Number(e.d) || 0;
+    if (e.h === hash || (d1 > 0 && d > 0 && Math.abs(d1 - d) <= 3)) { slot = i; break; }
+  }
+  var rec = { h: hash, d: d, t: Date.now() };
+  if (slot >= 0) arr[slot] = rec; else arr.push(rec);
+  if (arr.length > 3) arr = arr.slice(arr.length - 3);
+
+  idx.m[key] = arr;
+  cvrIndexDirty();
+  cvrEnforceLimit();
+}
+
+function cvrAttach(track, handle, file) {
+  if (!handle || !file) return;
+  var hp = '';
+  try { hp = String(handle.Path || ''); } catch (e) { hp = ''; }
+  var k = hp ? (hp.toLowerCase() + '|' + String(file).toLowerCase()) : '';
+  if (k) {
+    if (CVR_ATTACHED[k]) return;
+    CVR_ATTACHED[k] = true;
+  }
+  attachToHandle(handle, file, '列表预挂', true);   /* quiet：只挂 metadb，不广播抢当前封面 */
+
+  /* AttachImage 要过几百毫秒才真正生效：等它落定再清掉这一行的缩略图缓存，
+     否则右栏还拿着挂图之前缓存的 null，封面一直不出现 */
+  setTimeout(function () {
+    try {
+      var k2 = handleKey(handle);
+      if (k2 && Object.prototype.hasOwnProperty.call(rightCoverCache, k2)) {
+        disposeObj(rightCoverCache[k2]);
+        delete rightCoverCache[k2];
+      }
+      try { window.Repaint(); } catch (eR) {}
+    } catch (e1) {}
+  }, 900);
+}
+
+function cvrQueuePush(track, handle, pri) {
+  var key = cvrKey(track);
+  if (!key) return false;
+  if (CVR_Q_KEYS[key]) return false;
+  var failAt = Number(CVR_FAIL[key]) || 0;
+  if (failAt && Date.now() - failAt < CVR_FAIL_MS) return false;
+  CVR_Q_KEYS[key] = true;
+  var job = { track: track, handle: handle || null, key: key, warm: !!pri };
+  if (pri) CVR_Q.unshift(job); else CVR_Q.push(job);
+  return true;
+}
+
+function cvrDoOne(job) {
+  var tr = job.track;
+  var f0 = cvrLookup(tr);
+  if (f0) { cvrAttach(tr, job.handle, f0); return Promise.resolve(true); }
+
+  return trackCoverUrl(tr).then(function (url) {
+    if (!url) { CVR_FAIL[job.key] = Date.now(); return false; }
+    /* 索引是后加的，老缓存里的图没有对应条目：文件已在就直接补一条，不再下载 */
+    var f1 = cvrPathOf(coverHash(url));
+    if (f1 && fileReady(f1)) {
+      try { cvrRemember(tr, url, f1); } catch (eR0) {}
+      cvrAttach(tr, job.handle, f1);
+      return true;
+    }
+    return coverDownload(url).then(function (f) {
+      if (!f) { CVR_FAIL[job.key] = Date.now(); return false; }
+      try { cvrRemember(tr, url, f); } catch (eR) {}
+      cvrAttach(tr, job.handle, f);
+      return true;
+    }, function () { CVR_FAIL[job.key] = Date.now(); return false; });
+  }, function () { CVR_FAIL[job.key] = Date.now(); return false; });
+}
+
+function cvrPump() {
+  while (CVR_ACTIVE < CVR_MAX && CVR_Q.length) {
+    (function (job) {
+      CVR_ACTIVE++;
+      var done = function () {
+        CVR_ACTIVE--;
+        delete CVR_Q_KEYS[job.key];
+        if (job.warm) cvrWarmDone();
+        CVR_DONE_ALL++;
+        /* 每完成 5 首补发一次，不然前面只挂了 2 张就一直停在那儿 */
+        if (CVR_DONE_ALL % 5 === 0) cvrAnnounce(false);
+        cvrPump();
+      };
+      cvrDoOne(job).then(done, done);
+    })(CVR_Q.shift());
+  }
+}
+
+/* 目录超限：按索引里的最后使用时间淘汰，索引里没有的（孤儿文件）最先删 */
+function cvrEnforceLimit() {
+  var dir = coverCacheDir();
+  if (!dir) return;
+  var now = Date.now();
+  if (now - CVR_LIMIT_AT < 60000) return;    /* 一分钟最多扫一次 */
+  CVR_LIMIT_AT = now;
+
+  /* 顺手清掉过期的失败记录，别让这张表无限长 */
+  try {
+    Object.keys(CVR_FAIL).forEach(function (k) {
+      if (now - (Number(CVR_FAIL[k]) || 0) > CVR_FAIL_MS) delete CVR_FAIL[k];
+    });
+  } catch (eF) {}
+
+  var files = [];
+  try { files = utils.Glob(dir + '\\*.jpg') || []; } catch (e) { files = []; }
+  if (!files.length) return;
+
+  var total = 0, rows = [];
+  for (var i = 0; i < files.length; i++) {
+    var sz = 0;
+    try { sz = Number(utils.GetFileSize(files[i])) || 0; } catch (e1) { sz = 0; }
+    if (!sz) continue;
+    total += sz;
+    rows.push({ f: files[i], s: sz });
+  }
+  if (total <= CVR_LIMIT_BYTES) return;
+
+  var idx = cvrIndexLoad();
+  var lastOf = Object.create(null);
+  Object.keys(idx.m).forEach(function (k) {
+    var arr = cvrEntriesOf(idx.m[k]);
+    for (var i = 0; i < arr.length; i++) {
+      var e = arr[i];
+      if (!e || !e.h) continue;
+      var fk = (e.h + '.jpg').toLowerCase();
+      var t = Number(e.t) || 0;
+      if (!lastOf[fk] || t > lastOf[fk]) lastOf[fk] = t;
+    }
+  });
+
+  rows.sort(function (a, b) {
+    var ka = baseName(a.f).toLowerCase(), kb = baseName(b.f).toLowerCase();
+    return (lastOf[ka] || 0) - (lastOf[kb] || 0);
+  });
+
+  var over = total - CVR_LIMIT_BYTES;
+  for (var k = 0; k < rows.length && over > 0; k++) {
+    var ok = false;
+    try { ok = !!utils.RemovePath(rows[k].f); } catch (e2) { ok = false; }
+    if (ok) over -= rows[k].s;
+  }
+
+  /* 删掉的文件对应索引项一并摘掉 */
+  Object.keys(idx.m).forEach(function (key) {
+    var arr = cvrEntriesOf(idx.m[key]);
+    var keep = arr.filter(function (e) {
+      var p = (e && e.h) ? cvrPathOf(e.h) : '';
+      if (!p) return false;
+      try { return utils.FileExists(p); } catch (e3) { return false; }
+    });
+    if (keep.length) idx.m[key] = keep; else delete idx.m[key];
+  });
+  cvrIndexDirty();
+}
+
+/* 列表项到位后调用：前 preN 项优先，其余排队 */
+function cvrWarmPlaylist(idx, preN) {
+  if (idx == null || idx < 0) return;
+  preN = Number(preN) > 0 ? Number(preN) : 20;
+
+  var handles = [], paths = [];
+  var list = null;
+  try { list = plman.GetPlaylistItems(idx); } catch (e) { list = null; }
+
+  if (list) {
+    try {
+      var arr = (typeof list.Convert === 'function') ? list.Convert() : null;
+      if (arr && typeof arr.length === 'number' && arr.length > 0) {
+        for (var a = 0; a < arr.length; a++) {
+          handles.push(arr[a]);
+          paths.push(lxPathOfHandle(arr[a]));
+        }
+      }
+    } catch (e1) {}
+    if (!handles.length) {
+      var cnt = -1;
+      try { cnt = lxItemCount(idx); } catch (e2) { cnt = -1; }
+      for (var i = 0; i < cnt; i++) {
+        var h = null;
+        try { h = plman.GetPlaylistItemHandle(idx, i); } catch (e3) { h = null; }
+        handles.push(h);
+        paths.push(lxPathOfHandle(h));
+      }
+    }
+  }
+  if (!handles.length) return;
+
+  var info = null;
+  try { info = nowInfoRead(); } catch (e4) { info = null; }
+  var items = (info && info.items) || {};
+
+  var queued = 0;
+  var warmHit = 0;      /* 前 N 首中命中缓存、已经直接挂上的数量 */
+  CVR_WARM_LEFT = 0;
+  /* 整表扫一遍会做几千次文件查询，卡 UI；2000 条以外的不预热，播到时再补 */
+  var scanMax = Math.min(handles.length, 2000);
+  for (var k = 0; k < scanMax; k++) {
+    var h = handles[k];
+    var p = String(paths[k] || '').toLowerCase();
+    var tr = null;
+    try { tr = lxUrlMapGet(paths[k]); } catch (e5) { tr = null; }
+    if (!tr) {
+      var it = items[p];
+      if (it && it.title) {
+        tr = {
+          title: it.title, artist: it.artist || '', album: it.album || '',
+          pic: it.cover || '', duration: Number(it.duration) || 0
+        };
+      }
+    }
+    if (!tr || !tr.title) continue;
+    if (p) CVR_PATH_TR[p] = tr;   /* 右栏缩略图直接用这条映射查缓存，不必等 attach */
+
+    var f = cvrLookup(tr);
+    if (f) {
+      if (k < preN) { cvrAttach(tr, h, f); warmHit++; }
+      continue;
+    }
+    if (queued >= CVR_WARM_MAX) continue;
+    if (cvrQueuePush(tr, h, k < preN)) {
+      queued++;
+      if (k < preN) CVR_WARM_LEFT++;
+    }
+  }
+  if (queued) cvrPump();
+
+  /* 通知 Eole：命中且已在场的先立刻喊一次；还在下的等前 N 首挂完再喊，
+     最多等 8 秒，网络慢也不能让列表一直停在占位图上 */
+  if (CVR_WARM_LEFT > 0) {
+    if (CVR_ANNOUNCE_TIMER) clearTimeout(CVR_ANNOUNCE_TIMER);
+    CVR_ANNOUNCE_TIMER = setTimeout(function () {
+      CVR_ANNOUNCE_TIMER = 0;
+      cvrAnnounce(true);
+    }, 8000);
+  } else if (warmHit > 0) {
+    cvrAnnounce(true);
+  }
+
+  /* 映射刚建好：之前缓存的空缩略图全部作废，重画一次就能用缓存文件出图 */
+  try { rightCoverCacheClear(); } catch (eRC) {}
+  try { window.Repaint(); } catch (eRP) {}
+}
+
 /* coverFile 是全局共用的，切歌时会先清空再异步赋值；这里给每次 rememberCover 发一个
    递增 token，并记在曲目对象上。挂封面时比对 token，才能确认「这张图就是这首歌的」，
    不然网络慢的时候容易把上一首的图挂到新播放项上。 */
@@ -1890,7 +2393,7 @@ function isStreamHandle(handle) {
   return String(len || '') === '';
 }
 
-function attachToHandle(handle, file, why) {
+function attachToHandle(handle, file, why, quiet) {
   if (!attachOn() || !handle || !file) return;
   if (!fileReady(file)) return;
   if (!isStreamHandle(handle)) return;
@@ -1917,19 +2420,23 @@ function attachToHandle(handle, file, why) {
   }
 
   /* 先广播：Eole 的子面板和宿主壁纸都是直接读这个文件，不依赖 attach 成不成功；
-     attach 只是让 foobar2000 自己的 album art（播放列表缩略图、系统媒体控制）也有。 */
-  notifyCoverReady(file);
+     attach 只是让 foobar2000 自己的 album art（播放列表缩略图、系统媒体控制）也有。
+     预挂整张列表时传 quiet —— 否则 20 次广播会把别的面板的当前封面一路带到最后一首。 */
+  if (!quiet) notifyCoverReady(file);
 
   attachImageAsync(handle, file, why || '').then(function (r) {
     delete ATTACH_PENDING[key];
     if (r && r.ok) {
       ATTACH_KEY = key;
-      NM.lx.pushLog('info', '封面已挂到播放项（' + (r.how || 'AttachImage') + '）：' + baseName(file));
+      /* 预挂整表时不写日志，20 条一样的记录会把日志刷满 */
+      if (!quiet) NM.lx.pushLog('info', '封面已挂到播放项（' + (r.how || 'AttachImage') + '）：' + baseName(file));
     } else {
       /* 不记 ATTACH_KEY：失败后下一次切歌 / 补挂还能再试 */
-      NM.lx.pushLog('warn', '封面挂载失败：' + ((r && r.reason) || '未知原因') + '（面板仍可直接读文件）');
+      if (!quiet) NM.lx.pushLog('warn', '封面挂载失败：' + ((r && r.reason) || '未知原因') + '（面板仍可直接读文件）');
     }
-    try { refreshBackground(false); } catch (eBG) { }
+    if (!quiet) {
+      try { refreshBackground(false); } catch (eBG) { }
+    }
     repaint();
   }, function () {
     delete ATTACH_PENDING[key];
@@ -3843,6 +4350,9 @@ function resetCachePaths() {
   AUDIO_DIRS.flac = '';
   CACHE_INDEX = null;
   coverMemFile = '';
+  CVR_IDX = null;
+  CVR_IDX_FILE = '';
+  CVR_DIR = '';
   try { if (coverMem) coverMem._loaded = false; } catch (e) {}
 }
 
@@ -9990,22 +10500,29 @@ function trackAt(x, y) {
 var ROWBTN_THREE_W = 210;   /* 放得下三个按钮的最小列宽 */
 var ROWBTN_TWO_W   = 154;   /* 放得下两个按钮的最小列宽 */
 
+/* 压缩模式（隐藏第二排音源平台）下行内按钮的 Fluent Icons 字形 */
+var ROWBTN_GLYPH = { play: '\uE768', queue: '\uE710', download: '\uE896' };
+
 function rowButtonRects(i) {
   var rh = rowH();
   var cr = trackColRect(trackColOf(i));
   var ry = L.track.y + (trackRowOf(i) - trackScroll) * rh;
   var bh = 22;
   var by = ry + Math.round((rh - bh) / 2);
+  var compact = headCompact();
+  var bw = compact ? 26 : 42;
+  var gap = 4;
+  var pad = compact ? 12 : 8;
   var out = {};
   if (cr.w >= ROWBTN_THREE_W) {
-    /* 够宽：播放 / 队列 / 下载 三连 */
-    out.play = { x: cr.x + cr.w - 142, y: by, w: 42, h: bh };
-    out.queue = { x: cr.x + cr.w - 96, y: by, w: 42, h: bh };
-    out.download = { x: cr.x + cr.w - 50, y: by, w: 42, h: bh };
+    var dx = cr.x + cr.w - pad - bw;
+    out.download = { x: dx, y: by, w: bw, h: bh };
+    out.queue = { x: dx - gap - bw, y: by, w: bw, h: bh };
+    out.play = { x: dx - 2 * (gap + bw), y: by, w: bw, h: bh };
   } else if (cr.w >= ROWBTN_TWO_W) {
-    /* 中等宽：只留播放 / 队列，别把歌名挤没 */
-    out.play = { x: cr.x + cr.w - 96, y: by, w: 42, h: bh };
-    out.queue = { x: cr.x + cr.w - 50, y: by, w: 42, h: bh };
+    var qx = cr.x + cr.w - pad - bw;
+    out.queue = { x: qx, y: by, w: bw, h: bh };
+    out.play = { x: qx - gap - bw, y: by, w: bw, h: bh };
   }
   /* 再窄就一个按钮都不放，整行留给歌名 */
   return out;
@@ -11021,6 +11538,15 @@ var rightHandles = null;
 var rightPaths = null;        /* 与 rightHandles 一一对应，handle 取不到时用它兜底显示 */
 var rightTotal = 0;
 var rightSig = '';
+/* 右栏行内封面缩略图缓存：key=handleKey(handle)，value=缩略图对象 / null（已确认无封面）。
+   列表切换或失效时随 rightInvalidate 一起清空。 */
+var RIGHT_COVER = 40;
+var RIGHT_COVER_GLYPH = '\uE716';
+/* 正在播放行的喇叭：两帧交替，字形和 Eole 播放列表同一套 */
+var RIGHT_NP_GLYPH0 = '\uE992';
+var RIGHT_NP_GLYPH1 = '\uE993';
+var rightNpFrame = 0;
+var rightCoverCache = Object.create(null);
 var tfRArtist = null, tfRTitle = null, tfRLen = null, tfRAlbum = null;
 /* 播放列表里每一项的时长文本，按路径小写存。缓存视图直接拿来用 ——
    同一个文件在播放列表里能显示，这里就没道理显示不出。 */
@@ -11126,6 +11652,7 @@ function setRightMode(m) {
   rightMode = m;
   rightHandles = null;
   rightPaths = null;
+  rightCoverCacheClear();
   rightTotal = 0;
   rightSig = '';
   rightScroll = 0;
@@ -11672,6 +12199,9 @@ function rightEnsure() {
   rightHandles = [];
   rightPaths = [];
   rightTotal = 0;
+  /* 这一轮是全新的列表：路径映射和预挂去重表一起重置 */
+  CVR_PATH_TR = Object.create(null);
+  CVR_ATTACHED = Object.create(null);
   if (pl < 0) return;
 
   var list = null;
@@ -11725,12 +12255,25 @@ function rightEnsure() {
   var maxOff = Math.max(0, rightTotal - 1);
   if (rightScroll > maxOff) rightScroll = maxOff;
   rebuildPlLen();
+  /* 列表项刚到位：后台预热封面，前 20 项立刻挂，其余排队慢慢补。
+     推迟一帧再做，别让首帧绘制等文件查询 */
+  try {
+    setTimeout(function () {
+      if (sig !== rightSig) return;   /* 这一帧之内列表又变了，这次预热作废 */
+      try { cvrWarmPlaylist(pl, 20); } catch (eW2) {}
+    }, 0);
+  } catch (eWarm) {}
 }
 
 function rightInvalidate() {
   rightSig = '';
   rightHandles = null;
   rightPaths = null;
+  rightCoverCacheClear();
+  /* 列表重建后 handle 全是新的：预挂去重表和路径映射必须一起清，
+     否则新 handle 会被当成"已经挂过"而跳过，封面永远不出现 */
+  CVR_ATTACHED = Object.create(null);
+  CVR_PATH_TR = Object.create(null);
   /* 项数要一起清零：置空数组却留着旧项数，那 800ms 的进度定时器
      可能抢在下一次 rightEnsure() 之前进来，拿着旧项数去索引 null，
      就是 "can't access property 0, rightPaths is null"。
@@ -11817,6 +12360,7 @@ function ensureProgressTimer() {
     var playing = false;
     try { playing = !!fb.IsPlaying && !fb.IsPaused; } catch (e0) { playing = false; }
     if (!playing) { stopProgressTimer(); return; }
+    rightNpFrame ^= 1;              /* 喇叭两帧交替，跟这口心跳同拍 */
     var rc = rightPlayingRowRect();
     if (!rc) return;
     var s = UI_S;
@@ -11922,7 +12466,46 @@ function rightRowAt(i) {
 
   /* handle 读不出标签时（或干脆是 null）至少显示文件名，别留一行空白 */
   if (!t) t = bn || '(未知曲目)';
-  return { a: a, t: t, d: d, al: al };
+  return { a: a, t: t, d: d, al: al, h: h };
+}
+
+/* 右栏行内封面：按 handle 缓存 40×40 缩略图；取不到图缓存 null，画占位字符。 */
+/* 右栏缩略图的第二条来源：attach 还没落定时，直接读封面文本索引里的文件。
+   这样列表一出现就有图，不用等 AttachImage 的 700ms 刷新。 */
+function cvrFileForHandle(handle) {
+  var p = '';
+  try { p = String(handle && handle.Path || '').toLowerCase(); } catch (e) { p = ''; }
+  if (!p) return '';
+  var tr = CVR_PATH_TR[p];
+  if (!tr) return '';
+  return cvrLookup(tr);
+}
+
+function rightCoverThumb(handle) {
+  var key = handleKey(handle);
+  if (!key) return null;
+  if (Object.prototype.hasOwnProperty.call(rightCoverCache, key)) return rightCoverCache[key];
+  var art = null;
+  try { art = albumArtOf(handle); } catch (eA) { art = null; }
+  if (!art) {
+    var f = '';
+    try { f = cvrFileForHandle(handle); } catch (eF) { f = ''; }
+    if (f) { try { art = loadImageFile(f); } catch (eG) { art = null; } }
+  }
+  var thumb = null;
+  if (art) {
+    try { thumb = art.Resize(RIGHT_COVER, RIGHT_COVER, 2); } catch (eR) { thumb = null; }
+    try { art.Dispose(); } catch (eD) {}
+  }
+  rightCoverCache[key] = thumb;
+  return thumb;
+}
+
+function rightCoverCacheClear() {
+  for (var k in rightCoverCache) {
+    if (Object.prototype.hasOwnProperty.call(rightCoverCache, k)) disposeObj(rightCoverCache[k]);
+  }
+  rightCoverCache = Object.create(null);
 }
 
 /* ===== 本地文件时长探测 =====
@@ -12165,19 +12748,46 @@ function durProbe(path) {
   return sec;
 }
 
-/* 双行布局的横向位置：序号 + 歌名 + 时长，第二行歌手 · 专辑。
+/* 右栏行号：统一三位宽。
+   1–99 补零成 001–099；第 100 条起换成字母前缀，每 100 条换一个字母：
+   A00–A99、B00–B99 …… 直到 Z99（2600 条）。超过字母容量时退回纯数字。 */
+function rightRowLabel(n) {
+  if (n <= 99) {
+    return (n < 10 ? '00' : '0') + n;
+  }
+  var k = n - 100;
+  var gi = Math.floor(k / 100);
+  if (gi > 25) return String(n);
+  var rem = k % 100;
+  return String.fromCharCode(65 + gi) + (rem < 10 ? '0' : '') + rem;
+}
+
+/* 序号列宽：按 "A00" 这种三位宽实测，字号变化自动跟随。
+   取整后正好等于文字宽度，封面 x 再单独加 3px 间距。 */
+function rightNumWidth(gr) {
+  var w = 0;
+  try { if (gr && typeof gr.CalcTextWidth === 'function') w = gr.CalcTextWidth('A00', F.rowSub); } catch (eNW) { w = 0; }
+  if (!(w > 0)) w = Math.round(FONT_BASE * 1.7);
+  return Math.ceil(w);
+}
+
+/* 双行布局的横向位置：序号 + 封面 + 歌名 + 时长，第二行歌手 · 专辑。
    第二行和歌名左对齐，序号只占第一行。 */
-function rightCols() {
+function rightCols(gr) {
   var r = L.right;
-  var pad = 8, gap = 6, wNum = 24;
+  var pad = 8, gap = 3, wNum = rightNumWidth(gr), wCover = RIGHT_COVER;
   var w = Math.max(20, r.w - pad * 2);
   var wDur = Math.max(30, Math.min(44, Math.round(w * 0.19)));
-  var xTitle = r.x + pad + wNum + gap;
+  var numX = r.x + pad;
+  var coverX = numX + wNum + gap;
+  var xTitle = coverX + wCover + gap;
+  var titleOff = xTitle - (r.x + pad);
   return {
-    num:   { x: r.x + pad, w: wNum },
-    title: { x: xTitle, w: Math.max(16, w - wNum - gap - wDur - gap) },
+    num:   { x: numX, w: wNum },
+    cover: { x: coverX, w: wCover },
+    title: { x: xTitle, w: Math.max(16, w - titleOff - wDur - gap) },
     dur:   { x: r.x + pad + w - wDur, w: wDur },
-    meta:  { x: xTitle, w: Math.max(16, w - wNum - gap) }
+    meta:  { x: xTitle, w: Math.max(16, w - titleOff) }
   };
 }
 
@@ -12346,16 +12956,20 @@ function drawRightPanel(gr) {
   drawRightToggle(gr);
   drawCacheBtn(gr);
 
-  var c = rightCols();
+  var c = rightCols(gr);
   var vis = rightVisRows();
   var end = Math.min(rightTotal, rightScroll + vis + 1);
   var playRow = rightPlayingRow();
   var lineH = Math.max(14, Math.min(24, Math.round((FONT_BASE || 12) * 1.35)));
   var padY = Math.max(2, Math.round((RIGHT_ROW_H - lineH * 2) / 3));
   var metaGap = Math.max(0, Math.round(lineH * 0.2));
+  /* 列表区下沿：最后一行只画到这儿，多出的部分会压到底部状态栏上 */
+  var listBottom = L.rightListY + L.rightListH;
 
   for (var i = rightScroll; i < end; i++) {
     var ry = L.rightListY + (i - rightScroll) * RIGHT_ROW_H;
+    /* 行高固定 40，放不下一整行就收手（+1 那一行半截的，别画） */
+    if (ry + RIGHT_ROW_H > listBottom + 1) break;
     var on = (i === rightSel);
     var hot = (i === rightHoverRow);
 
@@ -12376,9 +12990,30 @@ function drawRightPanel(gr) {
     var meta = row.a || '';
     if (row.al) meta += (meta ? ' · ' : '') + row.al;
 
+    /* 封面：40×40，垂直居中于行；取不到图画 E704 占位字符 */
+    var cov = c.cover;
+    var covSize = Math.min(RIGHT_COVER, RIGHT_ROW_H);
+    var covY = ry + Math.max(0, Math.round((RIGHT_ROW_H - covSize) / 2));
+    var covImg = rightCoverThumb(row.h);
+    if (covImg) {
+      try { gr.DrawImage(covImg, cov.x, covY, covSize, covSize, 0, 0, covImg.Width, covImg.Height, 0, 255); } catch (eCov) {}
+    } else {
+      gr.GdiDrawText(RIGHT_COVER_GLYPH, F.mdl2, C.dim,
+                     cov.x, covY, cov.w, covSize, FLAG_CENTER);
+    }
+
     /* 第一行：序号 + 歌名 + 时长 */
-    gr.GdiDrawText(String(i + 1), F.rowSub, C.dim,
-                   c.num.x, y1, c.num.w, lineH, FLAG_RIGHT);
+    /* 序号整行居中；正在播放那一行让到上半格，下半格放喇叭（两帧交替） */
+    if (i === playRow) {
+      var npHalf = Math.round(RIGHT_ROW_H / 2);
+      gr.GdiDrawText(rightRowLabel(i + 1), F.rowSub, C.dim,
+                     c.num.x, ry, c.num.w, npHalf, FLAG_LEFT);
+      gr.GdiDrawText(rightNpFrame ? RIGHT_NP_GLYPH1 : RIGHT_NP_GLYPH0, F.mdl2, C.accent,
+                     c.num.x, ry + npHalf, c.num.w, RIGHT_ROW_H - npHalf, FLAG_CENTER);
+    } else {
+      gr.GdiDrawText(rightRowLabel(i + 1), F.rowSub, C.dim,
+                     c.num.x, ry, c.num.w, RIGHT_ROW_H, FLAG_LEFT);
+    }
     gr.GdiDrawText(row.t, F.normal, on ? C.accent : C.text,
                    c.title.x, y1, c.title.w, lineH, FLAG_LEFT);
     gr.GdiDrawText(row.d, F.rowSub, C.dim,
@@ -12898,7 +13533,8 @@ function pushViaBridge(list, opts) {
         try {
           dbN.items[u.toLowerCase()] = {
             artist: String(en.artist || ''), title: String(en.title || ''),
-            album: String(en.album || ''), cover: String(en.pic || ''), ts: pushTs
+            album: String(en.album || ''), cover: String(en.pic || ''),
+            duration: Math.max(0, Math.round(Number(en.duration) || 0)), ts: pushTs
           };
         } catch (eNI) { }
       }
@@ -12915,6 +13551,13 @@ function pushViaBridge(list, opts) {
     try { plman.ClearPlaylist(idx); }
     catch (eC) { NM.lx.pushLog('warn', '清空播放列表失败，仍按原内容追加：' + name); }
     try { plman.AddLocations(idx, [m3u], true); } catch (e) { return false; }
+    /* 列表刚推完：先把前 20 张封面挂上，其余进后台队列慢慢补 */
+    setTimeout(function () {
+      try {
+        CVR_ATTACHED = Object.create(null);   /* 列表刚重建，handle 全是新的 */
+        cvrWarmPlaylist(idx, 20);
+      } catch (eW) {}
+    }, 400);
     if (opts.autoplay) {
       setTimeout(function () {
         try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) { try { fb.Play(); } catch (e2) { } }
@@ -13011,7 +13654,8 @@ function pushViaM3u(list, opts) {
       lines.push(it.url);
       try {
         dbN.items[String(it.url).toLowerCase()] = {
-          artist: it.artist, title: it.title, album: it.album, cover: it.pic, ts: Date.now()
+          artist: it.artist, title: it.title, album: it.album, cover: it.pic,
+          duration: Math.max(0, Math.round(Number(it.duration) || 0)), ts: Date.now()
         };
       } catch (eNI2) { }
     });
@@ -13040,6 +13684,13 @@ function pushViaM3u(list, opts) {
       setStatus('加入播放列表失败：' + ((e && e.message) || e), true);
       return false;
     }
+    /* 列表刚推完：先把前 20 张封面挂上，其余进后台队列慢慢补 */
+    setTimeout(function () {
+      try {
+        CVR_ATTACHED = Object.create(null);   /* 列表刚重建，handle 全是新的 */
+        cvrWarmPlaylist(idx, 20);
+      } catch (eW) {}
+    }, 400);
     if (opts.autoplay) {
       setTimeout(function () {
         try { plman.ExecutePlaylistDefaultAction(idx, 0); } catch (e1) {
@@ -13141,23 +13792,39 @@ function drawButtons(gr, i) {
   var playHot = isHover && hoverBtn === 'play';
   var queueHot = isHover && hoverBtn === 'queue';
   var dlHot = isHover && hoverBtn === 'download';
+  var compact = headCompact();
 
   if (r.play) {
     if (playHot) gr.FillSolidRect(r.play.x, r.play.y, r.play.w, r.play.h, tint(C.hover, BG_A.rowHot));
-    gr.GdiDrawText('播放', F.tiny, playHot ? C.accent : C.dim,
-                   r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
+    if (compact) {
+      gr.GdiDrawText(ROWBTN_GLYPH.play, F.mdl2, playHot ? C.accent : C.dim,
+                     r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
+    } else {
+      gr.GdiDrawText('播放', F.tiny, playHot ? C.accent : C.dim,
+                     r.play.x, r.play.y, r.play.w, r.play.h, FLAG_CENTER);
+    }
   }
 
   if (r.queue) {
     if (queueHot) gr.FillSolidRect(r.queue.x, r.queue.y, r.queue.w, r.queue.h, tint(C.hover, BG_A.rowHot));
-    gr.GdiDrawText('队列', F.tiny, queueHot ? C.accent : C.dim,
-                   r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
+    if (compact) {
+      gr.GdiDrawText(ROWBTN_GLYPH.queue, F.mdl2, queueHot ? C.accent : C.dim,
+                     r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
+    } else {
+      gr.GdiDrawText('队列', F.tiny, queueHot ? C.accent : C.dim,
+                     r.queue.x, r.queue.y, r.queue.w, r.queue.h, FLAG_CENTER);
+    }
   }
 
   if (r.download) {
     if (dlHot) gr.FillSolidRect(r.download.x, r.download.y, r.download.w, r.download.h, tint(C.hover, BG_A.rowHot));
-    gr.GdiDrawText('下载', F.tiny, dlHot ? C.accent : C.dim,
-                   r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
+    if (compact) {
+      gr.GdiDrawText(ROWBTN_GLYPH.download, F.mdl2, dlHot ? C.accent : C.dim,
+                     r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
+    } else {
+      gr.GdiDrawText('下载', F.tiny, dlHot ? C.accent : C.dim,
+                     r.download.x, r.download.y, r.download.w, r.download.h, FLAG_CENTER);
+    }
   }
 }
 
@@ -13198,8 +13865,10 @@ function drawTrackList(gr) {
       drawCheckbox(gr, i, checked);
 
       var t = tracks[i];
-      var textW = Math.max(40, cw - (cw >= ROWBTN_THREE_W ? 178
-                                   : (cw >= ROWBTN_TWO_W ? 132 : 34)));
+      var rowCompact = headCompact();
+      var btnReserve = cw >= ROWBTN_THREE_W ? (rowCompact ? 98 : 178)
+                     : (cw >= ROWBTN_TWO_W ? (rowCompact ? 68 : 132) : 34);
+      var textW = Math.max(40, cw - btnReserve);
       var title = t.title || '(未知曲目)';
       var tx = cx + 26;
 
@@ -17155,6 +17824,11 @@ function on_script_unload() {
     coverMemSaveTimer = 0;
     try { coverCacheSave(); } catch (eSave) { }
   }
+  if (CVR_IDX_TIMER) {
+    clearTimeout(CVR_IDX_TIMER);
+    CVR_IDX_TIMER = 0;
+  }
+  try { cvrIndexSave(); } catch (eSave2) { }
   disposeObj(brandLogo);
   brandLogo = null;
   brandLogoChecked = false;

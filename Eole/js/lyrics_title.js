@@ -8,8 +8,6 @@ var g_btn_x = 35;          // 按钮组左边距，随标题块位置更新（�
 var esl = null;
 var eslPanel = null;
 var esl_font_applied = false;
-var esl_report = [];
-var esl_attempts = 0;
 
 function eslErr(e) {
 	try { return e.description || e.message || ("" + e); } catch (e2) { return "未知错误"; }
@@ -19,23 +17,19 @@ function eslLog(s) {
 }
 function eslCreate() {
 	if (esl) return esl;
-	esl_attempts++;
 	try { fb.TitleFormat("%esl_expose_api%").Eval(true); } catch (e) {}
 	try {
 		esl = new ActiveXObject("ESLyric");
-		esl_report.push("✔ ActiveXObject(\"ESLyric\") 创建成功"
-			+ (function(){ try { return "，版本 " + esl.Version; } catch (e) { return ""; } })());
 		eslLog("ActiveXObject 创建成功");
 	} catch (e) {
 		esl = null;
-		esl_report.push("✘ ActiveXObject(\"ESLyric\") 创建失败：" + eslErr(e));
 		eslLog("创建失败: " + eslErr(e));
 	}
 	return esl;
 }
 function eslCall(label, fn) {
-	try { fn(); esl_report.push("✔ " + label); return true; }
-	catch (e) { esl_report.push("✘ " + label + "：" + eslErr(e)); return false; }
+	try { fn(); return true; }
+	catch (e) { eslLog(label + "：" + eslErr(e)); return false; }
 }
 var Update_Required_function= "";
 var btn_initialized = false;
@@ -251,28 +245,20 @@ function applePeekCoverScheme() {
 	} catch (ePeek) {}
 	return apple_cover_cache.scheme;
 }
-function applyESLyricStyle(verbose) {
-	esl_report = [];
-	if (!eslCreate()) { if (verbose) eslReportPopup(); return false; }
+function applyESLyricStyle() {
+	if (!eslCreate()) return false;
 	try { eslPanel = esl.GetAll(); }
-	catch (e) { esl_report.push("✘ GetAll()：" + eslErr(e)); eslPanel = null; }
+	catch (e) { eslLog("GetAll()：" + eslErr(e)); eslPanel = null; }
 	if (!eslPanel) {
-		esl_report.push("✘ GetAll() 返回空 —— ESLyric 组件本身是好的（COM 对象都建出来了），"
-			+ "但当前进程里没有一个活着的 ESLyric 面板实例。");
-		esl_report.push("   可能：1) 布局里的歌词面板根本不是 ESLyric（例如 Lyric Show Panel 3），"
-			+ "那这个脚本改不到它的字体/颜色；2) 面板刚创建，还没登记进列表。");
-		if (verbose) eslReportPopup();
+		eslLog("GetAll() 返回空：当前进程里没有活着的 ESLyric 面板实例");
 		return false;
 	}
-	esl_report.push("✔ GetAll() 取到面板接口");
 	if (properties.esl_bg_type >= 0) {
 		eslCall("SetBackgroundType(" + properties.esl_bg_type + ")",
 			function () { eslPanel.SetBackgroundType(properties.esl_bg_type); });
 	}
 	/* 主歌词与高亮行都取封面色：有封面就在同一色相里分两档，没封面回退固定橙 + 主题高亮 */
 	appleApplyESLColours();
-	esl_report.push("· 文字色："
-		+ ((spec_cover && spec_cover.scheme) ? ("封面配色（" + (spec_cover.route || "原生配色") + "）") : "无封面，回退固定色"));
 	eslCall("SetBackgroundColor", function () { eslPanel.SetBackgroundColor(colors.normal_bg); });
 	eslCall("SetUseCustomTextColor(1)", function () { eslPanel.SetUseCustomTextColor(1); });
 	eslCall("SetUseCustomHighlightColor(1)", function () { eslPanel.SetUseCustomHighlightColor(1); });
@@ -281,7 +267,7 @@ function applyESLyricStyle(verbose) {
 	// 默认是开的，所以 fontStyle 传 0 也照样是粗体 —— 必须单独关掉。
 	eslCall("SetHighlightBoldFont(" + (properties.esl_highlight_bold ? 1 : 0) + ")",
 		function () { eslPanel.SetHighlightBoldFont(properties.esl_highlight_bold ? 1 : 0); });
-	if (properties.esl_follow_theme_font && (!esl_font_applied || verbose)) {
+	if (properties.esl_follow_theme_font && !esl_font_applied) {
 		esl_fname = (typeof g_fname !== 'undefined' && g_fname) ? g_fname : "Microsoft YaHei UI";
 		var fsize = (typeof g_fsize !== 'undefined' && g_fsize) ? g_fsize : 12;
 		var fstyle = (typeof g_fstyle !== 'undefined') ? g_fstyle : 0;
@@ -294,13 +280,11 @@ function applyESLyricStyle(verbose) {
 			eslCall("SetLineSpace(" + esl_ls + ")", function () { eslPanel.SetLineSpace(esl_ls); });
 			esl_font_applied = true;
 		}
-	} else if (esl_font_applied) {
-		esl_report.push("· 字体已应用过，本次跳过（改属性后点「重新应用」可强制重设）");
 	}
 	/* ---- Apple Music 风格歌词 ----
 	   弹性滚动（行切换带过冲回弹）+ 参照行（翻译/罗马音）同屏 +
 	   高亮行渐大 + 上下渐隐 + 句间距。以上都是 ESLyric 1.0.7.0 起提供的接口，
-	   旧版本没有这些方法，eslCall 只记一行 ✘，不影响字体与颜色。 */
+	   旧版本没有这些方法，eslCall 失败只记日志，不影响字体与颜色。 */
 	var appleGrow = 6;   /* 高亮行放大像素，约 +20% */
 	var appleSs = Math.max(12, Math.round((esl_px || 30) * 0.5));
 	eslCall("SetScrollStyle(2) 弹性滚动", function () { eslPanel.SetScrollStyle(2); });
@@ -330,38 +314,7 @@ function applyESLyricStyle(verbose) {
 	}
 	eslCall("SetTextShadowOffset(" + shadowOff + ") 阴影" + (APPLE_SHADOW ? "偏移 " + shadowOff + "px" : "关闭"),
 		function () { eslPanel.SetTextShadowOffset(shadowOff); });
-	if (verbose) eslReportPopup();
 	return true;
-}
-function eslReportPopup() {
-	var msg = "ESLyric 联动诊断\r\n"
-		+ "────────────────\r\n"
-		+ esl_report.join("\r\n")
-		+ "\r\n────────────────\r\n"
-		+ "创建尝试次数：" + esl_attempts + "\r\n"
-		+ "主题色：文字 " + (typeof colors.normal_txt !== 'undefined' ? "0x" + colors.normal_txt.toString(16) : "未取值")
-		+ "，高亮 " + (typeof colors.highlight_txt !== 'undefined' ? "0x" + colors.highlight_txt.toString(16) : "未取值") + "\r\n"
-		+ "字体：" + (esl_fname || "未取值") + " / " + esl_px + "px / 行距 " + esl_ls
-		+ " / 样式位 " + (typeof g_fstyle !== 'undefined' ? g_fstyle : "未取值") + "\r\n"
-		+ "高亮行加粗：" + (properties.esl_highlight_bold ? "开" : "关")
-		+ "（这是 ESLyric 自己的独立开关，和字体样式位无关）\r\n"
-		+ "背景类型：" + (properties.esl_bg_type < 0 ? "保持现状（脚本未改动，颜色可能被封面图盖住）" : properties.esl_bg_type)
-		+ "  背景色：" + (typeof colors.normal_bg !== 'undefined' ? "0x" + colors.normal_bg.toString(16) : "未取值") + "\r\n"
-		+ "\r\n若上面全是 ✘，请看弹窗后的说明。";
-	try { window.ShowPopupMessage(msg, "Eole · ESLyric 联动诊断"); } catch (e) {}
-	
-}
-function eslTest() {
-	if (!eslCreate()) { eslReportPopup(); return; }
-	try { eslPanel = esl.GetAll(); } catch (e) { eslPanel = null; }
-	if (!eslPanel) { esl_report.push("✘ GetAll() 返回空"); eslReportPopup(); return; }
-	try { eslPanel.SetTextColor(0xffff0000); } catch (e) {}
-	try { eslPanel.SetTextHighlightColor(0xffff0000); } catch (e) {}
-	try { eslPanel.SetUseCustomTextColor(1); } catch (e) {}
-	try { eslPanel.SetUseCustomHighlightColor(1); } catch (e) {}
-	try { eslPanel.SetTextFont(esl_fname || "Microsoft YaHei UI", 40, 0); } catch (e) {}
-	try { eslPanel.SetUseCustomFont(1); } catch (e) {}
-	setTimeout(function () { esl_font_applied = false; applyESLyricStyle(false); }, 3000);
 }
 function get_colors() {
 	get_colors_global();
@@ -391,8 +344,6 @@ function on_mouse_rbtn_up(x, y){
 		_menu.AppendMenuItem(MF_STRING, 101, "配置...");
 		_menu.AppendMenuItem(MF_STRING, 102, "重新加载");
 		_menu.AppendMenuItem(MF_STRING, 103, "重新应用 ESLyric 样式");
-		_menu.AppendMenuItem(MF_STRING, 104, "ESLyric 联动诊断...");
-		_menu.AppendMenuItem(MF_STRING, 105, "测试：歌词变红 40px");
 		_menu.AppendMenuItem(MF_STRING, 106, "歌词背景类型：" + (properties.esl_bg_type < 0 ? "保持现状" : properties.esl_bg_type) + "（点击切换）");
 		_menu.AppendMenuItem(MF_STRING, 107, "清除歌词背景图片");
 		_menu.AppendMenuItem(MF_STRING, 108, "高亮行加粗：" + (properties.esl_highlight_bold ? "开" : "关") + "（点击切换）");
@@ -403,7 +354,6 @@ function on_mouse_rbtn_up(x, y){
 					: "开（未提取到，同进度条）"))
 			+ "（点击切换）");
 		_menu.AppendMenuItem(MF_STRING, 111, "频谱重新拾取封面色（当前：" + ((spec_cover && spec_cover.colour) ? "已拾到" : "未拾到，用主题色") + "）");
-		_menu.AppendMenuItem(MF_STRING, 112, "频谱配色诊断...");
 	}
 	idx = _menu.TrackPopupMenu(x,y);
 	switch(true) {
@@ -425,15 +375,7 @@ function on_mouse_rbtn_up(x, y){
 		case (idx == 103):
 			esl_font_applied = false;
 			esl = null;
-			applyESLyricStyle(false);
-			break;
-		case (idx == 104):
-			esl_font_applied = false;
-			esl = null;
-			applyESLyricStyle(true);
-			break;
-		case (idx == 105):
-			eslTest();
+			applyESLyricStyle();
 			break;
 		case (idx == 106):
 			var bg_seq = [-1, 0, 1, 2, 3];
@@ -444,7 +386,7 @@ function on_mouse_rbtn_up(x, y){
 			bg_pos = (bg_pos + 1) % bg_seq.length;
 			properties.esl_bg_type = bg_seq[bg_pos];
 			window.SetProperty("歌词·背景类型(0纯色 1图片 2动态模糊 3仿真透明)", properties.esl_bg_type);
-			applyESLyricStyle(false);
+			applyESLyricStyle();
 			window.Repaint();
 			break;
 		case (idx == 107):
@@ -452,13 +394,13 @@ function on_mouse_rbtn_up(x, y){
 				try { eslPanel = esl.GetAll(); } catch (e) { eslPanel = null; }
 				if (eslPanel) { try { eslPanel.SetBackgroundImagePath(""); } catch (e) {} }
 			}
-			applyESLyricStyle(false);
+			applyESLyricStyle();
 			break;
 		case (idx == 108):
 			properties.esl_highlight_bold = !properties.esl_highlight_bold;
 			window.SetProperty("歌词·高亮行加粗", properties.esl_highlight_bold);
 			esl_font_applied = false;
-			applyESLyricStyle(false);
+			applyESLyricStyle();
 			break;
 		case (idx == 109):
 			properties.spec_show = !properties.spec_show;
@@ -477,9 +419,6 @@ function on_mouse_rbtn_up(x, y){
 			break;
 		case (idx == 111):
 			specCoverRequest(true);
-			break;
-		case (idx == 112):
-			specCoverDiag();
 			break;
 		default:
 			return true;
@@ -500,11 +439,11 @@ function on_playback_stop(){
 	window.Repaint();
 }
 function on_playback_new_track(){
-	setTimeout(function () { try { applyESLyricStyle(false); } catch (e) {} }, 600);
+	setTimeout(function () { try { applyESLyricStyle(); } catch (e) {} }, 600);
 	g_header_text = null;
 	window.Repaint();
 	specCoverRequest(false);      // 换歌立刻重取封面色，不等轮询
-	if(!esl_font_applied) applyESLyricStyle(false);
+	if(!esl_font_applied) applyESLyricStyle();
 	if(window.IsVisible && eslPanel) {
 		eslPanel.RunContextMenu("Reload Lyric");
 	} else set_update_function("on_playback_new_track()");
@@ -909,48 +848,6 @@ function specCoverRequest(force) {
 	}
 	spec_cover.lastErr = "utils.GetAlbumArtV2 取不到封面（这首可能没有内嵌封面）";
 }
-// 封面配色诊断：取不到色时跑这个，能看出卡在哪一环
-function specCoverDiag() {
-	var L = [];
-	L.push("柱色跟随封面：" + (properties.spec_cover_colour ? "开" : "关"));
-	L.push("当前配色来源：" + ((spec && spec.colourSrc) || "未定"));
-	L.push("取色路线：" + (spec_cover.route || "还没成功过一次"));
-	L.push("utils.GetAlbumArtV2：" + (typeof utils.GetAlbumArtV2));
-	var np = null;
-	try { np = fb.GetNowPlaying(); } catch (e1) {}
-	var npPath = "";
-	if (np) { try { npPath = np.Path || ""; } catch (e2) {} }
-	L.push("当前曲目：" + (np ? (npPath || "有 metadb 但 Path 为空") : "null（没在播放？）"));
-	L.push("封面 key：" + (spec_cover.key || "无"));
-	L.push("请求 " + spec_cover.requested + " 次");
-	L.push("是否拿到封面图：" + (spec_cover.hasArt ? "是" : "否") + "（尺寸 " + (spec_cover.lastImg || "无") + "）");
-	// 现场探一次：这几个原生方法在不在、算出来是什么
-	try {
-		var probe = (np && typeof utils.GetAlbumArtV2 === 'function') ? utils.GetAlbumArtV2(np, 0, false) : null;
-		if (probe) {
-			L.push("GetThemeColourSchemeJSON：" + (typeof probe.GetThemeColourSchemeJSON));
-			L.push("GetColourSchemeJSON：" + (typeof probe.GetColourSchemeJSON));
-			if (typeof probe.GetThemeColourSchemeJSON === 'function') {
-				var cs = JSON.parse(probe.GetThemeColourSchemeJSON(15));
-				if (cs && Object.keys(cs).length) {
-					var f6 = function (c) { return "#" + ("000000" + ((c >>> 0) & 0xffffff).toString(16)).slice(-6); };
-					L.push("  背景 " + f6(cs.backgroundColor) + " / 文字 " + f6(cs.textColor));
-					L.push("  播放高亮 " + f6(cs.playingBackgroundColor) + " / 选中 " + f6(cs.selectionBackgroundColor));
-				} else L.push("  配色方案是空对象 {}");
-			}
-		} else L.push("诊断时重新取封面：拿不到（这首可能没有内嵌封面）");
-	} catch (eProbe) { L.push("诊断探测出错：" + eslErr(eProbe)); }
-	L.push("最近错误：" + (spec_cover.lastErr || "无"));
-	L.push("拾到的高亮色：" + (spec_cover.colour
-		? "#" + ("000000" + (spec_cover.colour >>> 0).toString(16)).slice(-6) : "无（用主题进度条色）"));
-	if (spec.topColour) {
-		L.push("顶部色 #" + ("000000" + (spec.topColour >>> 0).toString(16)).slice(-6)
-			+ " / 底部色 #" + ("000000" + (spec.botColour >>> 0).toString(16)).slice(-6));
-	}
-	var msg = L.join("\r\n");
-	try { console.log("[Eole/Spectrum] " + msg.replace(/\r\n/g, " | ")); } catch (e3) {}
-	try { window.ShowPopupMessage(msg, "Eole · 频谱配色诊断"); } catch (e4) {}
-}
 function specBuildPalette() {
 	if (!spec) return;
 	var dark = true;
@@ -1347,7 +1244,7 @@ on_init();
 		(function (d) {
 			setTimeout(function () {
 				if (d === 0) { get_colors(); return; }
-				applyESLyricStyle(false);
+				applyESLyricStyle();
 			}, d);
 		})(delays[i]);
 	}
