@@ -1283,7 +1283,6 @@ function panel_operations() {
                 li.OrderByPath();
                 break;
             default:
-                var tfs = fb.TitleFormat(this.grp_sort);
                 li.OrderByFormat(fb.TitleFormat(this.grp_sort), 1);
                 break;
         }
@@ -1491,12 +1490,6 @@ function library_manager() {
     this.populate_from_active_playlist = false;
     this.time = fb.CreateProfiler();
     this.upd = false, this.upd_search = false;
-    var tr_sort = function(data) {
-        data.sort(function(a, b) {
-            return parseFloat(a.tr) - parseFloat(b.tr)
-        });
-        return data;
-    }
     this.update = function(callID) {
         if (ui.w < 1 || !window.IsVisible) this.upd = true;
         else {
@@ -2273,7 +2266,6 @@ function populate() {
 	this.showNowPlaying = function(load){
 		var now_playing = fb.GetNowPlaying();
 		var np_item = np_node = -1;
-		var dont_scroll = false;
 		var first_node_loaded = false
         if (fb.IsPlaying && now_playing){
 			var items = p.items();
@@ -2873,7 +2865,6 @@ function searchLibrary() {
         var clamp = p.s_x + p.s_w2;
 		var selection_bg_x = Math.min(p.s_x + get_cursor_x(s), clamp);
 		var selection_bg_y = p.s_sp * 0.5+this.y-1;
-		var selection_bg_w = Math.min(p.s_x + get_cursor_x(e), clamp) - selection_bg_x;
 		var selection_bg_h = p.s_sp +this.y - selection_bg_y;
         gr.DrawLine(Math.min(p.s_x + get_cursor_x(s), clamp), selection_bg_y, Math.min(p.s_x + get_cursor_x(e), clamp), selection_bg_y, selection_bg_h, colors.selected_bg);
     }

@@ -1943,42 +1943,9 @@ function tsDrawMiniMenu(gr, c, row, rightX, y) {
 }
 
 /* ---- 图标条：标题栏 / 控制栏按钮的整排预览 ----
-   标题栏 7 个按钮优先用与标题栏一致的 Segoe Fluent Icons 字形，
-   字体缺失时退回原 PNG；控制栏仍用 img\controls_<配色> 的 PNG。
-   缓存按“配色+文件名”分开，切深浅时整体清空。 */
-var g_ts_iconCache = {};
-function tsIconCacheClear() { g_ts_iconCache = {}; }
+   标题栏 / 控制栏按钮全部改用 Segoe Fluent Icons 字形预览，不再读 PNG 素材。 */
 
-function tsIconImage(it) {
-    /* 只用常态素材、只按当前深浅取配色：设置页图标条不做悬停换图，也不再有蓝底，
-       所以原 hover / onBlue 两个分支是死代码，已删 */
-    var f = it.file || '';
-    if (!f) return null;
-    var dir = (it.dir === 'ctl') ? 'ctl' : 'tb';
-    var useLight = tsIsDark();
-    var key = dir + '|' + f + '|' + (useLight ? 'L' : 'D');
-    if (g_ts_iconCache[key] !== undefined) return g_ts_iconCache[key];
-    var base = '';
-    try { base = theme_img_path; } catch (e0) { base = ''; }
-    /* 先需要的配色，缺图再退另一套（同一图标两套配色形状一致，只是白/黑） */
-    var paths = (dir === 'ctl')
-        ? (useLight ? [base + '\\controls_Dark\\', base + '\\controls_Light\\']
-                    : [base + '\\controls_Light\\', base + '\\controls_Dark\\'])
-        : (useLight ? [base + '\\icons\\white\\', base + '\\icons\\']
-                    : [base + '\\icons\\', base + '\\icons\\white\\']);
-    var img = null;
-    for (var i = 0; i < paths.length && !img; ++i) {
-        try {
-            var im = gdi.Image(paths[i] + f);
-            if (im && im.Width > 0) img = im;
-        } catch (e1) {}
-    }
-    g_ts_iconCache[key] = img;
-    return img;
-}
-
-/* 图标条优先用字形的条目：返回空串时继续走旧 PNG。
-   明暗切换跟设置页当前深浅走：浅色太阳 E706 / 深色月亮 E708。 */
+/* 图标条取字形码位；明暗切换跟设置页当前深浅走：浅色太阳 E706 / 深色月亮 E708。 */
 function tsIconGlyph(it) {
     var g = it && it.glyph;
     if (!g) return '';
@@ -2165,15 +2132,8 @@ function tsDrawControl(gr, c, row, cr, y) {
         var n = list.length;
         if (!n) return null;
         var padI = Math.round(6 * ki);
-        /* 该行图标的最大原始边（取常态与悬停两套里大的那个，保证格子够放） */
+        /* 格子尺寸按字形预览的固定基准边预留，不再按 PNG 实际尺寸测量 */
         var maxI = Math.round(22 * ki);
-        for (var m0 = 0; m0 < n; ++m0) {
-            var itM = list[m0] || {};
-            var iM1 = tsIconImage(itM);
-            var iM2 = tsIconImage(itM);
-            if (iM1) maxI = Math.max(maxI, iM1.Width, iM1.Height);
-            if (iM2) maxI = Math.max(maxI, iM2.Width, iM2.Height);
-        }
         var cell = maxI + padI * 2;
         var gapI = padI;
         var avail = Math.max(Math.round(90 * ki), cr.w - Math.round(140 * ki));
@@ -2191,41 +2151,24 @@ function tsDrawControl(gr, c, row, cr, y) {
             var ixI = sxI + ii * (cell + gapI);
             var onI = false;
             try { onI = !!row.get(it.key); } catch (eGi) { onI = false; }
-            var hovI = tsMouseIn(ixI, syI, cell, cell);
 
             /* 选中不再铺整块蓝底，改成图标下方一条蓝色下划线；
                两排都不铺悬停底色（这里只是展示开关状态，不体现悬停效果） */
-            /* 一律用常态素材：设置页只做状态展示，不体现悬停效果
-               （_hover 那套 PNG 还自带淡灰圆底，避免带进来） */
             var gs = tsIconGlyph(it);
             var gfI = gs ? tsIconGlyphFont() : null;
-            var img = null;
             if (gs && gfI) {
                 /* 字形预览：与标题栏同一套 Segoe Fluent Icons 码位；
                    关闭态用 sub 色，选中态用正文色，配合下方蓝线表示开关 */
                 var gcolI = onI ? c.text : c.sub;
                 tsText(gr, gs, gfI, gcolI, ixI, syI, cell, cell,
                     DT_CENTER | DT_VCENTER | DT_NOPREFIX);
-            } else if (!gs) {
-                img = tsIconImage(it);
-                if (img) {
-                    /* 1:1 原始像素居中，不做任何缩放 */
-                    try {
-                        gr.DrawImage(img, ixI + Math.floor((cell - img.Width) / 2),
-                            syI + Math.floor((cell - img.Height) / 2),
-                            img.Width, img.Height, 0, 0, img.Width, img.Height, 0, onI ? 255 : 150);
-                    } catch (eDI) {}
-                } else {
-                    /* 缺图兜底：画个虚框占位，仍然可点 */
-                    gr.DrawRect(ixI + padI, syI + padI, cell - padI * 2, cell - padI * 2, 1.0, c.ctrlBorder);
-                }
             } else {
-                /* 字形字体缺失：不再回退 PNG，只画虚框占位 */
+                /* 缺字形或字体缺失：画虚框占位，仍然可点 */
                 gr.DrawRect(ixI + padI, syI + padI, cell - padI * 2, cell - padI * 2, 1.0, c.ctrlBorder);
             }
             /* 选中态：图标下方一条蓝色下划线（宽度随图标，收在行内不越界） */
             if (onI) {
-                var lwI = (gs && gfI) ? Math.round(16 * ki) : (img ? Math.min(cell - padI * 2, img.Width) : cell - padI * 2);
+                var lwI = (gs && gfI) ? Math.round(16 * ki) : cell - padI * 2;
                 if (lwI < Math.round(10 * ki)) lwI = Math.round(10 * ki);
                 var lyI = Math.min(y + row.h - Math.round(3 * ki), syI + cell);
                 gr.FillSolidRect(ixI + Math.floor((cell - lwI) / 2), lyI, lwI,
@@ -2926,7 +2869,6 @@ function on_mouse_rbtn_up(x, y) {
 }
 
 function on_colours_changed() {
-    tsIconCacheClear();   /* 深浅换了：图标要按新配色重读 */
     window.Repaint();
 }
 

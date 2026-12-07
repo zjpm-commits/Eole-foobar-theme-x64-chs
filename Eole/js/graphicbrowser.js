@@ -2341,7 +2341,6 @@ oShowList = function(parentPanelName) {
                 var tx = this.x + 17 + this.MarginLeft;
                 var ty = this.y + this.paddingTop - g_fsize*3;
                 if(ty < this.y + slh) {
-                    var nb_cols_drawn = this.totalCols > this.totalColsVisMax ? this.totalColsVisMax : this.totalCols;
                     this.text_w = Math.floor(brw.w - this.MarginLeft - this.MarginRight) + 5;
 
 					rowWidth = (this.totalColsVis == 1) ? this.columnWidth + 10 : this.columnWidth;
@@ -3744,7 +3743,6 @@ oBrowser = function(name) {
     this.scroll = 0;
     this.scroll_ = 0;
     this.scrollTimer = false;
-    var collect_counter = 0;
 	this.TooltipRow = -1;
 	this.TooltipAlbum = -1;
     this.resize_drag = false;
@@ -4250,16 +4248,6 @@ oBrowser = function(name) {
 
 		return new_SourcePlaylistIdx;
 	}
-	this.calculateSourcePlaylist_old = function() {
-		var sourcePlaylistFound = false;
-		g_avoid_on_playlists_changed = true;
-
-		this.SourcePlaylistIdx = plman.ActivePlaylist;
-		this.followActivePlaylist = true;
-
-		g_avoid_on_playlists_changed = false;
-		return this.SourcePlaylistIdx;
-	}
 	this.getSourcePlaylist = function() {
 		return this.SourcePlaylistIdx;
 	}
@@ -4645,7 +4633,6 @@ oBrowser = function(name) {
 				coverTop = ay + this.CoverMarginTop;
 
 				if(coverTop - 8 >= coverClipTop) gr.FillEllipse(ax+1-Math.round((this.ellipse_size-this.coverRealWith)/2), coverTop+1-Math.round((this.ellipse_size-this.coverRealWith)/2), this.ellipse_size-2, this.ellipse_size-2, colors.nowplaying_animation_circle);
-				//else gr.FillSolidRect(ax+1-(this.ellipse_size-this.coverRealWith)/2, coverTop+1-(this.ellipse_size-this.coverRealWith)/2, this.ellipse_size-2, this.ellipse_size-2, colors.nowplaying_animation_circle);
 			}
 
             for(var i = start_;i < end_;i++){

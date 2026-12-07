@@ -110,9 +110,6 @@ function railVisibleItems() {
 
 var g_rail_glyphOk = true;
 try { g_rail_glyphOk = !!utils.CheckFont('Segoe Fluent Icons'); } catch (eGlyph) { g_rail_glyphOk = true; }
-/* 图标字体缓存：on_paint 每帧 new 一个 gdi.Font 开销太大，只在字号变化时重建 */
-var g_rail_iconFont = null;
-var g_rail_iconFontSize = -1;
 
 function railIconFontSize() {
     try {
@@ -124,17 +121,7 @@ function railIconFontSize() {
 
 function railEnsureIconFont() {
     if (!g_rail_glyphOk) return null;
-    var size = railIconFontSize();
-    if (!g_rail_iconFont || g_rail_iconFontSize !== size) {
-        try {
-            g_rail_iconFont = gdi.Font('Segoe Fluent Icons', size);
-            g_rail_iconFontSize = size;
-        } catch (eIF) {
-            g_rail_iconFont = null;
-            g_rail_iconFontSize = -1;
-        }
-    }
-    return g_rail_iconFont;
+    return buttonGlyphFont(railIconFontSize());
 }
 
 /* 字体的实际高度才是纵向间距的下限：只按宽度放大，短窗口/高倍率会叠字 */
@@ -180,15 +167,10 @@ function get_colors() {
    系数按「和控制栏的圆一样大」定：折叠方块约 34px × 1.06 ≈ 36px，与控制栏 41×0.88 同直径。 */
 var RAIL_HOVER_CIRCLE_GLYPH = '\uE978';
 var RAIL_HOVER_CIRCLE_SCALE = 1.06;
-var g_rail_circleFonts = {};
 
 function railCircleFont(px) {
-    px = Math.max(2, Math.round(px));
-    if (typeof g_rail_circleFonts[px] === 'undefined') {
-        try { g_rail_circleFonts[px] = g_rail_glyphOk ? gdi.Font('Segoe Fluent Icons', px) : null; }
-        catch (eRC) { g_rail_circleFonts[px] = null; }
-    }
-    return g_rail_circleFonts[px];
+    if (!g_rail_glyphOk) return null;
+    return buttonGlyphFont(px);
 }
 
 /* 圆画在方块中心：绘制矩形放大到容得下字形布局盒，否则圆会被方块矩形裁掉上下边。
@@ -670,8 +652,6 @@ function on_size(w, h) {
 }
 
 function on_font_changed() {
-    g_rail_iconFont = null;
-    g_rail_iconFontSize = -1;
     try { get_font(); } catch (eF) {}
     railRecalc();
     window.Repaint();

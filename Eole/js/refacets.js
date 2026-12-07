@@ -1893,7 +1893,6 @@ oBrowser = function(name) {
         var tr_all = [];
         var pl_all = new FbMetadbHandleList();
         var flag = [];
-		var default_grouping = false;
 		this.groups.splice(0, this.groups.length);
         switch(properties.tagMode) {
             case 1: // album
@@ -1907,7 +1906,6 @@ oBrowser = function(name) {
                 break;
         };
         var str_filter = process_string(filter_text);
-		var previous_item_genre = "123456789";
 
 		var tf_album = fb.TitleFormat('%album%');
 		var tf_artist = fb.TitleFormat('%artist%');
@@ -2088,7 +2086,6 @@ oBrowser = function(name) {
 			if(!g_first_populate_done) {
 				this.list = fb.GetLibraryItems();
             } else {
-				//this.list_unsorted =
 				this.list = plman.GetPlaylistItems(plman.ActivePlaylist);
 				this.sourcePlaylistIdx = plman.ActivePlaylist;
 			}
@@ -2381,7 +2378,6 @@ oBrowser = function(name) {
         var txt_color1, txt_color2, selbg_color;
         var total = this.groups.length;
         var all_x = -1, all_y = -1, all_w = 0, all_h = 0;
-        var coverImg = null;
 		if((properties.displayMode == 1 || properties.displayMode == 3) && (!this.firstRowHeight || !this.secondRowHeight)) {
 			if(!this.firstRowHeight) {
 				this.firstRowHeight = gr.CalcTextHeight("WcLrego9", g_font.normal);

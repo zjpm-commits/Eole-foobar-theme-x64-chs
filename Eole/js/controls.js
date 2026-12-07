@@ -208,8 +208,7 @@ try { g_ctl_scale_forced = Number(window.GetProperty("屏幕显示·控制栏倍
 var g_transport_glyph_ok = false;
 try { g_transport_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTG) { g_transport_glyph_ok = false; }
 /* 按像素号缓存：主按钮 20px、迷你上一首/下一首 14px 会在同一帧里先后用到，
-   单槽缓存会每次重画都重建字体对象 */
-var g_transport_glyph_fonts = {};
+   字体对象统一走 buttonGlyphFont 共享缓存，这里只保留字体是否可用的前置标志。 */
 var TRANSPORT_GLYPHS = {
 	prev: '\uE892',
 	next: '\uE893',
@@ -220,20 +219,11 @@ var TRANSPORT_GLYPHS = {
 function transport_glyph_font(px){
 	if(!g_transport_glyph_ok) return null;
 	var s = (typeof px === 'number' && px > 0) ? px : ctl_px(20);
-	if(typeof g_transport_glyph_fonts[s] === 'undefined'){
-		try {
-			g_transport_glyph_fonts[s] = gdi.Font('Segoe Fluent Icons', s);
-		} catch(eTGF) {
-			g_transport_glyph_fonts[s] = null;
-		}
-	}
-	return g_transport_glyph_fonts[s];
+	return buttonGlyphFont(s);
 }
 /* 控制栏音量：与右侧功能键同一套 Segoe Fluent Icons，按音量档位换 speaker 字形 */
 var g_volume_glyph_ok = false;
 try { g_volume_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eVG) { g_volume_glyph_ok = false; }
-var g_volume_glyph_font = null;
-var g_volume_glyph_size = -1;
 var VOLUME_GLYPHS = {
 	mute: '\uE74F',  /* Mute */
 	zero: '\uE993',  /* Volume0 */
@@ -242,17 +232,7 @@ var VOLUME_GLYPHS = {
 };
 function volume_glyph_font(){
 	if(!g_volume_glyph_ok) return null;
-	var s = ctl_px(20);
-	if(!g_volume_glyph_font || g_volume_glyph_size !== s){
-		try {
-			g_volume_glyph_font = gdi.Font('Segoe Fluent Icons', s);
-			g_volume_glyph_size = s;
-		} catch(eVGF) {
-			g_volume_glyph_font = null;
-			g_volume_glyph_size = -1;
-		}
-	}
-	return g_volume_glyph_font;
+	return buttonGlyphFont(ctl_px(20));
 }
 function volume_glyph_for_level(v){
 	if(v <= 0.1) return VOLUME_GLYPHS.mute;
@@ -264,8 +244,6 @@ function volume_glyph_for_level(v){
    评级、音量保持原样。 */
 var g_right_glyph_ok = false;
 try { g_right_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRG) { g_right_glyph_ok = false; }
-var g_right_glyph_font = null;
-var g_right_glyph_size = -1;
 var RIGHT_GLYPHS = {
 	more: '\uE75F',
 	equalizer: '\uE9D2',
@@ -282,32 +260,16 @@ var RIGHT_GLYPHS = {
 };
 function right_glyph_font(){
 	if(!g_right_glyph_ok) return null;
-	var s = ctl_px(20);
-	if(!g_right_glyph_font || g_right_glyph_size !== s){
-		try {
-			g_right_glyph_font = gdi.Font('Segoe Fluent Icons', s);
-			g_right_glyph_size = s;
-		} catch(eRGF) {
-			g_right_glyph_font = null;
-			g_right_glyph_size = -1;
-		}
-	}
-	return g_right_glyph_font;
+	return buttonGlyphFont(ctl_px(20));
 }
 /* 评级：封面/TrackInfo 用五颗星，控制栏用一颗空心星 + 星内数字。
    字形来自 Segoe Fluent Icons：E734 空心、E735 实心。 */
 var g_rating_glyph_ok = false;
 try { g_rating_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRGK) { g_rating_glyph_ok = false; }
-var g_rating_glyph_fonts = {};
 var g_rating_num_fonts = {};
 function rating_glyph_font(px){
 	if(!g_rating_glyph_ok) return null;
-	px = Math.max(10, Math.round(px));
-	if(!g_rating_glyph_fonts[px]){
-		try { g_rating_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
-		catch(eRGF2) { g_rating_glyph_fonts[px] = null; }
-	}
-	return g_rating_glyph_fonts[px];
+	return buttonGlyphFont(px);
 }
 function rating_num_font(px){
 	px = Math.max(7, Math.round(px));
@@ -443,14 +405,9 @@ var HOVER_CIRCLE_GLYPH = '\uEA3B';          /* CircleFill（EA3B）；E9A0 在�
 var HOVER_CIRCLE_SCALE = 0.88;              /* 圆字号 = 基准短边 × 该系数，比图标大一圈 */
 var HOVER_CIRCLE_REF = 41;                  /* 基准短边 = 上一首/下一首按钮边长（设计像素） */
 var HOVER_CIRCLE_REF_MIN = 0.75;            /* 自身短边不足基准的该比例时按自身算（迷你栏 21px） */
-var g_hover_circle_fonts = {};
 function hover_circle_font(px){
-	px = Math.max(2, Math.round(px));
-	if(typeof g_hover_circle_fonts[px] === 'undefined'){
-		try { g_hover_circle_fonts[px] = g_transport_glyph_ok ? gdi.Font('Segoe Fluent Icons', px) : null; }
-		catch(eHCF) { g_hover_circle_fonts[px] = null; }
-	}
-	return g_hover_circle_fonts[px];
+	if(!g_transport_glyph_ok) return null;
+	return buttonGlyphFont(px);
 }
 function hover_circle_px(rc_w, rc_h){
 	var ref = ctl_px(HOVER_CIRCLE_REF);

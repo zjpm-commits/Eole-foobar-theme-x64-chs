@@ -584,27 +584,6 @@ function fwScheduleResizeSettle() {
     }, 260);
 }
 
-/* 临时诊断：记录每次 on_size 的时间/尺寸，用于定位从任务栏/托盘恢复时的重排次数与黑块。
-   总开关在 theme_common.js 的 EOLE_TRACE_ON，默认关——关掉后这里直接返回，不碰磁盘。 */
-var g_rsTraceFile = fb.ProfilePath + 'Eole\\eole-settings\\resize_trace.log';
-var g_rsTraceLast = 0;
-function rsTrace(tag) {
-    if (typeof EOLE_TRACE_ON === 'undefined' || !EOLE_TRACE_ON) return;
-    try {
-        var now = Date.now();
-        var gap = g_rsTraceLast ? (now - g_rsTraceLast) : -1;
-        g_rsTraceLast = now;
-        var d = new Date(now);
-        var line = ('0000' + d.getHours()).slice(-2) + ':' + ('00' + d.getMinutes()).slice(-2) + ':' +
-            ('00' + d.getSeconds()).slice(-2) + '.' + ('000' + d.getMilliseconds()).slice(-3) +
-            ' ' + tag + ' size=' + window.Width + 'x' + window.Height + ' gap=' + gap + '\n';
-        var old = '';
-        try { old = utils.ReadTextFile(g_rsTraceFile) || ''; } catch (eR0) {}
-        if (old.length > 20000) old = old.slice(old.length - 12000);
-        utils.WriteTextFile(g_rsTraceFile, old + line);
-    } catch (e) {}
-}
-
 function on_size() {
     rsLive = true;
     /* 最小化/恢复过程中面板会收到 160x28、8x1080 这类退化尺寸，按它排一次
@@ -612,13 +591,11 @@ function on_size() {
        退化尺寸或窗口已最小化时直接不排，等真实尺寸到了再排一次。 */
     if (fb.Window.IsMinimized) {
         g_wasMinimized = true;
-        rsTrace('layout.on_size skip(minimized)');
         return;
     }
     var _w = window.Width, _h = window.Height;
     if (_w < 40 || _h < 40) {
         g_wasMinimized = true;
-        rsTrace('layout.on_size skip(degenerate ' + _w + 'x' + _h + ')');
         return;
     }
     /* 从任务栏/托盘恢复：jsplitter 已经重建了各子面板的绘制表面，伪透明和内容
@@ -635,7 +612,6 @@ function on_size() {
            否则它们又要等 260ms settle，末尾就是二次闪。 */
         restored = true;
     }
-    rsTrace(restored ? (isFirstRestore ? 'layout.on_size restored' : 'layout.on_size restoring') : 'layout.on_size');
     if (restored) {
         if (rsTimer) { clearTimeout(rsTimer); rsTimer = 0; }
         g_lastRestoreAt = Date.now();

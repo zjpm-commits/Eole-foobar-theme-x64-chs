@@ -129,8 +129,6 @@ timers = {
 var pmGroups = [];
 var pmGroupMap = {};
 var pmGroupsLoaded = false;
-var g_pm_mdl2_font = null;
-var g_pm_mdl2_font_size = 0;
 /* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化。
    以「当前字号 - 调整量」为基准，让字形和文字同步放大/缩小。 */
 function pmUiScale() {
@@ -144,10 +142,7 @@ function pmUiScale() {
 }
 function get_pm_mdl2_font() {
 	var size = Math.max(12, Math.round(16 * pmUiScale()));
-	if(!g_pm_mdl2_font || g_pm_mdl2_font_size !== size) {
-		try { g_pm_mdl2_font = gdi.Font("Segoe Fluent Icons", size); g_pm_mdl2_font_size = size; } catch(eMF) { g_pm_mdl2_font = null; }
-	}
-	return g_pm_mdl2_font;
+	return buttonGlyphFont(size);
 }
 
 /* 播放列表行图标：PNG -> Segoe Fluent Icons
@@ -178,23 +173,13 @@ function pmIcon(cp) {
 	var s = pmUiScale();
 	return { glyph: cp, Width: Math.max(12, Math.round(27 * s)), Height: Math.max(12, Math.round(25 * s)) };
 }
-var g_pm_icon_font = null;
-var g_pm_icon_font_size = 0;
 function get_pm_icon_font() {
 	var size = Math.max(10, Math.round(16 * pmUiScale()));
-	if(!g_pm_icon_font || g_pm_icon_font_size !== size) {
-		try { g_pm_icon_font = gdi.Font("Segoe Fluent Icons", size); g_pm_icon_font_size = size; } catch(ePI) { g_pm_icon_font = null; }
-	}
-	return g_pm_icon_font;
+	return buttonGlyphFont(size);
 }
-var g_pm_search_font = null;
-var g_pm_search_font_size = 0;
 function get_pm_search_font() {
 	var size = Math.max(10, Math.round(14 * pmUiScale()));
-	if(!g_pm_search_font || g_pm_search_font_size !== size) {
-		try { g_pm_search_font = gdi.Font("Segoe Fluent Icons", size); g_pm_search_font_size = size; } catch(ePS) { g_pm_search_font = null; }
-	}
-	return g_pm_search_font;
+	return buttonGlyphFont(size);
 }
 
 function pmLoadGroups() {
@@ -2825,12 +2810,6 @@ function get_colors() {
 }
 
 function on_font_changed() {
-	g_pm_mdl2_font = null;
-	g_pm_mdl2_font_size = 0;
-	g_pm_icon_font = null;
-	g_pm_icon_font_size = 0;
-	g_pm_search_font = null;
-	g_pm_search_font_size = 0;
     get_font();
 	themeRebuildImages();
 	if(brw) brw.setIcons();

@@ -695,8 +695,6 @@ var TB_GLYPHS = {
 };
 var g_tb_glyph_checked = false;
 var g_tb_glyph_ok = false;
-var g_tb_glyph_font = null;
-var g_tb_glyph_font_size = -1;
 var g_tb_scale = 1;
 function tb_glyph_ready(){
 	if(!g_tb_glyph_checked){
@@ -763,30 +761,13 @@ function tb_set_group_gap(group, gap){
 }
 function tb_glyph_font(){
 	if(!tb_glyph_ready()) return null;
-	var s = tb_glyph_px();
-	if(!g_tb_glyph_font || g_tb_glyph_font_size !== s){
-		try {
-			g_tb_glyph_font = gdi.Font('Segoe Fluent Icons', s);
-			g_tb_glyph_font_size = s;
-		} catch(eTB1) {
-			g_tb_glyph_font = null;
-			g_tb_glyph_font_size = -1;
-		}
-	}
-	return g_tb_glyph_font;
+	return buttonGlyphFont(tb_glyph_px());
 }
 /* 窗口键用单独小一号的字形：基准 12px，仍按同一 DPI 倍率放大。
    右侧功能键保持 14px，窗口键缩一点，避免盖过主图标。 */
-var g_tb_small_glyph_fonts = {};
 function tb_glyph_font_at(px){
 	if(!tb_glyph_ready()) return null;
-	px = Math.max(8, Math.round(px));
-	var key = 'f' + px;
-	if(!g_tb_small_glyph_fonts[key]){
-		try { g_tb_small_glyph_fonts[key] = gdi.Font('Segoe Fluent Icons', px); }
-		catch(eTGF) { g_tb_small_glyph_fonts[key] = null; }
-	}
-	return g_tb_small_glyph_fonts[key] || null;
+	return buttonGlyphFont(px);
 }
 function tb_window_glyph_px(){
 	var s = 1;
@@ -1482,18 +1463,6 @@ function set_main_btns_visibility(){
 function on_size(w, h) {
     ww = Math.max(w,globalProperties.miniMode_minwidth);
     wh = h;
-	try {
-		if (typeof EOLE_TRACE_ON !== 'undefined' && EOLE_TRACE_ON) {
-			var _tf = fb.ProfilePath + 'Eole\\eole-settings\\resize_trace.log';
-			var _now = Date.now();
-			var _gap = (typeof g_tbLastSizeTime !== 'undefined' && g_tbLastSizeTime) ? (_now - g_tbLastSizeTime) : -1;
-			g_tbLastSizeTime = _now;
-			var _old = '';
-			try { _old = utils.ReadTextFile(_tf) || ''; } catch (eR0) {}
-			if (_old.length > 20000) _old = _old.slice(_old.length - 12000);
-			utils.WriteTextFile(_tf, _old + 'titlebar.on_size size=' + ww + 'x' + wh + ' gap=' + _gap + '\n');
-		}
-	} catch (eR1) {}
 	/* 最小化/恢复途中会收到退化尺寸（如 150x36、8x36），这时算按钮位置没有意义，
 	   而且会把尺寸记进 fullMode_savedwidth 之类的属性里。等真实尺寸再算。 */
 	try {

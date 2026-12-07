@@ -2390,7 +2390,6 @@ oBrowser = function(name) {
 					arr[1] = lxParts.join(" ^^ ");
 				}
 			} catch (eLx4) { }
-            var tpl_now = GROUP_TEMPLATES[properties.groupTemplateIndex] || GROUP_TEMPLATES[0];
             var clsInfo = null;
             if (isCls) {
                 clsInfo = sgClassicalKeys(handle);
@@ -3930,7 +3929,6 @@ oBrowser = function(name) {
             this.activeRow = -1;
 			this.activeRowTooltip = -1;
         };
-		//this.groups[this.rows[this.activeRow].albumId].group_height_fix
 
         // rating check
         if(this.activeRow > -1) {

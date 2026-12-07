@@ -1,8 +1,4 @@
 ﻿var theme_name = "eole";
-/* 诊断总开关：false = 不再往 eole-settings\resize_trace.log 写任何东西。
-   以前 on_size 每来一次就读+写一次这个文件（最多 20KB），拖动窗口时全卡在 UI 线程上。
-   排查尺寸/黑块问题时改成 true，相关的日志点会自动恢复。 */
-var EOLE_TRACE_ON = false;
 // 重新加载当前面板。
 // 说明：
 // 1. 不再给 window.Reload 装“空实现”兜底——那会把组件原生接口永久顶掉，导致此后所有
@@ -56,7 +52,6 @@ function reloadPanelSafe(clear) {
 }
 var ProfilePath = fb.ProfilePath;
 var skin_global_path = ProfilePath + "Eole";
-var theme_img_path = skin_global_path + "\\img";
 /* jsplitter 自带示例图：fb.ComponentPath 正常时指向 user-components(-x64)\foo_uie_jsplitter，
    为空时按 x64 / x86 两个组件目录探测。占位图直接用示例原图，不缩放。 */
 var g_theme_jspl_images_path = null;
@@ -2196,15 +2191,15 @@ function getBlue(color) {
     return (color & 0xff);
 };
 function setAlpha(color, alpha) {
-	/* 直接位运算取 RGB，省掉一次临时数组分配。 */
-	var d = color - 0xff000000;
+	/* 先取无符号低 24 位 RGB：兼容传入带 alpha 字节的颜色，避免相减变负后有符号移位取错通道。 */
+	var d = (color >>> 0) & 0xffffff;
 	return RGBA(d >> 16, (d >> 8) & 0xFF, d & 0xFF, alpha);
 };
 function blendColors(c1, c2, factor) {
 	// When factor is 0, result is 100% color1, when factor is 1, result is 100% color2.
-	// 直接取位，避免每次混合都创建两个 [r,g,b] 临时数组。
-	var d1 = c1 - 0xff000000;
-	var d2 = c2 - 0xff000000;
+	// 直接取位，避免每次混合都创建两个 [r,g,b] 临时数组；掩码兜底带 alpha 的输入。
+	var d1 = (c1 >>> 0) & 0xffffff;
+	var d2 = (c2 >>> 0) & 0xffffff;
 	var r1 = d1 >> 16, g1 = (d1 >> 8) & 0xFF, b1 = d1 & 0xFF;
 	var r2 = d2 >> 16, g2 = (d2 >> 8) & 0xFF, b2 = d2 & 0xFF;
 	var r = Math.round(r1 + factor * (r2 - r1));
@@ -2425,10 +2420,9 @@ var g_rating_no_playcount_warned = false;
 
 function ratingGlyphFont(px){
 	px = Math.max(8, Math.round(px));
-	if(!g_rating_glyph_fonts[px]){
-		try { g_rating_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
-		catch(eRGF){ g_rating_glyph_fonts[px] = null; }
-	}
+	if(Object.prototype.hasOwnProperty.call(g_rating_glyph_fonts, px)) return g_rating_glyph_fonts[px];
+	try { g_rating_glyph_fonts[px] = gdi.Font('Segoe Fluent Icons', px); }
+	catch(eRGF){ g_rating_glyph_fonts[px] = null; }
 	return g_rating_glyph_fonts[px];
 }
 function ratingGlyphWidth(px){
@@ -2975,10 +2969,9 @@ function TrackType(metadb) {
 var g_btn_glyph_fonts = {};
 function buttonGlyphFont(size) {
     size = Math.max(10, Math.round(size));
-    if (!g_btn_glyph_fonts[size]) {
-        try { g_btn_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
-        catch (eBGF) { g_btn_glyph_fonts[size] = null; }
-    }
+    if (Object.prototype.hasOwnProperty.call(g_btn_glyph_fonts, size)) return g_btn_glyph_fonts[size];
+    try { g_btn_glyph_fonts[size] = gdi.Font("Segoe Fluent Icons", size); }
+    catch (eBGF) { g_btn_glyph_fonts[size] = null; }
     return g_btn_glyph_fonts[size];
 }
 
@@ -3464,7 +3457,7 @@ function themeImg(path, force, maxSide) {
 	var s = themeUiScale();
 	if (g_theme_img_scale !== s) { g_theme_img_cache = {}; g_theme_img_scale = s; }
 	var key = String(path) + "|" + s + "|" + (maxSide || 0);
-	if (g_theme_img_cache[key]) return g_theme_img_cache[key];
+	if (Object.prototype.hasOwnProperty.call(g_theme_img_cache, key)) return g_theme_img_cache[key];
 	var im = gdi.Image(String(path));
 	if (im && s !== 1) {
 		var low = String(path).toLowerCase();
@@ -4876,12 +4869,14 @@ function CreatePlaylist(pl_place, pl_name) {
  *     <profile>\Lxbox\nowplaying\info.json
  * 这里统一接住，各面板只调 lxInfoOf() / lxFillFormat() 两个函数：
  *     g_lx_now    当前曲目
- *     g_lx_items  按播放项路径(小写)索引的 {artist,title,album,cover}
+ *     g_lx_items  按播放项路径(小写)索引的 {artist,title,album,cover}（info.json 条目，随重载重建）
+ *     g_lx_urls   广播来的流地址条目，与文件条目分开存放
  * 面板侧约定：在自己脚本里定义 lxRefresh()，广播一到就会被调用一次，
  * 用来把已经算好的字符串（标题、行文本）重算。
  * =========================================================================== */
 var g_lx_now = null;
 var g_lx_items = null;
+var g_lx_urls = null;
 var g_lx_file = '';
 var g_lx_fileLoaded = false;
 
@@ -4898,6 +4893,9 @@ function lxLoadItems(force) {
 	if (!g_lx_items) g_lx_items = {};
 	if (!force) return g_lx_items;
 	if (typeof utils.ReadTextFile !== 'function') { g_lx_fileLoaded = true; return g_lx_items; }
+	/* info.json 整份重写：先收进新对象再整体替换，旧文件条目随重载清掉，不只合并。 */
+	var fresh = {};
+	var freshCount = 0;
 	var paths = lxInfoPaths();
 	for (var i = 0; i < paths.length; i++) {
 		try {
@@ -4907,11 +4905,13 @@ function lxLoadItems(force) {
 			if (j && j.items && typeof j.items === 'object') {
 				for (var k in j.items) {
 					var v = j.items[k];
-					if (v && (v.title || v.artist)) g_lx_items[k.toLowerCase()] = v;
+					if (v && (v.title || v.artist)) { fresh[k.toLowerCase()] = v; ++freshCount; }
 				}
 			}
 		} catch (e) { }
 	}
+	/* 读取失败或文件为空时不替换，保留上一轮缓存，避免一次坏文件把内存里的旧条目全清掉。 */
+	if (freshCount > 0) g_lx_items = fresh;
 	g_lx_fileLoaded = true;
 	return g_lx_items;
 }
@@ -4923,7 +4923,9 @@ function lxInfoOf(metadb) {
 	try { p = String(metadb.Path || '').toLowerCase(); } catch (e) { return null; }
 	if (!p) return null;
 	if (!g_lx_fileLoaded) lxLoadItems(true);
-	return g_lx_items[p] || null;
+	if (g_lx_items && g_lx_items[p]) return g_lx_items[p];
+	if (g_lx_urls && g_lx_urls[p]) return g_lx_urls[p];
+	return null;
 }
 
 function lxTfLit(v) {
@@ -4951,8 +4953,8 @@ function lxApplyNow(info) {
 		g_lx_now = info;
 		if (info.file) g_lx_file = String(info.file);
 		if (info.url) {
-			if (!g_lx_items) g_lx_items = {};
-			g_lx_items[String(info.url).toLowerCase()] =
+			if (!g_lx_urls) g_lx_urls = {};
+			g_lx_urls[String(info.url).toLowerCase()] =
 				{ artist: info.artist || "", title: info.title || "", album: info.album || "", cover: info.cover || "", ts: info.ts || 0 };
 		}
 	}
