@@ -1,10 +1,9 @@
 {
-  "version": "2026.12.08-1003",
-  "generated": "2026-12-08T02:03:56Z",
+  "version": "2026.12.08-2019",
+  "generated": "2026-12-08T12:19:31Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
-    "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
-    "https://gitee.com/zjp_m/Eole-foobar-theme-x64-chs/raw/main/"
+    "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/"
   ],
   "files": [
     {
@@ -15,9 +14,9 @@
     },
     {
       "path": "Eole/ts_update.ps1",
-      "mtime": 1795941118,
-      "md5": "6303887c8f935a06d99434d612e457d6",
-      "md5lf": "6303887c8f935a06d99434d612e457d6"
+      "mtime": 1796731216,
+      "md5": "6be777715b7a372a7f6a78220299946f",
+      "md5lf": "6be777715b7a372a7f6a78220299946f"
     },
     {
       "path": "Eole/Biography/LICENSE.txt",
@@ -1820,412 +1819,130 @@
       "md5lf": "03172ce93ece6289bc9495542e9a52c6"
     },
     {
-      "path": "Eole/img/no_artist.png",
-      "mtime": 1796233702,
-      "md5": "a6aaebe692fd560af891dcdff60b3171",
-      "md5lf": "a6aaebe692fd560af891dcdff60b3171"
-    },
-    {
-      "path": "Eole/img/no_cover.png",
-      "mtime": 1796233514,
-      "md5": "139df28bd19149685d7b788c4338c3c7",
-      "md5lf": "139df28bd19149685d7b788c4338c3c7"
-    },
-    {
-      "path": "Eole/img/stream_icon.png",
-      "mtime": 1796234679,
-      "md5": "ce449691d1286c8abb8e4ddb76979978",
-      "md5lf": "ce449691d1286c8abb8e4ddb76979978"
-    },
-    {
-      "path": "Eole/img/Background/玫瑰花.jpg",
-      "mtime": 1773605990,
-      "md5": "72b4f9bb24ef1fcc327539cdeed94e7b",
-      "md5lf": "72b4f9bb24ef1fcc327539cdeed94e7b"
-    },
-    {
-      "path": "Eole/img/Background/np_Background.jpg",
+      "path": "Eole/image/Background.jpg",
       "mtime": 1795336043,
       "md5": "cbd0523f392ac140e78b538fed325317",
       "md5lf": "cbd0523f392ac140e78b538fed325317"
     },
     {
-      "path": "Eole/img/genres/default_0.jpg",
-      "mtime": 1791648000,
-      "md5": "ced5e2ab936ee0bb20dd4c946356426e",
-      "md5lf": "ced5e2ab936ee0bb20dd4c946356426e"
-    },
-    {
-      "path": "Eole/img/genres/default_1.jpg",
-      "mtime": 1791648000,
-      "md5": "69b8a1bcc56652767957d71da2ef57d2",
-      "md5lf": "69b8a1bcc56652767957d71da2ef57d2"
-    },
-    {
-      "path": "Eole/img/genres/default_10.jpg",
-      "mtime": 1791648000,
-      "md5": "ff0bc014cf1b78c7da8791ab88d2e838",
-      "md5lf": "ff0bc014cf1b78c7da8791ab88d2e838"
-    },
-    {
-      "path": "Eole/img/genres/default_11.jpg",
-      "mtime": 1791648000,
-      "md5": "b19d962bbc69b4e720562cdf415cb815",
-      "md5lf": "b19d962bbc69b4e720562cdf415cb815"
-    },
-    {
-      "path": "Eole/img/genres/default_12.jpg",
-      "mtime": 1791648000,
-      "md5": "09626c30166dde7972ec2555a995b225",
-      "md5lf": "09626c30166dde7972ec2555a995b225"
-    },
-    {
-      "path": "Eole/img/genres/default_13.jpg",
-      "mtime": 1791648000,
-      "md5": "0fa8dd13c9bf75bea77309f309457899",
-      "md5lf": "0fa8dd13c9bf75bea77309f309457899"
-    },
-    {
-      "path": "Eole/img/genres/default_14.jpg",
-      "mtime": 1791648000,
-      "md5": "bcf79e8eec7550e49e12b3a8ece6ab2a",
-      "md5lf": "bcf79e8eec7550e49e12b3a8ece6ab2a"
-    },
-    {
-      "path": "Eole/img/genres/default_15.jpg",
-      "mtime": 1791648000,
-      "md5": "56fb8c351c53f718fa227c063dc99c25",
-      "md5lf": "56fb8c351c53f718fa227c063dc99c25"
-    },
-    {
-      "path": "Eole/img/genres/default_16.jpg",
-      "mtime": 1791648000,
-      "md5": "3ba6957ae367945df7f28a79b9bd0cdd",
-      "md5lf": "3ba6957ae367945df7f28a79b9bd0cdd"
-    },
-    {
-      "path": "Eole/img/genres/default_17.jpg",
-      "mtime": 1791648000,
-      "md5": "7520916321868274c85a212f071a9da2",
-      "md5lf": "7520916321868274c85a212f071a9da2"
-    },
-    {
-      "path": "Eole/img/genres/default_18.jpg",
-      "mtime": 1791648000,
-      "md5": "129f0c04e3686f7fef8ffc97d2013424",
-      "md5lf": "129f0c04e3686f7fef8ffc97d2013424"
-    },
-    {
-      "path": "Eole/img/genres/default_19.jpg",
-      "mtime": 1791648000,
-      "md5": "873fd8ef3df8647124cbdb1bc63eb5bc",
-      "md5lf": "873fd8ef3df8647124cbdb1bc63eb5bc"
-    },
-    {
-      "path": "Eole/img/genres/default_2.jpg",
-      "mtime": 1791648000,
-      "md5": "1d54e1aed489073ff8dcf3f059b26d44",
-      "md5lf": "1d54e1aed489073ff8dcf3f059b26d44"
-    },
-    {
-      "path": "Eole/img/genres/default_3.jpg",
-      "mtime": 1791648000,
-      "md5": "f61dba6d13b1c394213248b2749a1ab3",
-      "md5lf": "f61dba6d13b1c394213248b2749a1ab3"
-    },
-    {
-      "path": "Eole/img/genres/default_4.jpg",
-      "mtime": 1791648000,
-      "md5": "e6db04cdca6784974401ee0b2cf12b13",
-      "md5lf": "e6db04cdca6784974401ee0b2cf12b13"
-    },
-    {
-      "path": "Eole/img/genres/default_5.jpg",
-      "mtime": 1791648000,
-      "md5": "f8876deb1ad42027ab7d8337fca1bbf6",
-      "md5lf": "f8876deb1ad42027ab7d8337fca1bbf6"
-    },
-    {
-      "path": "Eole/img/genres/default_6.jpg",
-      "mtime": 1791648000,
-      "md5": "62ed70771790abff161e57cc3ec9acff",
-      "md5lf": "62ed70771790abff161e57cc3ec9acff"
-    },
-    {
-      "path": "Eole/img/genres/default_7.jpg",
-      "mtime": 1791648000,
-      "md5": "20f6db82fb05447c30d35c4e637190af",
-      "md5lf": "20f6db82fb05447c30d35c4e637190af"
-    },
-    {
-      "path": "Eole/img/genres/default_8.jpg",
-      "mtime": 1791648000,
-      "md5": "abe39d16ae00b19a44a54da18880c220",
-      "md5lf": "abe39d16ae00b19a44a54da18880c220"
-    },
-    {
-      "path": "Eole/img/genres/default_9.jpg",
-      "mtime": 1791648000,
-      "md5": "1eff35c4ab2f0b0166adf131248abd6a",
-      "md5lf": "1eff35c4ab2f0b0166adf131248abd6a"
-    },
-    {
-      "path": "Eole/img/genres/default.jpg",
-      "mtime": 1791648000,
-      "md5": "ced5e2ab936ee0bb20dd4c946356426e",
-      "md5lf": "ced5e2ab936ee0bb20dd4c946356426e"
-    },
-    {
-      "path": "Eole/img/genres/white/default_0.png",
-      "mtime": 1791648000,
-      "md5": "4131c59eb068d0e0077ebc876edbeed9",
-      "md5lf": "4131c59eb068d0e0077ebc876edbeed9"
-    },
-    {
-      "path": "Eole/img/genres/white/default_1.png",
-      "mtime": 1791648000,
-      "md5": "2b44e72c34da02693e1935ebc5337e95",
-      "md5lf": "2b44e72c34da02693e1935ebc5337e95"
-    },
-    {
-      "path": "Eole/img/genres/white/default_10.png",
-      "mtime": 1791648000,
-      "md5": "e464639480bd242bd1b718099772892d",
-      "md5lf": "e464639480bd242bd1b718099772892d"
-    },
-    {
-      "path": "Eole/img/genres/white/default_11.png",
-      "mtime": 1791648000,
-      "md5": "6c1ca5b0c7282e44b419d4072ca20b57",
-      "md5lf": "6c1ca5b0c7282e44b419d4072ca20b57"
-    },
-    {
-      "path": "Eole/img/genres/white/default_12.png",
-      "mtime": 1791648000,
-      "md5": "40e75addfc02877f10cda8c2e956015d",
-      "md5lf": "40e75addfc02877f10cda8c2e956015d"
-    },
-    {
-      "path": "Eole/img/genres/white/default_13.png",
-      "mtime": 1791648000,
-      "md5": "638f9566fb2bd32104d6b995d3068583",
-      "md5lf": "638f9566fb2bd32104d6b995d3068583"
-    },
-    {
-      "path": "Eole/img/genres/white/default_14.png",
-      "mtime": 1791648000,
-      "md5": "9cfcf7de50a36a5ddcafadf5ec03ab06",
-      "md5lf": "9cfcf7de50a36a5ddcafadf5ec03ab06"
-    },
-    {
-      "path": "Eole/img/genres/white/default_15.png",
-      "mtime": 1791648000,
-      "md5": "821cd2f02675ea1e024ebf5da353e57a",
-      "md5lf": "821cd2f02675ea1e024ebf5da353e57a"
-    },
-    {
-      "path": "Eole/img/genres/white/default_16.png",
-      "mtime": 1791648000,
-      "md5": "329bdc75c110293d1d5b2fb332dcfb01",
-      "md5lf": "329bdc75c110293d1d5b2fb332dcfb01"
-    },
-    {
-      "path": "Eole/img/genres/white/default_17.png",
-      "mtime": 1791648000,
-      "md5": "f11e153dd4851ef2e6d05909922b7314",
-      "md5lf": "f11e153dd4851ef2e6d05909922b7314"
-    },
-    {
-      "path": "Eole/img/genres/white/default_18.png",
-      "mtime": 1791648000,
-      "md5": "b355e73ea289fba3483be98c8671000c",
-      "md5lf": "b355e73ea289fba3483be98c8671000c"
-    },
-    {
-      "path": "Eole/img/genres/white/default_19.png",
-      "mtime": 1791648000,
-      "md5": "0d39d1109c34db1be9c36129ccfc2ad8",
-      "md5lf": "0d39d1109c34db1be9c36129ccfc2ad8"
-    },
-    {
-      "path": "Eole/img/genres/white/default_2.png",
-      "mtime": 1791648000,
-      "md5": "c2c0c9fda9a1ac331037b0a69afd692b",
-      "md5lf": "c2c0c9fda9a1ac331037b0a69afd692b"
-    },
-    {
-      "path": "Eole/img/genres/white/default_3.png",
-      "mtime": 1791648000,
-      "md5": "37813dfa6f82a492b04b391d60925ac0",
-      "md5lf": "37813dfa6f82a492b04b391d60925ac0"
-    },
-    {
-      "path": "Eole/img/genres/white/default_4.png",
-      "mtime": 1791648000,
-      "md5": "64a2738f7a718de5460ce1687e465ad8",
-      "md5lf": "64a2738f7a718de5460ce1687e465ad8"
-    },
-    {
-      "path": "Eole/img/genres/white/default_5.png",
-      "mtime": 1791648000,
-      "md5": "b6a28795033b2ce622b0745e41db89bb",
-      "md5lf": "b6a28795033b2ce622b0745e41db89bb"
-    },
-    {
-      "path": "Eole/img/genres/white/default_6.png",
-      "mtime": 1791648000,
-      "md5": "aa6a5b68198d4d4a96a06a1c093a0f07",
-      "md5lf": "aa6a5b68198d4d4a96a06a1c093a0f07"
-    },
-    {
-      "path": "Eole/img/genres/white/default_7.png",
-      "mtime": 1791648000,
-      "md5": "a120d6aecd3b8c1fb91db9b892568c2c",
-      "md5lf": "a120d6aecd3b8c1fb91db9b892568c2c"
-    },
-    {
-      "path": "Eole/img/genres/white/default_8.png",
-      "mtime": 1791648000,
-      "md5": "4949fdf17f314cc208fe640dbf27e41f",
-      "md5lf": "4949fdf17f314cc208fe640dbf27e41f"
-    },
-    {
-      "path": "Eole/img/genres/white/default_9.png",
-      "mtime": 1791648000,
-      "md5": "e4ce50e0f616401f7efd2f213834a9bf",
-      "md5lf": "e4ce50e0f616401f7efd2f213834a9bf"
-    },
-    {
-      "path": "Eole/img/genres/white/default.png",
-      "mtime": 1791648000,
-      "md5": "35b8d0711c1a21dae7397e92b831a211",
-      "md5lf": "35b8d0711c1a21dae7397e92b831a211"
-    },
-    {
       "path": "Eole/js/biography.js",
-      "mtime": 1796607849,
+      "mtime": 1796719112,
       "md5": "8c50380740adf4b5b9aaed7bf62a9cdd",
       "md5lf": "8c50380740adf4b5b9aaed7bf62a9cdd"
     },
     {
       "path": "Eole/js/button.js",
-      "mtime": 1796607849,
-      "md5": "b4003394e6ffc9a2f60a791e5421f171",
-      "md5lf": "b4003394e6ffc9a2f60a791e5421f171"
+      "mtime": 1796729419,
+      "md5": "9174011613d5921e6c3a4064c44faec1",
+      "md5lf": "9174011613d5921e6c3a4064c44faec1"
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1796695247,
-      "md5": "1e2e6b1ec1608a9eb327d82431b13c53",
-      "md5lf": "38318f528f2b16353f2838fe1ee1a079"
+      "mtime": 1796726993,
+      "md5": "3a6a18bf3e978ab74d8ecef2d72f6e14",
+      "md5lf": "8d2b6ec5a00830ba809e6b5fe5f47193"
     },
     {
       "path": "Eole/js/coverpanel.js",
-      "mtime": 1796660093,
-      "md5": "e5047dbf103c1b79c1580f3aacda7e7f",
-      "md5lf": "31b32e213b5883d987114ea4865b7bdb"
+      "mtime": 1796726993,
+      "md5": "d8f606fc6006c6970092d6e5ff8e3a25",
+      "md5lf": "d2112effe7d83a6b7713af3311861954"
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1796659176,
-      "md5": "70312013bb2fafc1050efb57c148a817",
-      "md5lf": "548a1e2ead1bd8997f8be91aca6ee600"
+      "mtime": 1796719564,
+      "md5": "601caa68c3eab56b4479772876eec2b7",
+      "md5lf": "8b03b45ef2ca7ab3b130ccb312752bf6"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1796695247,
-      "md5": "1ae56341210bf7e4152d1900c05efe98",
-      "md5lf": "3dd9096f94be41ce505b92f282d26a6a"
+      "mtime": 1796725991,
+      "md5": "c29652047884aa4cbd8e21513b1327c3",
+      "md5lf": "63f6d7e7d01bfcdb4a3bcd3b273499ee"
     },
     {
       "path": "Eole/js/inputbox.js",
-      "mtime": 1796607849,
-      "md5": "62ed55e651d91812dadfd822d0dbb5b9",
-      "md5lf": "62ed55e651d91812dadfd822d0dbb5b9"
+      "mtime": 1796729419,
+      "md5": "4c4f1b14bd757aa2ea9808eaae9d064b",
+      "md5lf": "4c4f1b14bd757aa2ea9808eaae9d064b"
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1796695247,
-      "md5": "333678ce7fe1583f5877889d81596e50",
-      "md5lf": "3adc46c2324ae1ad6d57035dbcdbb8c9"
+      "mtime": 1796719112,
+      "md5": "423e8a9df87647ee6be3f01aeafffbaf",
+      "md5lf": "bdefebb8d5ee8193dd1787f3b20a4b33"
     },
     {
       "path": "Eole/js/lyrics_title.js",
-      "mtime": 1796695247,
-      "md5": "f3c9112a12403efbdeadae954454c891",
-      "md5lf": "ce38a2a6c8875214b4e0f955658bd515"
+      "mtime": 1796719112,
+      "md5": "c33913888f9f22a8ab66f91a1603dcba",
+      "md5lf": "ecd9e1b1b5f68e12ae74d884838fc9f5"
     },
     {
       "path": "Eole/js/milkdrop_panel.js",
-      "mtime": 1796607849,
-      "md5": "40c13ee01ebb4b5390c3968e4d9f2fc1",
-      "md5lf": "40c13ee01ebb4b5390c3968e4d9f2fc1"
+      "mtime": 1796719564,
+      "md5": "24b24ad3542ddb8f450cbcc98373ca4c",
+      "md5lf": "24b24ad3542ddb8f450cbcc98373ca4c"
     },
     {
       "path": "Eole/js/playlistheader.js",
-      "mtime": 1796695247,
-      "md5": "2412eb64a7208dd634169987925bd01e",
-      "md5lf": "2412eb64a7208dd634169987925bd01e"
+      "mtime": 1796723736,
+      "md5": "2d639f03a0aff030e1a2fd8610baea9a",
+      "md5lf": "2d639f03a0aff030e1a2fd8610baea9a"
     },
     {
       "path": "Eole/js/pss_switch.js",
-      "mtime": 1796607848,
-      "md5": "86909813dc283aef2184ef958df6b591",
-      "md5lf": "86909813dc283aef2184ef958df6b591"
+      "mtime": 1796724567,
+      "md5": "ea6e0195c2010b38300045029f24cfbe",
+      "md5lf": "ea6e0195c2010b38300045029f24cfbe"
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1796695247,
-      "md5": "e671710277de88dc339d09e3cb4cf71b",
-      "md5lf": "3e16ab291fb732f66d55783bd532ce0a"
+      "mtime": 1796726993,
+      "md5": "ffb9a69a5f8a610b8241b60f080a7207",
+      "md5lf": "9e160da47575859ffec0d26849e24310"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1796695247,
-      "md5": "0af3a1d4d0ec9699091b591604317a7a",
-      "md5lf": "6d7fe66d1d98245304846f1b9b42fcc3"
+      "mtime": 1796729419,
+      "md5": "a2f93a46c5daeed2b05473e6a580ec9c",
+      "md5lf": "94477fdb4e97e770c0e9d2643beab252"
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1796695247,
-      "md5": "cb9136bf283cf8010b857f48e73aafac",
-      "md5lf": "dceaea5a8f67e3d44467d14d4b5a5dec"
+      "mtime": 1796726993,
+      "md5": "5c0f6d55d04e83dfa31f8b204c30f43e",
+      "md5lf": "e93d27bd0ef9d5c816ba6d6f7d93c266"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
-      "mtime": 1796695247,
-      "md5": "92e16aac8c1e7d58fefa0bbaa72b45b6",
-      "md5lf": "16f449da7458eaf7496d803001a57f50"
+      "mtime": 1796726993,
+      "md5": "57c9251745c77a2f32b85b428f869dbc",
+      "md5lf": "cad8b13af645ea46f72e50ec37a23b43"
     },
     {
       "path": "Eole/js/theme_common.js",
-      "mtime": 1796695247,
-      "md5": "d82c88b9c0e036a80fd486ed1c23b55a",
-      "md5lf": "d09a717a7d8bfe199474555f7b771f9b"
+      "mtime": 1796727992,
+      "md5": "10ec1d5d41bd0d10dffedb7f52663576",
+      "md5lf": "8a76ce8c379cd4e60efcd47bb49a0f66"
     },
     {
       "path": "Eole/js/theme_settings.js",
-      "mtime": 1796695247,
-      "md5": "d137af93355441b4c9a1febfcf59131d",
-      "md5lf": "2e75f4e35cc113ea01d9426e612e6aaf"
+      "mtime": 1796719112,
+      "md5": "7db2823fbac57f5849c926817f5a5e9c",
+      "md5lf": "138d1460676eb17a9e54b7ac9dc3156e"
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1796695247,
-      "md5": "bb698740e5efc45d3f23af095ab329eb",
-      "md5lf": "e98c7e2907ea09c03af2e29681a84a72"
+      "mtime": 1796724945,
+      "md5": "34fea1a27c2adce6b770e92faecae387",
+      "md5lf": "bfdf37b2c21ddd3216bc4d723740983b"
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1796695247,
-      "md5": "4fb02f7e934eb9ec4fe8698bda4b6833",
-      "md5lf": "efa355c6163b3a6238124173fea26765"
-    },
-    {
-      "path": "Lxbox/放到profile文件夹下然后用jsplitter面板加载.js",
-      "mtime": 1796542922,
-      "md5": "c57d8001d82ea293340a90c06cbf3c1d",
-      "md5lf": "c57d8001d82ea293340a90c06cbf3c1d"
+      "mtime": 1796729419,
+      "md5": "d4872df56f94ffffb492dfe9d7e07bd7",
+      "md5lf": "69a45ddee71ca00b77db3063a3e4d1b2"
     },
     {
       "path": "Lxbox/apple-tags.js",
@@ -2259,9 +1976,9 @@
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1796695263,
-      "md5": "efd34790690d343f6ba850e18d94b1a0",
-      "md5lf": "efd34790690d343f6ba850e18d94b1a0"
+      "mtime": 1796730121,
+      "md5": "624eba8ae67286bf3c58b38b991dede9",
+      "md5lf": "624eba8ae67286bf3c58b38b991dede9"
     },
     {
       "path": "Lxbox/providers.js",
@@ -2306,10 +2023,5 @@
       "md5lf": "90d51f948d088d2f8b76152b3d830e55"
     }
   ],
-  "removed": [
-    "Eole/js/ts_update.ps1",
-    "mpv/mpv.conf",
-    "mpv/input.conf",
-    "Lxbox/online/bridge-launch.vbs"
-  ]
+  "removed": []
 }
