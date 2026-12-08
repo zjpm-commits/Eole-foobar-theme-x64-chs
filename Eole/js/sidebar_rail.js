@@ -1,32 +1,5 @@
-﻿/* 本面板使用 Direct2D 渲染：必须放在脚本第一行、任何 include / gdi.Font / gdi.Image 之前，
-   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
-   折叠态悬停灰圆用字形淡显，颜色 alpha 在 GDI 的 DrawText 里会被丢掉，靠 D2D 才生效。 */
-window.DrawMode = 1;
+﻿window.DrawMode = 1;
 
-/* ============================================================================
-   折叠侧边栏 —— 第 4 种标题栏布局的左侧常驻入口
-   ----------------------------------------------------------------------------
-   这个面板由 DUI 布局里的一个 JSplitter 元素提供，caption / Name 必须是
-   Sidebar：Eole_layout.js 用 window.GetPanel('Sidebar') 找它，并配合
-   eole-settings\SIDEBARCOLLAPSED_0/1 两个条件决定要不要启用第 4 种布局。
-   老三种标题栏布局里没有这张面板，本脚本根本不会跑，零影响。
-
-   设计口径（与用户逐条拍板过的最终版一致）：
-     * 展开态以 110px 为 100% 基准，之后每 +25% 加 20px
-       （125%→130 / 150%→150 / 175%→170 / 200%→190），避免文字截断；
-      折叠态宽度跟随 CoverPanel 的 bottom（47/54/72），不做鼠标拖宽；
-     * 折叠态 8 个图标（折叠按钮 + 7 个入口）按侧栏宽度左右居中，间距随宽度等比放大；
-     * 窗口宽度不足（< RAIL_BREAK_W + 展开宽度增量）时由 Eole_layout 自动折叠，
-       本面板只按「自己被摆成多宽」决定画不画文字，不自己判断阈值；
-     * 没有悬停展开、没有搜索框；展开/收起只在标题栏点 ☰；
-     * 7 个入口常驻（含 MilkDrop / MPV），模式 6（主题设置）不隐藏侧栏，
-       只把「主题设置」这一项点亮；
-     * MilkDrop / MPV 不可用时点一下弹「未安装」，不切模式。
-
-   图标整套改用 Segoe Fluent Icons 字形（E700/E8F1/E8FD/E8A5/E8D6/E9D9/E714/E713），
-   不再往 img\icons\dark|white 里补 png：一套码位同时吃深浅两套配色和折叠态，
-   还能随 DPI 清晰缩放。字体缺失时自动退回「只画文字」。
-   ============================================================================ */
 
 if (typeof GetGrey === 'undefined') {
     try { include(fb.ProfilePath + 'Eole\\js\\theme_common.js'); } catch (e0) {}
@@ -46,18 +19,13 @@ try {
 var properties = {
     darklayout: window.GetProperty("显示·深色布局", false),
     stick2darklayout: false,
-    /* theme_common 的 get_font() 会加这个偏移；没有它 g_fsize 会变 NaN */
     panelFontAdjustement: 0
 };
 
 var ww = 0, wh = 0;
 
-/* 顶部折叠按钮：与 7 个入口共用同一行高，图标 F168（竖条+三横），展开 / 折叠都不换字形 */
 var RAIL_HEADER_GLYPH = '\uF168';
 
-/* 7 个入口：mode 对应 pss_switch.js 的 main_panel_state 0…6。
-   图标整套用 Segoe Fluent Icons：E8F1 本地音乐 / E90B 播放列表 / E779 简介歌词 /
-   E8D6 洛雪音源 / E9D9 可视效果 / E786 视频 / E713 主题设置。 */
 var RAIL_ITEMS = [
     { mode: 0, label: '本地音乐', glyph: '\uE8F1' },
     { mode: 1, label: '播放列表', glyph: '\uE90B' },
@@ -78,26 +46,18 @@ var g_rail = {
     iconH: 23,
     iconBox: 24,
     scale: 1,
-    /* 展开态最长文字宽度（按当前字体实测），用来把「图标+文字」整组居中 */
     labelW: 0,
     labelSig: '',
-    /* 已上报给 Eole_layout 的展开宽度；100% 为 110，高 DPI 按字号倍率放大 */
     expandedW: 110,
-    /* MilkDrop / MPV 在不在：-1 未知（还没收到 Eole_layout 的答复）、0 不在、1 在 */
     mdOk: -1,
     mpvOk: -1,
-    /* 「显示可视效果标签页」那条属性：0 = 洛雪音源入口不摆，1 = 摆 */
     lxOk: 1,
-    /* 当前实际显示的入口（过滤后的列表，索引与绘制/命中一致） */
     items: []
 };
 
-/* 悬停提示：theme_common 的 oCursor 只记坐标，oTooltip 负责真正的原生 tooltip。
-   折叠态只有图标，提示就是那排图标唯一的文字说明。 */
 var g_cursor = new oCursor();
 var g_tooltip = new oTooltip('rail');
 
-/* 按属性过滤入口：洛雪音源被「设置... → 隐藏洛雪音源面板」关掉时，这一项直接不出现在侧栏 */
 function railVisibleItems() {
     var list = [];
     for (var i = 0; i < RAIL_ITEMS.length; ++i) {
@@ -124,7 +84,6 @@ function railEnsureIconFont() {
     return buttonGlyphFont(railIconFontSize());
 }
 
-/* 字体的实际高度才是纵向间距的下限：只按宽度放大，短窗口/高倍率会叠字 */
 function railIconHeight() {
     var f = railEnsureIconFont(), h = 0;
     try { h = f ? Number(f.Height) : 0; } catch (eIH) { h = 0; }
@@ -134,16 +93,13 @@ function railIconHeight() {
 
 function get_colors() {
     get_colors_global();
-    /* 激活条用主题自己的提香红（图标同一色），深浅两套都不换 */
     colors.rail_accent = RGB(176, 91, 36);
     if (properties.darklayout || properties.stick2darklayout) {
         colors.rail_hover = GetGrey(255, 42);
         colors.rail_active = GetGrey(255, 26);
         colors.rail_scroll = GetGrey(255, 55);
-        /* 折叠态灰圆与控制栏完全同色：悬停 255/50、按下档 255/80 */
         colors.rail_circle_hover = GetGrey(255, 50);
         colors.rail_circle_active = GetGrey(255, 80);
-        /* 底部过渡带：与控制栏的接缝，参数与 graphicbrowser 一致（深色 0/70、高 65） */
         colors.rail_fade_1 = GetGrey(0, 70);
         colors.rail_fade_2 = GetGrey(0, 0);
         colors.rail_fade_h = 65;
@@ -153,7 +109,6 @@ function get_colors() {
         colors.rail_scroll = GetGrey(0, 110);
         colors.rail_circle_hover = GetGrey(0, 27);
         colors.rail_circle_active = GetGrey(0, 45);
-        /* 底部过渡带：浅色比深色轻得多，高度也矮一半 */
         colors.rail_fade_1 = GetGrey(0, 10);
         colors.rail_fade_2 = GetGrey(0, 0);
         colors.rail_fade_h = 30;
@@ -162,9 +117,6 @@ function get_colors() {
     colors.rail_txt_dim = colors.faded_txt;
 }
 
-/* 折叠态悬停阴影：与控制栏同一套做法——Segoe Fluent Icons 的 CircleFill（E978）字形淡显。
-   E9A0 在字体里不存在（官方表里 E9A1 是 TapAndSend），误用会画成方框。
-   系数按「和控制栏的圆一样大」定：折叠方块约 34px × 1.06 ≈ 36px，与控制栏 41×0.88 同直径。 */
 var RAIL_HOVER_CIRCLE_GLYPH = '\uE978';
 var RAIL_HOVER_CIRCLE_SCALE = 1.06;
 
@@ -173,8 +125,6 @@ function railCircleFont(px) {
     return buttonGlyphFont(px);
 }
 
-/* 圆画在方块中心：绘制矩形放大到容得下字形布局盒，否则圆会被方块矩形裁掉上下边。
-   字体缺字时返回 false，调用方退回原来的圆角矩形底色。 */
 function railDrawHoverCircle(gr, r, col) {
     var px = Math.min(r.w, r.h) * RAIL_HOVER_CIRCLE_SCALE;
     var f = railCircleFont(px);
@@ -186,8 +136,6 @@ function railDrawHoverCircle(gr, r, col) {
     return true;
 }
 
-/* 展开态文字下划线：参考设置页「图标下方一条线」的口径——2px 高、宽度随文字实测、
-   颜色用主题赭红，纵向压在文字底边之下、收在行内不越界。 */
 function railDrawTextUnderline(gr, tx, text, font, r) {
     if (!font) return;
     var tw = 0;
@@ -205,10 +153,7 @@ function railDrawTextUnderline(gr, tx, text, font, r) {
     gr.FillSolidRect(tx, ly, tw, lh, colors.rail_accent);
 }
 
-/* ---------------------------------------------------------------- 尺寸/布局 */
 
-/* 字号倍率：100% 时 g_fsize≈12。侧栏行高、图标盒和间距都按它同比放大，
-   不能只按侧栏宽度放大，否则高 DPI 下图标会挤在一起。 */
 function railScale() {
     try {
         if (typeof g_fsize === 'number' && g_fsize > 0) return g_fsize / 12;
@@ -217,9 +162,6 @@ function railScale() {
     return s > 0 ? s : 1;
 }
 
-/* 展开宽度：100% 基准 110；每 +25% 加 20px，
-   即 125/150/175/200 = 130/150/170/190。
-   布局面板不在本脚本里，算好后主动上报，由 Eole_layout 重摆。 */
 function railExpandedWidth() {
     var base = (typeof RAIL_W_EXPANDED === 'number') ? RAIL_W_EXPANDED : 110;
     var scale = railScale();
@@ -232,7 +174,6 @@ function railSyncExpandedWidth(force) {
     try { window.NotifyOthers('rail_expanded_w', want); } catch (eRW) {}
 }
 
-/* 折叠态：间距同时跟随宽度、字号倍率和图标字高；展开态维持 2px。 */
 function railItemGap(iconH, scale) {
     if (railExpanded() || ww <= 0) return 2;
     var base = (typeof RAIL_W_COLLAPSED === 'number' ? RAIL_W_COLLAPSED : 47);
@@ -248,12 +189,9 @@ function railRecalc() {
     var expanded = railExpanded();
     var scale = railScale();
     var iconH = railIconHeight();
-    /* 图标盒按字高放大：固定 24px 在高倍率下会把字形左右裁掉 */
     var iconBox = Math.max(24, Math.round(iconH * 1.05));
     var gap = expanded ? 2 : railItemGap(iconH, scale);
     var rowH = Math.max(44, Math.round(44 * scale), iconH + 8);
-    /* 两态都优先把 8 行塞进当前高度：窗口矮时收回行高，避免一展开就冒出滚动条，
-       也避免最后几个图标被面板底边遮住；实在塞不下（行高会压到图标）才退回滚动 */
     var fitRowH = Math.floor((wh - n * gap) / (n + 1));
     if (fitRowH >= iconH + 8) rowH = Math.min(rowH, fitRowH);
     g_rail.iconH = iconH;
@@ -261,8 +199,6 @@ function railRecalc() {
     g_rail.scale = scale;
     g_rail.gap = gap;
     g_rail.rowH = rowH;
-    /* 折叠 / 展开用同一套槽位：折叠按钮占第 0 槽，入口占 1…n 槽。
-       两态的行距因此完全一致，展开时入口不会整体下移，也不会和折叠按钮拉开额外间距。 */
     var total = (n + 1) * rowH + n * gap;
     g_rail.scrollMax = Math.max(0, total - wh);
     if (g_rail.scroll > g_rail.scrollMax) g_rail.scroll = g_rail.scrollMax;
@@ -271,9 +207,6 @@ function railRecalc() {
     railSyncExpandedWidth(false);
 }
 
-/* 折叠态每个入口的底块是圆角正方形：100% 32px 基准，
-   按字号倍率同比放大，但折叠栏不跟着变宽，所以到「侧栏宽-4」封顶；
-   行高不够时同样封顶，保证不盖住下一行。 */
 function railCellSize() {
     var box = g_rail.iconBox || 24;
     var scale = g_rail.scale || railScale();
@@ -287,7 +220,6 @@ function railCollapsedRowX() {
     return Math.max(0, Math.round((ww - railCellSize()) / 2));
 }
 
-/* 方形底块在整行里的垂直偏移：行高比方块大时上下留等量空隙 */
 function railCellOffsetY() {
     return Math.max(0, Math.round(((g_rail.rowH || 44) - railCellSize()) / 2));
 }
@@ -296,15 +228,12 @@ function railCellRadius(r) {
     return Math.max(6, Math.round((r.w || 24) * 0.22));
 }
 
-/* 展开态底块是整行，圆角也要跟字号一起放大，不能一直固定 6px */
 function railExpandedRadius() {
     var rad = Math.round(6 * railScale());
     var rowH = g_rail.rowH || 44;
     return Math.max(6, Math.min(rad, Math.floor(rowH / 2)));
 }
 
-/* 展开态文字列宽度：用当前字体实测 8 项里最宽的一项（含顶部按钮）。
-   只按字体签名缓存，字号或入口数量变化时重算。 */
 function railMeasureLabels(gr, font) {
     if (!font) { g_rail.labelW = 0; g_rail.labelSig = ''; return; }
     var sig = '';
@@ -322,15 +251,12 @@ function railMeasureLabels(gr, font) {
     g_rail.labelSig = sig;
 }
 
-/* 展开态把「图标盒 + 10px 间距 + 最长文字」当作一个整体水平居中；
-   8 行共用同一个左缘，所以图标列和文字左缘不会每行乱跳。 */
 function railContentX() {
     var iconBox = g_rail.iconBox || 24;
     var total = iconBox + 10 + (g_rail.labelW || 0);
     return Math.max(8, Math.round((ww - total) / 2));
 }
 
-/* 图标盒：折叠态在方形底块内居中；展开态随「图标+文字」整组居中 */
 function railIconX() {
     if (railExpanded()) return railContentX();
     var box = g_rail.iconBox || 24;
@@ -343,7 +269,6 @@ function railHeaderRect() {
         var c = railCellSize();
         return { x: railCollapsedRowX(), y: railCellOffsetY() - g_rail.scroll, w: c, h: c };
     }
-    /* 展开态整行都是按钮，横跨面板全宽；和入口一样随滚动走，两态滚动行为一致 */
     return { x: 0, y: -g_rail.scroll, w: Math.max(1, ww), h: g_rail.rowH };
 }
 
@@ -363,16 +288,12 @@ function railItemRect(i) {
     };
 }
 
-/* 顶部折叠按钮的命中区：折叠态与圆角方形一致，展开态图标 + 文字整条都算按钮 */
 function railHeaderHit(x, y) {
     var r = railHeaderRect();
     if (y < r.y || y >= r.y + r.h) return false;
-    /* 折叠态命中区与圆角方形底块一致，展开态仍是整行按钮 */
     return (x >= r.x && x < r.x + r.w);
 }
 
-/* 展开 / 折叠只看自己被摆成多宽：布局给展开宽度（110/130/150/170/190）就带文字，
-   给折叠宽度（47/54/72）就只留图标 */
 function railExpanded() { return ww >= 100; }
 
 function railItemAt(x, y) {
@@ -385,7 +306,6 @@ function railItemAt(x, y) {
     return -1;
 }
 
-/* ---------------------------------------------------------------- 绘制 */
 
 function railDrawItem(gr, i, iconFont, labelFont) {
     var item = g_rail.items[i];
@@ -396,13 +316,11 @@ function railDrawItem(gr, i, iconFont, labelFont) {
     var mode = (typeof main_panel_state !== 'undefined') ? Number(main_panel_state.value) : -1;
     var active = (mode === item.mode);
     var hover = (g_rail.hover === i);
-    /* 折叠态：圆角正方形底块；展开态：整行文字条，圆角随字号放大 */
     var rad = railExpanded() ? railExpandedRadius() : railCellRadius(r);
     var iconBox = g_rail.iconBox || 24;
     var iconX = railIconX();
 
     if (railExpanded()) {
-        /* 展开态：阴影只垫在图标那一块，直径取折叠态同一个方块边长，两态完全一样大 */
         var cs = railCellSize();
         var iconRect = {
             x: Math.round(iconX + (iconBox - cs) / 2),
@@ -413,7 +331,6 @@ function railDrawItem(gr, i, iconFont, labelFont) {
         else if (hover) railDrawHoverCircle(gr, iconRect, colors.rail_circle_hover);
     } else {
         if (active) {
-            /* 选中态底色同样字符化：折叠态画灰圆 */
             if (!railDrawHoverCircle(gr, r, colors.rail_circle_active))
                 gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_active);
         } else if (hover) {
@@ -421,11 +338,9 @@ function railDrawItem(gr, i, iconFont, labelFont) {
                 gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
         }
     }
-    /* 左侧激活条：与 Win11 播放器同款，3px、上下各缩 6px */
     if (active) gr.FillSolidRect(0, r.y + 6, 3, Math.max(1, r.h - 12), colors.rail_accent);
 
     var txt = active ? colors.normal_txt : colors.rail_txt;
-    /* 折叠态图标盒就是方形底块；展开态仍是左侧图标盒 + 右侧文字 */
     var drawX = railExpanded() ? iconX : r.x;
     var drawW = railExpanded() ? iconBox : r.w;
     var drawY = railExpanded() ? r.y + Math.round((r.h - iconBox) / 2) : r.y;
@@ -437,7 +352,6 @@ function railDrawItem(gr, i, iconFont, labelFont) {
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + 10;
         var tw = Math.max(10, r.x + r.w - tx - 8);
-        /* 展开态把整行底色换成文字下划线（悬停 / 选中都画） */
         if (active || hover) railDrawTextUnderline(gr, tx, item.label, labelFont, r);
         gr.DrawText(item.label, labelFont, txt, tx, r.y, tw, r.h,
             DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
@@ -457,14 +371,10 @@ function railDrawScrollbar(gr) {
 
 function on_paint(gr) {
     try {
-        if (window.SupportPseudoTransparency !== true &&
-            window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
+        if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
     } catch (ePT) {}
     if (!ww || !wh || ww < 8 || wh < 8) return;
 
-    /* 有全屏壁纸时跟其它面板一样透出去；否则自己铺面板底色。
-       不能只看 SupportPseudoTransparency：这个属性可能残留 true，
-       壁纸其实已经关了，结果整条侧栏一直不铺底，换图标就叠一层残影。 */
     var railGlassNow = false;
     try { railGlassNow = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : (window.SupportPseudoTransparency === true); } catch (eGW) { railGlassNow = false; }
     if (!railGlassNow) {
@@ -474,16 +384,13 @@ function on_paint(gr) {
     gr.SetTextRenderingHint(globalProperties.TextRendering);
 
     var labelFont = (typeof g_font !== 'undefined' && g_font.plus1) ? g_font.plus1 : null;
-    /* 字体倍率变化时 on_size 不一定触发，按实际字高补一次重排 */
     var iconHNow = railIconHeight();
     var scaleNow = railScale();
     if (g_rail.iconH !== iconHNow || g_rail.scale !== scaleNow) railRecalc();
-    /* 展开态先量一次最长文字，供「图标+文字」整组居中 */
     railMeasureLabels(gr, labelFont);
     var iconFont = railEnsureIconFont();
     for (var i = 0; i < g_rail.items.length; ++i) railDrawItem(gr, i, iconFont, labelFont);
     railDrawHeader(gr, iconFont, labelFont);
-    /* 底部过渡带：和 graphicbrowser 一样盖在内容上，凸显与控制栏的边界 */
     try {
         var fadeH = Math.min(colors.rail_fade_h, wh);
         if (fadeH > 0)
@@ -492,7 +399,6 @@ function on_paint(gr) {
     railDrawScrollbar(gr);
 }
 
-/* ---------------------------------------------------------------- 鼠标 */
 
 function railWarn(kind) {
     var msg = (kind === 'milkdrop')
@@ -501,16 +407,12 @@ function railWarn(kind) {
     try { fb.ShowPopupMessage(msg, '折叠侧边栏'); } catch (eWarn) { console.log('[sidebar] ' + msg); }
 }
 
-/* 顶部折叠按钮：与 7 个入口共用一行高度；折叠态图标随侧栏宽度左右居中 */
 function railDrawHeader(gr, iconFont, labelFont) {
     var r = railHeaderRect();
     var iconX = railIconX();
     var iconBox = g_rail.iconBox || 24;
-    /* 展开态：阴影只垫图标那一块（与折叠态同一套字符灰圆），文字用下划线表示悬停；
-       折叠态：只剩图标，用一个和入口一致的字符灰圆底块 */
     if (g_rail.hoverHeader) {
         if (railExpanded()) {
-            /* 与折叠态同直径：方块边长取 railCellSize() */
             var csH = railCellSize();
             var hIconRect = {
                 x: Math.round(iconX + (iconBox - csH) / 2),
@@ -520,7 +422,6 @@ function railDrawHeader(gr, iconFont, labelFont) {
             railDrawHoverCircle(gr, hIconRect, colors.rail_circle_hover);
         } else {
             var rad = railCellRadius(r);
-            /* 折叠态与入口同一套字符灰圆（与控制栏同色），字体缺字才退回圆角方块 */
             if (!railDrawHoverCircle(gr, r, colors.rail_circle_hover))
                 gr.FillRoundRect(r.x, r.y, r.w, r.h, rad, rad, colors.rail_hover);
         }
@@ -533,7 +434,6 @@ function railDrawHeader(gr, iconFont, labelFont) {
         gr.DrawText(RAIL_HEADER_GLYPH, iconFont, colors.rail_txt, drawX, drawY, drawW, drawH,
             DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
     }
-    /* 展开态在图标右侧补一行字，起点与下面各入口的文字同一条竖线 */
     if (railExpanded() && labelFont) {
         var tx = iconX + iconBox + 10;
         if (g_rail.hoverHeader) railDrawTextUnderline(gr, tx, '折叠边栏', labelFont, r);
@@ -542,7 +442,6 @@ function railDrawHeader(gr, iconFont, labelFont) {
     }
 }
 
-/* 点击顶部按钮：写折叠偏好 + 通知布局重排。展开前挡一下过窄的窗口（同标题栏原先的口径） */
 function railToggleCollapse() {
     var pref = 0;
     try { pref = (typeof railCollapsePref === 'function') ? railCollapsePref() : 0; } catch (eP0) { pref = 0; }
@@ -571,7 +470,6 @@ function railToggleCollapse() {
 function railSelect(i) {
     var item = g_rail.items[i];
     if (!item) return;
-    /* 未安装的入口只提示、不切模式（切过去也只会看到一块兜底空面板） */
     if (item.mode === 4 && g_rail.mdOk === 0) { railWarn('milkdrop'); return; }
     if (item.mode === 5 && g_rail.mpvOk === 0) { railWarn('mpv'); return; }
     if (typeof main_panel_state === 'undefined') return;
@@ -580,12 +478,9 @@ function railSelect(i) {
     window.Repaint();
 }
 
-/* 悬停提示。展开态本来就有文字标签，不弹；折叠成图标条后才靠它补文字。
-   未安装的可视效果 / 视频面板顺带标一句，省得点了才发现切不过去。 */
 function railTooltipRefresh(hdr, idx) {
     try {
         if (!g_tooltip) return;
-        /* 展开态本来就有文字标签，不用再提示；只有折叠成图标条时才需要 */
         if (railExpanded()) { g_tooltip.Deactivate(); return; }
         var delay = 500;
         try { if (globalProperties && globalProperties.tooltip_button_delay > 0) delay = globalProperties.tooltip_button_delay; } catch (eDelay) {}
@@ -630,7 +525,6 @@ function on_mouse_leave() {
 }
 
 function on_mouse_lbtn_up(x, y) {
-    /* 点下去就收起提示，别让它在切换动静里挂着 */
     try { if (g_tooltip) g_tooltip.Deactivate(); } catch (eTip1) {}
     if (railHeaderHit(x, y)) { railToggleCollapse(); return; }
     var i = railItemAt(x, y);
@@ -647,7 +541,6 @@ function on_mouse_wheel(step) {
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 回调 */
 
 function on_size(w, h) {
     ww = w;
@@ -663,16 +556,13 @@ function on_font_changed() {
 }
 
 function on_notify_data(name, info) {
-    /* 模式 / 面板私有状态从别的面板同步过来（含 main_panel_state） */
     if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
         window.Repaint();
     }
-    /* Eole_layout 问「展开态实际要多宽」：强制回一次，避免布局先加载时丢掉初值 */
     if (name === 'rail_width_query') {
         railSyncExpandedWidth(true);
         return;
     }
-    /* Eole_layout 报「MilkDrop / MPV 在不在」：格式 "md|mpv" */
     if (name === 'rail_panels') {
         var s = String(info === undefined ? '' : info);
         var parts = s.split('|');
@@ -681,8 +571,6 @@ function on_notify_data(name, info) {
         window.Repaint();
         return;
     }
-    /* 标题栏报「洛雪音源入口要不要摆」（对应「设置... → 隐藏洛雪音源面板」）：
-       关掉时这一项从侧栏里拿掉，其余入口顺势上移，而不是留在那儿点了没反应。 */
     if (name === 'rail_lxbox_visible') {
         var lxOn = (info === true || String(info) === '1' || Number(info) === 1) ? 1 : 0;
         if (lxOn !== g_rail.lxOk) {
@@ -731,7 +619,6 @@ function on_notify_data(name, info) {
     }
 }
 
-/* ---------------------------------------------------------------- 启动 */
 
 function railEnsureMarker() {
     try {
@@ -744,14 +631,10 @@ function railEnsureMarker() {
 
 (function railInit() {
     try { get_font(); } catch (eF0) {}
-    /* 深浅初值：优先问公共库（和各面板同一套判定），拿不到再退回面板属性 */
     try { if (typeof fw_isDark === 'function') properties.darklayout = !!fw_isDark(); } catch (eDk) {}
     get_colors();
-    /* 标记文件：本面板一加载就补一份，Eole_layout 的双保险判断才稳定 */
     railEnsureMarker();
-    /* 问 Eole_layout「MilkDrop / MPV 在不在」，答复随时会来 */
     try { window.NotifyOthers('rail_query', true); } catch (eQ) {}
-    /* 问标题栏一次「显示可视效果标签页」：决定「洛雪音源」这一项摆不摆 */
     try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ3) {}
     window.SetTimeout(function () { try { window.NotifyOthers('rail_query', true); } catch (eQ2) {} }, 900);
     window.SetTimeout(function () { try { window.NotifyOthers('rail_lxbox_query', true); } catch (eQ4) {} }, 900);

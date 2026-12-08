@@ -78,7 +78,6 @@ function setRatingBtn(metadb,new_rating){
 	if (metadb) {
 		if(typeof new_rating == 'undefined') g_rating = fb.TitleFormat("$if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0)").EvalWithMetadb(metadb);
 		else g_rating = new_rating;
-		/* 评级改字形绘制，不再依赖 0–5 的 PNG 素材 */
 	} else {
 		g_rating = 0;
 	}
@@ -284,13 +283,8 @@ function calculate_visu_margin_left(){
 	else visu_margin_left = 0;
 }
 
-/* 未播放占位：不再读 nothing_played*.png，改用 Segoe Fluent Icons 字符——
-   迷你布局 E72C，主布局三档（完整 / 紧凑 / 超紧凑）统一 EDA4。
-   字体缺失时仍回退到原 PNG。 */
 var g_cover_glyph_ok = false;
 try { g_cover_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eGGO) { g_cover_glyph_ok = false; }
-/* 字符占位的深浅：cover_dark_layout 已按布局/主题通知失效，这里只读缓存，
-   不再每次重绘都重复 GetProperty。 */
 function cover_glyph_is_dark(){
 	try {
 		if (typeof cover_dark_layout === 'function') return !!cover_dark_layout();
@@ -298,7 +292,6 @@ function cover_glyph_is_dark(){
 	return !!properties.darklayout;
 }
 function draw_unplayed_glyph(gr, ch){
-	/* 大封面也按面板短边算，封顶 96px，免得整块面板只剩一个巨大音符 */
 	var side = Math.round(Math.min(ww, wh) * 0.55);
 	side = Math.max(12, Math.min(side, 96));
 	var f = buttonGlyphFont(side);
@@ -312,8 +305,6 @@ function draw_unplayed_glyph(gr, ch){
 function on_paint(gr) {
 	dont_resize = false;
 
-	/* 迷你封面只剩字符占位时不铺任何底色：宿主开了壁纸就让面板走伪透明（透出壁纸），
-	   否则上一帧的封面图会留在面板缓冲里变成一块“背景” */
 	try {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
@@ -323,8 +314,6 @@ function on_paint(gr) {
     return;
   }
 
-	/* 壁纸关闭时先铺一层实底：没有封面 / 只有字符占位时，上一帧的封面会留在
-	   面板缓冲里变成第二层“背景”，换曲时就会看到两张封面叠在一起。 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn()) {
 			var bgOwnCP = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
@@ -334,11 +323,8 @@ function on_paint(gr) {
 	} catch (eBGOwnCP) {}
 
 	var use_glyph_placeholder = false;
-	/* 迷你布局 E72C；主布局完整 / 紧凑 / 超紧凑三档统一 EDA4 */
 	var placeholder_glyph = layout_state.isEqual(1) ? '\uE72C' : '\uEDA4';
 	if (!fb.IsPlaying) {
-		/* 未播放一律清掉旧封面：字体可用时画音符字形，字体缺失时走下面的
-		   nocover / stream 占位（原 nothing_played*.png 已随 Eole\img 删除）。 */
 		g_cover.reset();
 		if (g_cover_glyph_ok) use_glyph_placeholder = true;
     nowPlaying_cachekey = null;
@@ -688,21 +674,14 @@ function on_playback_time() {
 	if(!animationTimer && properties.showVisualization>0) {startAnimation();}
 }
 
-/* 封面面板的深浅判定。
-   标题栏「太阳/月亮」按钮 = Lightswitch(true, x)：一次把所有分栏的「深色主题」
-   开关写成同一个值并逐个通知。所以先吃这些开关，配色（colorsControls/colorsMainPanel）
-   只当兜底——旧逻辑拿 colorsMainPanel >= 3 当深色，深色配色下会把浅色又拉回去，
-   于是字符占位的颜色永远不变。 */
 var g_cover_dark_cache_valid = false;
 var g_cover_dark_cache_value = false;
 function cover_dark_invalidate() {
 	g_cover_dark_cache_valid = false;
 }
 function cover_dark_layout(){
-	/* 跟随开关可能被标题栏菜单直接改属性、不广播，所以每次读；只缓存后面的深色判定结果。 */
 	var follow_cui = false;
 	try { follow_cui = !!window.GetProperty("显示·深色布局跟随CUI", false); } catch(eFD0) { follow_cui = false; }
-	/* 跟随 CUI 时颜色可能由宿主直接改，不缓存；同时清掉旧缓存，防止关掉跟随后拿到跟随前的值。 */
 	if (follow_cui) {
 		g_cover_dark_cache_valid = false;
 		return cover_dark_layout_calc(true);
@@ -740,7 +719,6 @@ function cover_dark_layout_calc(follow_cui){
 	if (v === true || v === 1) return true;
 	if (v === false || v === 0) return false;
 
-	/* 开关都读不到时才退回配色判据（0/1 浅、2/3 深、4 跟随） */
 	var cc = Number(globalProperties.colorsControls);
 	if (cc === 0 || cc === 1) return false;
 	if (cc === 2 || cc === 3) return true;
@@ -753,7 +731,6 @@ function on_colours_changed() {
 function on_layout_change() {
 	cover_dark_invalidate();
 	var base_dark = cover_dark_layout();
-	/* 「强制深色」只在本身已是深色时兜底，不能把浅色布局拉去取 controls_Dark */
 	properties.darklayout = (properties.forcedarklayout && base_dark) ? true : base_dark;
     if(!fb.IsPlaying) {
 		g_cover.reset();
@@ -763,15 +740,12 @@ function on_layout_change() {
 	adaptButtons();
 }
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
   switch(name) {
 		case "lx_cover_ready":
 		case "lx_cover_path":
-			/* Lxbox 流播封面：直接吃广播过来的图，不走 album art 查询 */
 			try {
 				var lxPath = (typeof info === "string") ? info : ((info && info.path) || "");
 				var lxImg = lxPath ? gdi.Image(String(lxPath)) : null;
@@ -795,8 +769,6 @@ function on_notify_data(name, info) {
 			on_layout_change();
 			window.Repaint();
 		break;
-		/* 标题栏「太阳/月亮」全切：这两条广播可能先于各分栏的 *_dark_theme 到达，
-		   收一条就重算并重绘，字符占位的深浅不会漏掉一次切换 */
 		case "global_dark_theme":
 			properties.darklayout = !!info;
 			on_layout_change();
@@ -874,11 +846,9 @@ function on_notify_data(name, info) {
 			window.SetProperty("随机函数", properties.random_function);
 		break;
 		case "main_panel_state":
-			if(main_panel_state!=info) {
-				main_panel_state.value = info;
-				on_layout_change();
-				window.Repaint();
-			}
+			main_panel_state.value = info;
+			on_layout_change();
+			window.Repaint();
 		break;
 		case "nowplayinglib_state":
 			nowplayinglib_state.value=info;
@@ -987,7 +957,8 @@ function on_notify_data(name, info) {
 			reloadPanelSafe();
 		break;
 		case "hereIsGenreList":
-			g_genre_cache=JSON_parse(info);
+			var genreParsed = JSON_parse(info);
+			if (genreParsed) g_genre_cache = genreParsed;
 		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
@@ -1266,7 +1237,6 @@ function on_mouse_wheel(step, stepstrait, delta) {
 	}
 }
 
-var colors = {};
 function get_colors(){
 	if(properties.darklayout) {
 		colors.grad_bottom = GetGrey(0,125);

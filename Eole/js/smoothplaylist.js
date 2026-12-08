@@ -1,5 +1,4 @@
-﻿/* 正在播放指示已字符化。 */
-var spNowPlayingGlyph0 = "\uE992";
+﻿var spNowPlayingGlyph0 = "\uE992";
 var spNowPlayingGlyph1 = "\uE993";
 var spNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
 var properties_big = {
@@ -128,16 +127,12 @@ var properties_common = {
     headerBarPaddingTop: 2,
     enableFullScrollEffectOnFocusChange: false,
 	margin_bottom:0,
-	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
+	panelFontAdjustement: 0,       
 	extraBottomRows: 1,
 	load_image_from_cache_direct:true,
 	TFsorting: window.GetProperty("主面板·播放列表排序格式",""),
 
 };
-/* ============ 章节分组模板 ============
-   第 0 段（^^ 之前）是分组键，决定分组边界；^^ 之后依次是章节头副标题、
-   补充段 1、补充段 2；## 之后是曲目行模板（artist ^^ title ^^ genre ^^ date）。
-   以前 tf_groupkey 是写死的字符串，古典乐无法按作品分章，这里改成可选预设。 */
 var GROUP_TEMPLATES = [
     {
         label: "按专辑（默认）",
@@ -156,14 +151,11 @@ var GROUP_TEMPLATES = [
         tf: "$directory_path(%path%) ^^ $if2(%album artist%,$if(%length%,'Unknown artist(s)',%title%)) ^^ $if2(%date%,) ^^ ## $if2(%artist%,$if(%length%,'Unknown artist',%path%)) ^^ %title% ^^ [%genre%] ^^ [%date%]"
     },
     {
-        /* 两层：专辑为一级，作品为二级。作品键优先 %work%，没有则从文件名猜（仅古典流派）；
-           切换到此模板时由菜单侧按 专辑/碟号/音轨号 排序一次。 */
         label: "按专辑（古典）",
         classical: true,
         tf: "$if2(%album%$ifgreater(%totaldiscs%,1,[' - Disc '%discnumber%],),$if(%length%,'?',%path%)) ^^ $if2(%album artist%,$if(%length%,'Unknown artist(s)',%title%)) ^^ $if2(%date%,) ## $if2(%artist%,$if(%length%,'Unknown artist',%path%)) ^^ %title% ^^ [%genre%] ^^ [%date%]"
     }
 ];
-/* ---------- 「按专辑（古典）」：流派判定 + 文件名猜作品 / 乐章 ---------- */
 var SG_CLASSICAL_GENRES = ["classical", "classique", "古典", "交响乐", "baroque", "romantic", "opera", "chamber", "concerto", "sonata", "symphony"];
 var sgTF_cls = null;
 var sg_cls_cache = {};
@@ -175,7 +167,6 @@ function sgIsClassicalGenre(genre) {
     }
     return false;
 }
-/* 从曲目标题里切出作品名：命中乐章标记就截断，切不动则返回 null（宁可不拆） */
 function sgSplitMovement(base) {
     var pats = [
         /(?:^|[\s\-_.,:(])(?:第\s*[0-9一二三四五六七八九十]+\s*乐章)/,
@@ -193,7 +184,6 @@ function sgSplitMovement(base) {
     }
     return null;
 }
-/* 归一化作品名，保证同一作品的各乐章得到同一个键 */
 function sgNormWork(s) {
     return String(s).toLowerCase()
         .replace(/[\u3000\s]+/g, " ")
@@ -201,17 +191,12 @@ function sgNormWork(s) {
         .replace(/\s+/g, " ")
         .trim();
 }
-/* 按文件路径缓存整条结果：列表反复 populate（切列表、点击自愈都会重建）时
-   不必对每首再跑一次标题格式化，几千首的列表差别很明显 */
 var sg_cls_handle_cache = {};
-/* 分组键（模板 + 文件路径 → 原始标题格式化结果）缓存，见 init_groups */
 var sg_gk_cache = {};
 var sg_gk_cache_n = 0;
-/* 返回 { albumKey, subKey, subTitle }；subKey 为空表示不细分（整专辑一组） */
 function sgClassicalKeys(handle) {
     var ck = "";
     try { ck = String(handle.RawPath || ""); } catch (eCKP) { ck = ""; }
-    /* 流地址（洛雪等 http 流）里同一个 URL 可能代表不同曲目，不能按路径缓存 */
     if (ck.indexOf("://") !== -1) ck = "";
     if (ck != "" && sg_cls_handle_cache[ck]) {
         var hit = sg_cls_handle_cache[ck];
@@ -244,18 +229,15 @@ function sgClassicalKeys(handle) {
             subTitle = cached;
         }
     }
-    /* 猜出的“作品名”等于专辑名，说明其实没拆出东西 */
     if (subKey != "" && subKey == sgNormWork(albumKey)) { subKey = ""; subTitle = ""; }
     if (ck != "") sg_cls_handle_cache[ck] = { albumKey: albumKey, subKey: subKey, subTitle: subTitle };
     return { albumKey: albumKey, subKey: subKey, subTitle: subTitle };
 }
-/* 按当前布局的 groupTemplate 属性重建 tf_groupkey（模板改动后必须调一次再 populate） */
 function applyGroupTemplate(){
     var idx = 0;
     try { idx = parseInt(properties.groupTemplate, 10); } catch(eGT) { idx = 0; }
     if (!isFinite(idx) || idx < 0 || idx >= GROUP_TEMPLATES.length) idx = 0;
     if (parseInt(properties.groupTemplate, 10) !== idx) {
-        /* 模板被删掉后属性里可能残留旧序号（比如 4），回写成 0，避免菜单无选中 */
         try { setOneProperty("groupTemplate", 0); } catch (eGR) { }
     }
     properties.groupTemplateIndex = idx;
@@ -263,7 +245,6 @@ function applyGroupTemplate(){
     try { properties.tf_groupkey = fb.TitleFormat(GROUP_TEMPLATES[idx].tf); } catch(eGTF) { }
 }
 var properties = {}
-/* 「按专辑（古典）」模板序号（按 classical 标记找，不写死） */
 function sgClassicalTemplateIndex(){
     for (var ti = 0; ti < GROUP_TEMPLATES.length; ti++) {
         if (GROUP_TEMPLATES[ti] && GROUP_TEMPLATES[ti].classical) return ti;
@@ -271,7 +252,6 @@ function sgClassicalTemplateIndex(){
     return -1;
 }
 function sgNotifyGroupTemplateState(){
-    /* 只有底部播放列表实例对外广播：表头开关只镜像 BottomPlaylist 的状态 */
     if (typeof sgIsBottomPlaylistInstance === 'function' && !sgIsBottomPlaylistInstance()) return;
     try {
         window.NotifyOthers("groupTemplate_state", {
@@ -280,9 +260,6 @@ function sgNotifyGroupTemplateState(){
         });
     } catch (eGTS) {}
 }
-/* 统一切换分组模板：菜单与表头开关都走这里，避免两处逻辑分叉。
-   force = true 时即使属性里已经是这个模板也重画一遍（多个播放列表面板之间
-   属性与画面可能不同步，靠“相等就跳过”会让某个面板一直停在旧分组上）。 */
 function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     if (!fromAuto) sgAutoManualOverride();
     if (!(gmIdx >= 0 && gmIdx < GROUP_TEMPLATES.length)) return false;
@@ -293,9 +270,6 @@ function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     setOneProperty("groupTemplate", gmIdx);
     applyGroupTemplate();
     if (!properties.showGroupHeaders) setOneProperty("showGroupHeaders", true);
-    /* 古典模板需要“相邻才合并”，切换到古典时按 专辑/碟号/音轨号 排一次。
-       以前写成 !force，导致表头开关（force=true）切古典时不排序，
-       只有右键菜单切换才排——同一个功能两条入口行为不一致。 */
     if (GROUP_TEMPLATES[gmIdx] && GROUP_TEMPLATES[gmIdx].classical) {
         try { plman.SortByFormat(g_active_playlist, "%album% ^^ %discnumber% ^^ %tracknumber%"); } catch (eSrtCls) { }
     }
@@ -304,20 +278,12 @@ function sgSetGroupTemplate(gmIdx, call_id, force, fromAuto){
     brw.populate(is_first_populate = false, call_id || 5, false);
     brw.repaint();
     sgNotifyGroupTemplateState();
-    /* 分组标题可能被连带打开，底部列表要把这个状态同步给表头 */
     if (typeof sgIsBottomPlaylistInstance === 'function' && sgIsBottomPlaylistInstance()) {
         try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch (eGMS2) {}
     }
     return true;
 }
 
-/* ================= 自动分组（只作用于 BottomPlaylist） =================
-   规则：
-   - 古典曲目占比 >=55% 且 >=5 首（总数 >=8）→ 按专辑（古典）+ 显示组头
-   - 多轨专辑曲目占比 >=40% 且多轨曲目 >=4 首 → 按专辑（默认）+ 显示组头
-   - 否则关闭组头
-   已进入古典/多轨模式后使用较低保持阈值，避免在边界反复跳。
-   手动点「分组」或「乐章」会退出自动，保留用户手动选择。 */
 var sgAutoGroupEnabled = false;
 var sgAutoApplying = false;
 var sgAutoMode = "off";
@@ -382,11 +348,9 @@ function sgAutoDecide(stats) {
     if (total < 8) return "off";
     var cRatio = stats.classical / total;
     var mRatio = stats.multiAlbumTracks / total;
-    /* 保持阈值：已经进入的模式不要因为少量波动立刻退出 */
+    if (stats.classical >= 5 && cRatio >= 0.55) return "classical";
     if (sgAutoMode === "classical" && stats.classical >= 5 && cRatio >= 0.40) return "classical";
     if (sgAutoMode === "album" && mRatio >= 0.30) return "album";
-    /* 进入阈值 */
-    if (stats.classical >= 5 && cRatio >= 0.55) return "classical";
     if (stats.multiAlbumTracks >= 4 && mRatio >= 0.40) return "album";
     return "off";
 }
@@ -450,9 +414,11 @@ function sgSetAutoGroup(enabled) {
             showGroupHeaders: !!properties.showGroupHeaders
         };
         sgAutoGroupEnabled = true;
-        sgAutoMode = "off";
+        sgAutoMode = null;
         sgAutoNotifyState();
-        if (typeof brw !== "undefined" && brw && brw.list && brw.list.length > 0) sgAutoMaybeApply(true);
+        try {
+            if (typeof brw !== "undefined" && brw && brw.list && brw.list.Count > 0) sgAutoMaybeApply(true);
+        } catch (eAGA0) {}
     } else {
         sgAutoGroupEnabled = false;
         var saved = sgAutoSaved;
@@ -472,7 +438,6 @@ function sgSetAutoGroup(enabled) {
     }
 }
 
-/* 用户手动操作分组/模板：退出自动，不回滚，保留手动结果 */
 function sgAutoManualOverride() {
     if (!sgAutoGroupEnabled) return;
     sgAutoGroupEnabled = false;
@@ -490,6 +455,12 @@ function setAllProperties(){
 	else properties = Object.assign({}, properties_common, properties_big);
 	properties.rowHeight = properties.defaultRowHeight;
 	properties.groupHeaderRowsNumberSimple = properties.groupHeaderRowsNumber;
+	if(!(properties.groupHeaderRowsNumberSimple >= 2)) properties.groupHeaderRowsNumberSimple = 2;
+	properties_big.groupHeaderRowsNumberDouble = 1;
+	properties_mini.groupHeaderRowsNumberDouble = 1;
+	properties.groupHeaderRowsNumberDouble = 1;
+	window.SetProperty("大面板·分组标题行数(双行)", 1);
+	window.SetProperty("迷你·分组标题行数(双行)", 1);
 	setShowHeaderBar();
 	applyGroupTemplate();
 }
@@ -588,14 +559,7 @@ var gradient_w = 31;
 var gradient_m = 15;
 var draw_right_line = false;
 var g_active_playlist = null;
-/* 用户亲手激活的播放列表（-1 表示没有）。
-   「锁定正在播放」开着的时候，panel 原来无条件把 g_active_playlist 拽回在播列表，
-   而 plman.ActivePlaylist 已经被用户切走了：表头读的是 plman.ActivePlaylist，
-   正文和鼠标点选读的是 g_active_playlist，两者分叉 —— 在洛雪音源里点项目
-   全部打到在播列表上，看起来就是「点了选不上」。记下用户的选择，让两边始终一致。 */
 var g_playlist_user_override = -1;
-/* 记下这次手动选择发生时的「正在播放」列表。一旦播放跳到别的列表，
-   说明上下文变过了，手动指定的优先级就作废，面板重新跟随在播列表。 */
 var g_playlist_override_playing = -1;
 var Update_Required_function = "";
 var playing_track_playcount = 0;
@@ -673,10 +637,10 @@ cover = {
     margin: 4,
     padding: 12,
 	trackMargin:7,
-    w: properties.groupHeaderRowsNumber * properties.rowHeight,
-	max_w: properties.groupHeaderRowsNumber * properties.rowHeight,
-    h: properties.groupHeaderRowsNumber * properties.rowHeight,
-	max_h: properties.groupHeaderRowsNumber * properties.rowHeight,
+    w: properties.groupHeaderRowsNumber * sgHdrPx(),
+	max_w: properties.groupHeaderRowsNumber * sgHdrPx(),
+    h: properties.groupHeaderRowsNumber * sgHdrPx(),
+	max_h: properties.groupHeaderRowsNumber * sgHdrPx(),
 };
 
 images = {
@@ -1588,7 +1552,9 @@ oScrollbar = function(themed) {
         var prev_cursorh = this.cursorh;
         this.total = brw.rowsCount+properties.addedRows_end;
         this.rowh = properties.rowHeight;
-        this.totalh = this.total * this.rowh+brw.PaddingTop*2+properties.margin_bottom;
+        try { brw.buildRowTops(); } catch(eBT2) {}
+        var sg_ch = (typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : (brw.rowsCount * this.rowh);
+        this.totalh = sg_ch + properties.addedRows_end * this.rowh + brw.PaddingTop*2 + properties.margin_bottom;
 
         // set scrollbar visibility
         cScrollBar.visible = (this.totalh > brw.h +5 );
@@ -1827,22 +1793,46 @@ oScrollbar = function(themed) {
     };
 };
 
-/* 某个组实际占用几行组头：古典模板的子组只占 1 行，键盘导航要按真实行数跳 */
 function sgHeaderRowsOf(groupId) {
     var gp = null;
     try { gp = brw.groups[groupId]; } catch (eSH) { gp = null; }
     if (gp && gp.headerTotalRows) return gp.headerTotalRows;
     return properties.groupHeaderRowsNumber;
 }
-/* 当前布局/单双行状态下，一个组应插入的组头行数。
-   子组只占 1 行；古典模板首组带作品名时再多 1 行。 */
+function sgHdrPx() {
+    var h = Math.round((properties.defaultRowHeight || 30) * (g_zoom_percent || 100) / 100);
+    return h > 0 ? h : 30;
+}
+function sgSnapScrollBoundary(pixel) {
+    if (!(pixel > 0)) return 0;
+    try {
+        if (typeof brw === "undefined" || !brw || !brw.buildRowTops) return pixel;
+        brw.buildRowTops();
+        var tops = (brw.rowDisplayTops && brw.rowDisplayTops.length == brw.rows.length) ? brw.rowDisplayTops : brw.rowTops;
+        var hs = brw.rowHeights || [];
+        if (!tops || tops.length == 0) return pixel;
+        var lo = 0, hi = tops.length - 1, best = 0;
+        while (lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            if (tops[mid] <= pixel) { best = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
+        var downEdge = tops[best];
+        if (!isFinite(downEdge)) downEdge = 0;
+        var k = best + 1;
+        while (k < tops.length && tops[k] <= downEdge) k++;
+        var upEdge = (k < tops.length) ? tops[k] : (downEdge + (hs[best] || properties.rowHeight));
+        if (!isFinite(upEdge) || upEdge < downEdge) upEdge = downEdge;
+        return ((pixel - downEdge) <= (upEdge - pixel)) ? downEdge : upEdge;
+    } catch (eSnap) { return pixel; }
+}
 function sgHeaderRowsForGroup(gr) {
     if (!gr) return properties.groupHeaderRowsNumber;
-    var n = gr.isSub ? 1 : properties.groupHeaderRowsNumber;
+    var base = properties.groupHeaderRowsNumberSimple;
+    var n = gr.isSub ? 1 : base;
     if (!gr.isSub && properties.isClassicalTemplate && gr.subTitle) n += 1;
     return n;
 }
-/* 阿拉伯数字转中文序号（1→一），用于作品名行的“一、二、三、…”前缀 */
 function sgCnNumeral(n) {
     var d = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
     if (!(n > 0)) return "";
@@ -1852,8 +1842,15 @@ function sgCnNumeral(n) {
     if (tens < 10) return d[tens] + "十" + (ones ? d[ones] : "");
     return String(n);
 }
-/* 作品名行左侧固定的对齐位置：与曲目编号列同一个左边界 */
 function sgClassicalWorkIndent(gr) {
+    try {
+        if (gr && gr.CalcTextWidth) {
+            var w3 = gr.CalcTextWidth("000", g_font.normal) + 11;
+            var w1 = gr.CalcTextWidth("1    ", g_font_light);
+            var x = 10 + w3 - w1;
+            if (x > 0) return x;
+        }
+    } catch (eWI) {}
     return 10;
 }
 oGroup = function(index, start, handle, groupkey) {
@@ -1908,9 +1905,7 @@ oGroup = function(index, start, handle, groupkey) {
         } else {
             this.rowsToAdd = 0;
         };
-        /* 有组头时不再额外补一整行空行：组头本身已经是分隔，避免专辑之间空出一整行 */
         this.rowsToAdd += properties.showGroupHeaders ? 0 : properties.extraRowsNumber;
-        /* 古典模板的作品子组不补底部空行，乐章之间不隔行 */
         if(this.isSub) this.rowsToAdd = 0;
 		this.TimeString = this.FormatTime(this.TotalTime);
         if(this.collapsed) {
@@ -1974,7 +1969,6 @@ oBrowser = function(name) {
         repaint_cover1 = repaint_cover2;
     };
 
-    /* 只重绘正在播放的那一行：时间每秒跳一次，没必要整面板重绘 */
     this.repaintNowPlayingRow = function() {
         if (!window.IsVisible) return;
         var np_y = this.nowplaying_y;
@@ -1985,8 +1979,6 @@ oBrowser = function(name) {
         if (bot > top) window.RepaintRect(this.x, top, this.w, bot - top);
     };
 
-    /* 行封面按目标尺寸缓存：开了分组头时 cover_img 还是缩略图原尺寸，
-       每帧直接往几十像素上画会反复重采样；按“源图身份 + 目标尺寸”缓存一份 */
     this.getTrackRowCover = function(g, w, h) {
         var grp = this.groups[g];
         if (!grp) return null;
@@ -2007,9 +1999,7 @@ oBrowser = function(name) {
     this.setSize = function(x, y, w, h) {
         this.x = x;
 
-		if(properties.doubleRowText && properties.showGroupHeaders)
-			this.PaddingTop = 23;
-		else if(properties.showGroupHeaders)
+		if(properties.showGroupHeaders)
 			this.PaddingTop = 10;
 		else this.PaddingTop = 7;
 
@@ -2020,7 +2010,7 @@ oBrowser = function(name) {
         this.paddingLeft = 1;
         this.paddingRight = 11;
 
-        this.groupHeaderRowHeight = properties.groupHeaderRowsNumber;
+        this.groupHeaderRowHeight = properties.groupHeaderRowsNumberSimple;
         this.totalRows = Math.ceil(this.h / properties.rowHeight);
         this.totalRowsVis = Math.floor(this.h / properties.rowHeight);
 
@@ -2028,7 +2018,7 @@ oBrowser = function(name) {
 
         this.scrollbar.setSize();
 
-        scroll = Math.round(scroll / properties.rowHeight) * properties.rowHeight;
+        if(!isFinite(scroll)) scroll = 0;
         scroll = check_scroll(scroll);
         scroll_ = scroll;
 
@@ -2051,8 +2041,8 @@ oBrowser = function(name) {
         this.setList();
         g_focus_row = this.getOffsetFocusItem(g_focus_id);
         // if focused track not totally visible, we scroll to show it centered in the panel
-        if(g_focus_row < scroll / properties.rowHeight || g_focus_row > scroll / properties.rowHeight + brw.totalRowsVis - 1) {
-            scroll = (g_focus_row - Math.floor(brw.totalRowsVis / 2)) * properties.rowHeight;
+        if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
+            scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
             scroll = check_scroll(scroll);
             scroll_ = scroll;
         };
@@ -2077,9 +2067,6 @@ oBrowser = function(name) {
 
     this.showNowPlaying = function(flash_nowplaying, force) {
 		var flash_nowplaying = typeof flash_nowplaying !== 'undefined' ? flash_nowplaying : true;
-		/* force=true：用户在右键菜单里明确点了「显示正在播放」，必须跳，
-		   不允许被下面的 override 保护拦回去（面板被 resync 拖到别的列表后，
-		   override 必然成立，不强制就永远跳不回在播列表）。 */
 
         if(fb.IsPlaying) {
 			g_filterbox.clearInputbox();
@@ -2087,25 +2074,15 @@ oBrowser = function(name) {
                 this.nowplaying = plman.GetPlayingItemLocation();
                 if(this.nowplaying.IsValid) {
                     if(plman.PlayingPlaylist != g_active_playlist) {
-						/* 原写法 (!properties.lockOnPlaylistNamed=="") 恒为 false
-						   （先对字符串取反得到布尔值，再拿它和 "" 比），
-						   所以「锁定指定列表时不跳到在播列表」这道保护从来没生效过。
-						   改成真正的判空。 */
 						if(properties.lockOnPlaylistNamed != "") {
 							if(properties.enableAutoSwitchPlaylistMode) {
 								brw.setDisplayedPlaylistProperties(false);
 							}
 							return;
 						}
-						/* 用户手动选定了别的列表就不要再抢：抢过去以后表头换了、
-						   正文换了，用户正点着的那一行却还在旧列表里。 */
 						if(!force && g_playlist_user_override > -1 && g_playlist_user_override == g_active_playlist
 							&& g_playlist_override_playing == plman.PlayingPlaylist) return;
                         g_active_playlist = plman.ActivePlaylist = plman.PlayingPlaylist;
-						/* 跳到在播列表即视为放弃之前手动选定的列表：不清掉的话，
-						   populate 里的 setActivePlaylist(1) 会按 override 把
-						   g_active_playlist 再拽回旧列表（锁定面板 override 始终有效，
-						   表现就是「显示正在播放」点了也不跳）。 */
 						g_playlist_user_override = -1;
 						this.showNowPlaying_trigger = true;
 						this.populate(is_first_populate = true,21);
@@ -2138,15 +2115,21 @@ oBrowser = function(name) {
 
     this.showFocusedItem = function(g_focus_row) {
 		g_focus_row = typeof g_focus_row !== 'undefined' ? g_focus_row : this.getOffsetFocusItem(g_focus_id);
+		if(g_focus_row < 0 || !this.rows[g_focus_row]) g_focus_row = 0;
+		var sg_row_top = this.rowTop(g_focus_row);
+		var sg_row_h = this.rowHeightAt(g_focus_row);
 		   if(properties.showGroupHeaders) {
-				scroll_to_track = (g_focus_row - Math.floor(this.totalRowsVis/4)) * properties.rowHeight;
-				scroll_to_header = this.groups[this.rows[g_focus_row].albumId].rowId * properties.rowHeight //- properties.rowHeight*(properties.extraRowsNumber+1)
-				if(g_focus_row*properties.rowHeight-scroll_to_header+properties.rowHeight>wh-properties.rowHeight*5) scroll=scroll_to_track
+				scroll_to_track = sg_row_top - Math.floor(this.totalRowsVis/4) * properties.rowHeight;
+				var sg_album_id = (this.rows[g_focus_row] ? this.rows[g_focus_row].albumId : -1);
+				var sg_grp = (sg_album_id >= 0 && this.groups[sg_album_id]) ? this.groups[sg_album_id] : null;
+				scroll_to_header = sg_grp ? this.rowTop(sg_grp.rowId) : sg_row_top;
+				if(sg_row_top - scroll_to_header + sg_row_h > wh - properties.rowHeight*5) scroll=scroll_to_track
 				else scroll=scroll_to_header
 		   } else
-				scroll = (g_focus_row - Math.floor(this.totalRowsVis / 4)) * properties.rowHeight;
+				scroll = sg_row_top - Math.floor(this.totalRowsVis / 4) * properties.rowHeight;
 
 			scroll = check_scroll(scroll);
+			if(scroll < 0) scroll = 0;
 
             this.scrollbar.updateScrollbar();
     };
@@ -2266,8 +2249,6 @@ oBrowser = function(name) {
 		var g_active_playlist_new=-1;
 		if(g_active_playlist<0 || g_active_playlist==null) g_active_playlist = 0;
 
-		/* 用户的选择只在「锁定正在播放确实生效、且它还是系统激活的那个列表」时才算数；
-		   列表被删掉、用户又切回在播列表、关掉锁定、改成锁定指定列表，一律作废。 */
 		if(g_playlist_user_override > -1) {
 			if(g_playlist_user_override > plman.PlaylistCount - 1
 				|| g_playlist_user_override != plman.ActivePlaylist
@@ -2279,8 +2260,6 @@ oBrowser = function(name) {
 		if(this.playlist_on_next_populate>-1){
 			g_active_playlist_new = this.playlist_on_next_populate;
 		} else if(g_playlist_user_override > -1) {
-			/* 用户手动选定的列表优先于「锁定正在播放」，否则每一次延时刷新/
-			   换曲都会把面板拽回在播列表，用户刚激活的列表立刻又点不中。 */
 			g_active_playlist_new = g_playlist_user_override;
 		} else if(properties.lockOnPlaylistNamed!="") {
 			g_active_playlist_new = check_playlist(properties.lockOnPlaylistNamed);
@@ -2346,23 +2325,17 @@ oBrowser = function(name) {
 
 		this.groups.splice(0, this.groups.length);
 		this.rows.splice(0, this.rows.length);
-		/* 每次重建都重读一次广播表：Lxbox 刚写进去的那首不会因为时序错过 */
 		try { lxLoadItems(true); } catch (eLx0) { }
         var tf = properties.tf_groupkey;
         var str_filter = process_string(filter_text);
-        /* 古典模板：分组边界是 (专辑, 作品) 二元组，作品键为空时退回单层 */
         var isCls = !!properties.isClassicalTemplate;
         var prevAlbumKey = "";
         var prevBoundary = "";
         var prevSubKey_ = "";
         var prevSubTitle_ = "";
-        /* 同一专辑内第几个作品，用来给作品名行加“一、二、三、…”前缀 */
         var workSeqInAlbum = 0;
 		for(var i = 0; i < total; i++) {
 			handle = this.list[i];
-            /* 分组键按（模板, 文件路径）缓存：切列表来回、点击自愈兜底都会整表重建，
-               几千首的列表每首要跑一次标题格式化，重建成几百毫秒的卡顿就是这么来的。
-               缓存的是未套洛雪广播的原始结果，广播信息每次仍实时套用。 */
             var gkc = "";
             try { gkc = String(handle.RawPath || ""); } catch (eGKC) { gkc = ""; }
             var gk_key = (gkc != "" && gkc.indexOf("://") === -1) ? (properties.groupTemplateIndex + "|" + gkc) : "";
@@ -2377,10 +2350,8 @@ oBrowser = function(name) {
                     sg_gk_cache_n++;
                 }
             }
-            /* 分隔符容错：## 前后空格数量/制表符不一定固定，用 \s* 包住 */
             arr = tf_out.split(/\s*##\s*/);
             if(arr.length < 2) arr.push("");
-			/* 洛雪广播里有这首的歌手 / 歌名就用它（流播项自身没有标签） */
 			try {
 				var lxInfo0 = lxRowInfo(handle);
 				if (lxInfo0 && arr.length > 1) {
@@ -2394,12 +2365,10 @@ oBrowser = function(name) {
             if (isCls) {
                 clsInfo = sgClassicalKeys(handle);
                 current = clsInfo.albumKey.toLowerCase();
-                /* 同一专辑里某首没有作品标识时，沿用上一个作品，避免半路又冒出一个专辑头 */
                 if (clsInfo.subKey == "" && !(current != prevAlbumKey) && prevSubKey_ != "") {
                     clsInfo.subKey = prevSubKey_;
                     clsInfo.subTitle = prevSubTitle_;
                 }
-                /* 古典模板下用“专辑\t作品”当边界键，作品为空就只剩专辑 */
                 var curBoundary = current + "\u0001" + (clsInfo.subKey || "");
             } else {
                 current = arr[0].toLowerCase();
@@ -2417,7 +2386,6 @@ oBrowser = function(name) {
                     if(g > 0) {
                         // finalize current group
                         this.groups[g-1].finalize(t, tr);
-                        /* 古典模板：同一专辑内相邻的作品组之间不补底部空行（含承载专辑头的首组） */
                         if (properties.isClassicalTemplate && this.groups[g-1].groupkey == arr[0]) this.groups[g-1].rowsToAdd = 0;
                         p = this.groups[g-1].rowsToAdd;
 
@@ -2438,10 +2406,8 @@ oBrowser = function(name) {
                         tr.push(arr[1].split(" ^^ "));
                         t++;
                         this.groups.push(new oGroup(g, i, handle, arr[0]));
-                        /* 古典模板：同一专辑内的第 2 个及以后的作品组是“子组”，只占 1 行头 */
                         this.groups[g].isSub = isCls && clsInfo && clsInfo.subKey != "" && !isFirstOfAlbum;
                         this.groups[g].subTitle = (clsInfo && clsInfo.subTitle) ? clsInfo.subTitle : "";
-                        /* 作品在该专辑内的序号：新专辑归零，有作品键就递增，用来生成“一、二、三、…”前缀 */
                         if(isFirstOfAlbum) workSeqInAlbum = 0;
                         this.groups[g].workIndex = 0;
                         if(clsInfo && clsInfo.subKey != "") {
@@ -2549,9 +2515,6 @@ oBrowser = function(name) {
 			if(finalize_groups) this.groups[i].finalize(this.groups[i].count, this.groups[i].tracks);
 
 			this.groups[i].rowId = r;
-			/* 子组只占 1 行头（作品名），专辑组仍用设置里的行数 */
-			/* 每次重建都按当前布局重算，不能沿用上一次 populate 留下的 headerTotalRows：
-			   大面板/迷你、单行/双行切换时组头行数会变，旧值会让 draw() 的 case 对不上。 */
 			var headerTotalRows = sgHeaderRowsForGroup(this.groups[i]);
 			this.groups[i].headerTotalRows = headerTotalRows;
 			if(properties.showGroupHeaders) {
@@ -2607,8 +2570,6 @@ oBrowser = function(name) {
 
     this.populate = function(is_first_populate,call_id, set_active_playlist) {
 		var set_active_playlist = typeof set_active_playlist !== 'undefined' ? set_active_playlist : true;
-		/* 每次重建都按当前属性重算分组键：模板可能被菜单/表头开关改过，
-		   tf_groupkey 万一没跟上（比如通知在重建当中到达），这里能自愈。 */
 		try { applyGroupTemplate(); } catch (eAGP) {}
         this.list && (this.list = undefined);
         this.playlistId2row.splice(0, this.playlistId2row.length);		
@@ -2650,8 +2611,8 @@ oBrowser = function(name) {
         } else {
             if(is_first_populate) {
                 // if focused track not totally visible, we scroll to show it centered in the panel
-                if(g_focus_row < scroll/properties.rowHeight || g_focus_row > scroll/properties.rowHeight + brw.totalRowsVis - 1) {
-                    scroll = (g_focus_row - Math.floor(brw.totalRowsVis / 2)) * properties.rowHeight;
+                if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
+                    scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
                     scroll = check_scroll(scroll);
                     scroll_ = scroll;
                 };
@@ -2674,8 +2635,50 @@ oBrowser = function(name) {
         g_first_populate_done = true;
 		this.rating_rowId = -1;
 		Update_Required_function.indexOf("brw.populate(false") !== -1 && (Update_Required_function = "");
-		/* 列表内容/排序变化后重算一次自动分组；滚动和重绘不走这里 */
 		try { if (sgAutoGroupEnabled && !sgAutoApplying) sgAutoMaybeApply(false); } catch(eAGA) {}
+    };
+
+    this.buildRowTops = function() {
+        var n = this.rows.length;
+        var hdr = sgHdrPx();
+        var acc = 0;
+        var tops = new Array(n);
+        var hs = new Array(n);
+        var dtops = new Array(n);
+        for(var k = 0; k < n; k++) {
+            var t = this.rows[k] ? this.rows[k].type : 0;
+            var hh = (t >= 1 && t != 99) ? hdr : properties.rowHeight;
+            if(!(hh > 0)) hh = hdr;
+            tops[k] = acc;
+            hs[k] = hh;
+            dtops[k] = (t >= 2 && t != 99) ? (acc - (t - 1) * hdr) : acc;
+            acc += hh;
+        }
+        this.rowTops = tops;
+        this.rowHeights = hs;
+        this.rowDisplayTops = dtops;
+        this.contentH = acc;
+    };
+    this.rowTop = function(i) {
+        if(!this.rowTops || this.rowTops.length != this.rows.length) this.buildRowTops();
+        return (i >= 0 && this.rowTops[i] !== undefined) ? this.rowTops[i] : 0;
+    };
+    this.rowHeightAt = function(i) {
+        if(!this.rowHeights || this.rowHeights.length != this.rows.length) this.buildRowTops();
+        return (i >= 0 && this.rowHeights[i] > 0) ? this.rowHeights[i] : properties.rowHeight;
+    };
+    this.rowAtY = function(yy) {
+        this.buildRowTops();
+        var n = this.rows.length;
+        if(n <= 0) return -1;
+        var lo = 0, hi = n - 1, found = -1;
+        while(lo <= hi) {
+            var mid = (lo + hi) >> 1;
+            if(yy < this.rowTops[mid]) hi = mid - 1;
+            else if(yy >= this.rowTops[mid] + this.rowHeights[mid]) lo = mid + 1;
+            else { found = mid; break; }
+        }
+        return found;
     };
 
     this.getlimits = () => {
@@ -2683,11 +2686,17 @@ oBrowser = function(name) {
             var start_ = 0;
             var end_ = this.rows.length - 1;
         } else {
-            if(scroll_ < 0) scroll_ = scroll;
-            var start_ = Math.round(scroll_ / properties.rowHeight + 0.4);
-            var end_ = start_ + this.totalRows + (properties.groupHeaderRowsNumber - 1);
-            // check boundaries
-            start_ = start_ > 0 ? start_ - 1 : start_;
+            this.buildRowTops();
+            if(!isFinite(scroll_)) scroll_ = isFinite(scroll) ? scroll : 0;
+            if(!isFinite(scroll_)) scroll_ = 0;
+            var lo = 0, hi = this.rows.length - 1;
+            while(lo < hi) {
+                var mid = (lo + hi) >> 1;
+                if((this.rowTops[mid] + this.rowHeights[mid]) <= scroll_) lo = mid + 1;
+                else hi = mid;
+            }
+            var start_ = lo > 0 ? lo - 1 : lo;
+            var end_ = start_ + this.totalRows + 4;
             if(start_ < 0) start_ = 0;
             if(end_ >= this.rows.length) end_ = this.rows.length - 1;
         };
@@ -2712,7 +2721,6 @@ oBrowser = function(name) {
 				if(!this.rows[i].infosraw){
 					switch(this.rows[i].type) {
 					case this.groupHeaderRowHeight: // last group header row
-						// group tags（惰性求值也要先切掉 ## 之后的曲目段，否则章节头会带出 ## 与曲名）
 						this.rows[i].groupkey = tf_grp.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ').split(/\s*##\s*/)[0];
 						this.rows[i].groupkeysplit = this.rows[i].groupkey.split(" ^^ ");
 						// track tags
@@ -2720,7 +2728,6 @@ oBrowser = function(name) {
 						this.rows[i].infos = this.rows[i].infosraw.split(" ^^ ");
 						break;
 					case 0: // track row
-						// group tags（同样只取 ## 之前的章节头段）
 						this.rows[i].groupkey = tf_grp.EvalWithMetadb(this.rows[i].metadb).replace(/\r?\n/mg, ' ').split(/\s*##\s*/)[0];
 						this.rows[i].groupkeysplit = this.rows[i].groupkey.split(" ^^ ");
 						// track tags
@@ -2806,7 +2813,8 @@ oBrowser = function(name) {
                 var aw = this.w-this.paddingRight - this.paddingLeft;
 
                 var ah = properties.rowHeight;
-                var ghrh = this.groupHeaderRowHeight;
+                var sg_hdr_px = sgHdrPx();
+                var ghrh = properties.groupHeaderRowsNumberSimple;
                 var g = 0;
                 var coverWidth = cover.max_w;
 				var album_name = "";
@@ -2819,11 +2827,11 @@ oBrowser = function(name) {
 						var GroupCover_x = ax+cover.trackMargin;
 						var GroupCover_y = 0;
 						if(properties.doubleRowShowCover){
-							var TrackCover_w = coverWidth-20;
-							var TrackCover_h = coverWidth-20;
-							var TrackCover_x = ax+cover.trackMargin+5;
-							var TrackCover_y = GroupCover_y+2;
-							var TrackText_x = coverWidth+5;
+							TrackCover_h = Math.max(8, ah - 4);
+							TrackCover_w = TrackCover_h;
+							TrackCover_x = ax + cover.trackMargin;
+							TrackCover_y = Math.round((ah - TrackCover_h) / 2) - cover.trackMargin;
+							TrackText_x = (TrackCover_x - ax) + 8 + TrackCover_w + 5;
 						} else {
 							var TrackCover_w = GroupCover_w;
 							var TrackCover_h = GroupCover_h;
@@ -2863,43 +2871,49 @@ oBrowser = function(name) {
                     this.nowplaying = null;
                 };
 
-                scroll_ = snapScrollToRow(scroll_, ah);
+
+                pbApplyScheme();
+
+                if(!isFinite(scroll_)) scroll_ = 0;
+                this.buildRowTops();
+                var sg_draw_scroll = sgSnapScrollBoundary(scroll_);
+                this._sg_draw_scroll = sg_draw_scroll;
                 clipListArea(gr, this.y);
                 for(var i = g_start_;i <= g_end_;i++){
-                    ay = Math.floor(this.y + (i * ah) - scroll_);
+                    ay = Math.floor(this.y + this.rowTop(i) - sg_draw_scroll);
                     this.rows[i].x = ax;
                     this.rows[i].y = ay;
 
                     if(ay < this.y) continue;
 
-                    /* 古典模板的子组头只占 1 行，单独画一行作品名（不画封面、渐变线）：左对齐编号列，带中文序号前缀 */
                     if(this.rows[i].type == 1 && this.groups[this.rows[i].albumId] && this.groups[this.rows[i].albumId].isSub) {
                         var sub_group = this.groups[this.rows[i].albumId];
                         if(ay > 0 - ah && ay < this.h + ah) {
                             var sub_title_txt = sub_group.subTitle || sub_group.group_header_row_1 || "";
                             var sub_prefix = (sub_group.workIndex > 0) ? (sgCnNumeral(sub_group.workIndex) + "、") : "";
                             var sub_indent = sgClassicalWorkIndent(gr);
-                            gr.GdiDrawText(sub_prefix + sub_title_txt, g_font.plus1, colors.normal_txt, ax + sub_indent, ay, aw - sub_indent - this.paddingRight, ah, DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            var sg_work_h = this.rowHeightAt(i);
+                            gr.GdiDrawText(sub_prefix + sub_title_txt, g_font.plus1, colors.normal_txt, ax + sub_indent, ay, aw - sub_indent - this.paddingRight, sg_work_h, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                             sub_group.group_header_row_1 = sub_title_txt;
                             sub_group.group_header_row_2 = "";
                         }
                         continue;
                     }
-                    /* 古典模板首组的最后一行：该组第一个作品名，画在首个曲目上方，样式与子组头一致 */
                     if(this.rows[i].type > ghrh && this.groups[this.rows[i].albumId] && !this.groups[this.rows[i].albumId].isSub && this.groups[this.rows[i].albumId].subTitle
                         && this.rows[i].type == (this.groups[this.rows[i].albumId].headerTotalRows || ghrh)) {
                         var top_group = this.groups[this.rows[i].albumId];
                         if(ay > 0 - ah && ay < this.h + ah) {
                             var top_prefix = (top_group.workIndex > 0) ? (sgCnNumeral(top_group.workIndex) + "、") : "";
                             var top_indent = sgClassicalWorkIndent(gr);
-                            gr.GdiDrawText(top_prefix + String(top_group.subTitle), g_font.plus1, colors.normal_txt, ax + top_indent, ay, aw - top_indent - this.paddingRight, ah, DT_LEFT | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            var sg_work_h2 = this.rowHeightAt(i);
+                            gr.GdiDrawText(top_prefix + String(top_group.subTitle), g_font.plus1, colors.normal_txt, ax + top_indent, ay, aw - top_indent - this.paddingRight, sg_work_h2, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
                         }
                         continue;
                     }
 
                     switch(this.rows[i].type) {
                     case ghrh: // group header row
-                        if(ay > 0 - (ghrh * ah) && ay < this.h + (ghrh * ah)) {
+                        if(ay > 0 - (ghrh * sg_hdr_px) && ay < this.h + (ghrh * sg_hdr_px)) {
                             // group id
                             g = this.rows[i].albumId;
 
@@ -2921,25 +2935,21 @@ oBrowser = function(name) {
                                 var album_name = album_name;
                             };
 							this.groups[g].group_header_row_1 = album_name;
-							/* 古典模板：组头副标题行固定显示专辑艺术家；第一个作品名改为独立一行，画在首个曲目上方 */
 							this.groups[g].group_header_row_2 = album_artist_name;
-							/* 模板的第 3、4 段（如年份、碟号）只在非默认模板下并入副标题行 */
 							this.groups[g].group_header_row_3 = (arr_groupinfo && arr_groupinfo[2]) ? String(arr_groupinfo[2]) : "";
 							this.groups[g].group_header_row_4 = (arr_groupinfo && arr_groupinfo[3]) ? String(arr_groupinfo[3]) : "";
 							this.groups[g].date = arr_e[3];
 							this.groups[g].genre = arr_e[2];
-                            // ================
                             // group header bg
-                            // ================
 							this.groups[g].group_height_fix = -2;
 
 							if(properties.doubleRowText) {
 								if(this.groups[g].collapsed){
-									line_vertical_fix = 24;
-									this.groups[g].group_height_fix=-4;
+									line_vertical_fix = 12;
+									this.groups[g].group_height_fix=2;
 								} else {
-									line_vertical_fix = 28;
-									this.groups[g].group_height_fix=-10;
+									line_vertical_fix = 12;
+									this.groups[g].group_height_fix=-2;
 								}
 							}
 							else {
@@ -2953,10 +2963,8 @@ oBrowser = function(name) {
 
 								}
 							}
-							/* 组头块顶部以当前行自己的序号为准，而不是缓存的 ghrh：
-							   布局/单双行切换后行号可能和缓存差一行，用旧值会把标题推到上一组。 */
 							var sg_gh_rows = Math.max(1, this.rows[i].type);
-							var sg_gh_top_y = ay - ((sg_gh_rows - 1) * ah);
+							var sg_gh_top_y = ay - ((sg_gh_rows - 1) * sg_hdr_px);
 							var sg_gh_line_y = sg_gh_top_y - line_vertical_fix;
 							if(sg_gh_line_y < sg_gh_top_y) sg_gh_line_y = sg_gh_top_y;
                             if(this.groups[g].selected) {
@@ -2979,11 +2987,9 @@ oBrowser = function(name) {
 								else if(!g_dragndrop_bottom) gr.FillSolidRect(ax, sg_gh_line_y, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 								else gr.FillSolidRect(ax, sg_gh_line_y, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 							}
-                            // ==========
                             // cover art
-                            // ==========
                             if(ghrh > 1 || properties.doubleRowText) {
-								cover.padding = (properties.doubleRowText)?16:10;
+								cover.padding = 10;
                                 if(this.groups[g].cover_type == null) {
                                     if(this.groups[g].load_requested == 0) {
 										img = g_image_cache.hit(this.rows[i].metadb, g, false, undefined, undefined, true);
@@ -3014,12 +3020,12 @@ oBrowser = function(name) {
 									this.groups[g].mask_applied = true;
 								};
 								if(properties.doubleRowText){
-									var cv_w = coverWidth-2;
-									var cv_h = coverWidth-2;
+									var cv_w = coverWidth - cover.margin * 2-cover.padding;
+									var cv_h = coverWidth - cover.margin * 2-cover.padding;
 									var dx = (cover.max_w - cv_w) / 2;
 									var dy = (cover.max_h - cv_h) / 2;
-									var cv_x = Math.floor(ax + dx + 1)+6;
-									var cv_y = Math.floor(sg_gh_top_y + dy)+this.groups[g].group_height_fix-1;
+									var cv_x = Math.floor(ax + dx + 1)-2;
+									var cv_y = Math.floor(sg_gh_top_y + dy)+this.groups[g].group_height_fix-2;
 								} else {
 									var cv_w = coverWidth - cover.margin * 2-cover.padding;
 									var cv_h = coverWidth - cover.margin * 2-cover.padding;
@@ -3046,18 +3052,15 @@ oBrowser = function(name) {
 									gr.DrawEllipse(cv_x+9, cv_y+1, cv_w-2, cv_h-2, 1.0, colors.cover_rectline);
 									gr.SetSmoothingMode(0);
 								}
-                                var text_left_margin = cover.max_w+cv_x+((properties.doubleRowText)?16:0);
+                                var text_left_margin = cover.max_w+cv_x;
                             } else {
                                 var text_left_margin = 0;
                             };
-                            // =====
                             // text
-                            // =====
                             
                             arr_e[2]=arr_e[2].replace(/\s+/g, " ");
 							var g_row2_txt = this.groups[g].group_header_row_2;
 							if (properties.groupTemplateIndex > 0) {
-								/* 组头右侧已经单独显示日期了，副标题行不再重复拼日期 */
 								if (this.groups[g].group_header_row_4) g_row2_txt += "   " + this.groups[g].group_header_row_4;
 							}
 							if(!isDefined(this.groups[g].row1_Width)) this.groups[g].row1_Width = gr.CalcTextWidth(this.groups[g].group_header_row_1, g_font.plus3);
@@ -3067,25 +3070,31 @@ oBrowser = function(name) {
 							header_text_x = ax;
 							header_text_w = aw;
                             // right area
-                            var sg_text_h = Math.round(ah*2/3);
-                            /* 单行组头就按整行垂直居中；多行组头才用原来的“首行/副标题行”布局。
-                               之前固定减 group_height_fix，1 行组头会把标题抬进上一组最后一条曲目。 */
-                            var sg_title_y = (sg_gh_rows == 1)
-                                ? sg_gh_top_y + Math.max(1, Math.round((ah - sg_text_h) / 2))
-                                : sg_gh_top_y + Math.round(ah*1/3)*(sg_gh_rows - 1) - 2 + this.groups[g].group_height_fix;
-                            if(sg_title_y < sg_gh_top_y) sg_title_y = sg_gh_top_y + 1;
-                            var sg_sub_y = sg_gh_top_y + ah + this.groups[g].group_height_fix - ((properties.doubleRowText)?10:0);
-                            var sg_sub_h = Math.round(ah*2/3)*(sg_gh_rows - 1);
+                            var sg_text_h = Math.round(sg_hdr_px*2/3);
+                            var sg_one_row = (sg_gh_rows == 1);
+                            var sg_title_y, sg_sub_y, sg_sub_h;
+                            if (sg_one_row) {
+                                sg_text_h = Math.round(sg_hdr_px * 0.5);
+                                sg_title_y = sg_gh_top_y;
+                                sg_sub_y = sg_gh_top_y + sg_text_h;
+                                sg_sub_h = Math.max(1, sg_hdr_px - sg_text_h);
+                            } else {
+                                sg_title_y = sg_gh_top_y + Math.round(sg_hdr_px*1/3)*(sg_gh_rows - 1) - 2 + this.groups[g].group_height_fix;
+                                if(sg_title_y < sg_gh_top_y) sg_title_y = sg_gh_top_y + 1;
+                                sg_sub_y = sg_gh_top_y + sg_hdr_px + this.groups[g].group_height_fix;
+                                sg_sub_h = sg_hdr_px * (sg_gh_rows - 1);
+                            }
+                            var sg_title_font = sg_one_row ? g_font.normal : g_font.plus3;
+                            var sg_sub_font = sg_one_row ? g_font.min1 : g_font.normal;
                             gr.GdiDrawText(this.groups[g].TimeString, ((properties.doubleRowText)?g_font.normal:g_font.min1),  colors.faded_txt, header_text_x + header_text_w - this.groups[g].timeWidth - 5, sg_title_y, this.groups[g].timeWidth, sg_text_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            if(sg_gh_rows > 1) gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.GdiDrawText(this.groups[g].date, g_font.min1,  colors.faded_txt, header_text_x, sg_sub_y, header_text_x + header_text_w -6-this.paddingLeft, sg_sub_h, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
                             // left area
-                            gr.GdiDrawText(this.groups[g].group_header_row_1, g_font.plus3, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
-                            if(sg_gh_rows > 1) gr.GdiDrawText(g_row2_txt, g_font.normal, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.GdiDrawText(this.groups[g].group_header_row_1, sg_title_font, colors.normal_txt, header_text_x + text_left_margin, sg_title_y, header_text_w - text_left_margin - this.groups[g].timeWidth - 10, sg_text_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
+                            gr.GdiDrawText(g_row2_txt, sg_sub_font, colors.faded_txt, header_text_x + text_left_margin, sg_sub_y, header_text_w - text_left_margin - this.groups[g].dateWidth-10, sg_sub_h, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
 							if(properties.showToolTip) {
 								var hdr_row_span = sgHeaderRowsOf(g);
 								var hdr_tip_on = ((header_text_w - text_left_margin - this.groups[g].dateWidth) < this.groups[g].row2_Width || (header_text_w - text_left_margin - this.groups[g].timeWidth - 10) < this.groups[g].row1_Width);
-								/* 组头行数可能是 3（古典首组多一行作品名），i 很小时 i-p 会越界，必须判存在 */
 								for(var p = 0; p < hdr_row_span; p++) {
 									if(this.rows[i-p]) this.rows[i-p].tooltip = hdr_tip_on;
 								}
@@ -3101,9 +3110,7 @@ oBrowser = function(name) {
                                 arr_e = this.groups[this.rows[i].albumId].tracks[this.rows[i].albumTrackId];
                             } catch(e) {};
 
-                            // =========
                             // track bg
-                            // =========
 
                             // selected track bg
 							var t_selected_old = t_selected;
@@ -3132,9 +3139,7 @@ oBrowser = function(name) {
 								else gr.FillSolidRect(ax, ay+ah-1, aw+this.paddingRight, 2, colors.dragdrop_marker_line);
 							}
 
-                            // =====
                             // text
-                            // =====
                             if(ay >= (0 - ah) && ay < this.y + this.h) {
                                 var track_type = this.groups[this.rows[i].albumId].tracktype;
                                 var nbc = this.groups[this.rows[i].albumId].count.toString().length;
@@ -3146,7 +3151,6 @@ oBrowser = function(name) {
 								var add_infos = this.getAdditionalFields(arr_t);
 
                                 var track_title_part = arr_e[1];
-                                /* 古典模板：标题里已经带了作品名，曲目行只留乐章部分，避免和子组头重复 */
                                 var sub_hdr = this.groups[this.rows[i].albumId] ? this.groups[this.rows[i].albumId].subTitle : "";
                                 if(sub_hdr && sub_hdr != "") {
                                     var t_low = String(track_title_part).toLowerCase(), s_low = String(sub_hdr).toLowerCase();
@@ -3174,7 +3178,6 @@ oBrowser = function(name) {
                                 } else {
                                     track_rating_part = this.rows[i].rating;
                                 };
-                                /* 评级只允许 0–5 的整数，避免 false/NaN 走到 ratingImages[rating] 变 undefined */
                                 track_rating_part = parseInt(track_rating_part, 10);
                                 if(isNaN(track_rating_part) || track_rating_part < 0 || track_rating_part > 5) track_rating_part = 0;
                                 this.rows[i].rating = track_rating_part;
@@ -3279,7 +3282,6 @@ oBrowser = function(name) {
 											if(properties.AlbumArtProgressbar) {
 												var playingText = gdi.CreateImage(total_size+15, ah);
 												pt = playingText.GetGraphics();
-													pt.FillSolidRect(0, 0, total_size+15, ah,colors.normal_bg)
 													pt.SetTextRenderingHint(5);
 													var _pbWall = null;
 													if(isImage(_pbWall) && _pbWall.Width > 0) {
@@ -3290,10 +3292,10 @@ oBrowser = function(name) {
 												playingText.ReleaseGraphics(pt);
 
 												var progress_x = ax+22-properties.track_gradient_size
-												var progress_w = ax+current_size+7;
+												var progress_w = current_size+7;
 
 												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
-												gr.DrawRect(ax+22-properties.track_gradient_size, ay, ax+current_size+6, ah-1,1,colors.albumartprogressbar_rectline)
+												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+6, ah-1,1,colors.albumartprogressbar_rectline)
 												if(track_time_part == "ON AIR") {
 													gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+11, ay_1, Math.min(text_limit,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah_1, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
 													gr.GdiDrawText((g_radio_artist!=""?g_radio_artist:track_artist_part), g_font.min1, colors.albumartprogressbar_txt, tx+11, ay_2, Math.min(text_limit,tw-cColumns.track_time_part-15), ah_2, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
@@ -3628,9 +3630,9 @@ oBrowser = function(name) {
 													pt.SetTextRenderingHint(5);
 												playingText.ReleaseGraphics(pt);
 												var progress_x = ax+22-properties.track_gradient_size
-												var progress_w = ax+current_size+5;
+												var progress_w = current_size+5;
 												gr.DrawImage(playingText, progress_x, ay, progress_w, ah, 0, 0, current_size+3, ah, 0, 255);
-												gr.DrawRect(ax+22-properties.track_gradient_size, ay, ax+current_size+4, ah-1,1,colors.albumartprogressbar_rectline)
+												gr.DrawRect(ax+22-properties.track_gradient_size, ay, current_size+4, ah-1,1,colors.albumartprogressbar_rectline)
 
 												if(track_time_part == "ON AIR") {
 														gr.GdiDrawText(g_radio_title, g_font.normal, colors.albumartprogressbar_txt, tx+13, ay, Math.min(current_size-35,tw-cColumns.track_time_part-15-this.rows[i].rating_length), ah, DT_LEFT | DT_VCENTER | DT_CALCRECT | DT_NOPREFIX);
@@ -3836,11 +3838,6 @@ oBrowser = function(name) {
         };
         plman.SetPlaylistSelection(g_active_playlist, affectedItems, true);
     };
-    /* 古典模板的组头和普通模板语义不同：
-       - 专辑头（专辑名那几行）只属于该专辑的第一个作品组，点它选整张专辑；
-       - 作品/乐章头（isSub 组，或首组末尾那行独立作品名）只选自己那一组；
-       - 其余情况（非古典模板）保持原来的单组选择。
-       rowType 用来区分“专辑名行”和“首组末尾的作品名行”：后者是 hRows+1 那行。 */
     this.selectAlbumTracks = function(groupId, rowType) {
         var grp = this.groups[groupId];
         if(!(properties.isClassicalTemplate && properties.showGroupHeaders) || !grp) {
@@ -3849,13 +3846,12 @@ oBrowser = function(name) {
         if(grp.isSub) return this.selectGroupTracks(groupId);
         var grpRows = grp.headerTotalRows || properties.groupHeaderRowsNumber;
         if(grp.subTitle && rowType == grpRows) {
-            /* 首组末尾的作品名行：点的是第一个乐章，不是专辑 */
             return this.selectGroupTracks(groupId);
         }
         var key = grp.groupkey;
         var affectedItems = [];
         for(var i = groupId; i < this.groups.length; i++) {
-            if(this.groups[i].groupkey !== key) break;   /* 只连同一专辑的相邻组 */
+            if(this.groups[i].groupkey !== key) break;    
             var end = this.groups[i].start + this.groups[i].count;
             for(var j = this.groups[i].start; j < end; j++) {
                 affectedItems.push(j);
@@ -3881,20 +3877,12 @@ oBrowser = function(name) {
         };
     };
     this.on_mouse = function(event, x, y) {
-        /* 面板框还是旧尺寸时（窗口刚改变大小、on_size 因为不可见被跳过），
-           下面的 ishover 判断会是 false，点击就全被丢掉。坐标落在窗口里就按当前窗口尺寸纠正一次。 */
         if(event == "down" && ww > 0 && wh > 0
             && (this.w <= 0 || this.h <= 0 || this.x + this.w > ww + 2 || this.y + this.h > wh + 2)) {
             try {
                 this.setSize(0, (properties.showHeaderBar ? properties.headerBarHeight : 0), ww, wh - (properties.showHeaderBar ? properties.headerBarHeight : 0));
             } catch (eSZ) { }
         }
-        /* 兜底自愈：万一还有别的地方让「显示的列表」和「系统激活的列表」分叉
-           （回调被 callback_avoid_populate 挡掉、窗口当时不可见等），
-           先把自己对齐，再花一次点击把列表刷正确。
-           不对齐就直接点选，选中会用旧列表的行号打到新列表上，等于点了没反应。
-           注意：「锁定到指定播放列表」时两者本来就不该相等，那种情况不能算分叉，
-           否则每次点击都会重建一次列表，而且重建又会把列表拉回锁定项，永远点不动。 */
         if(properties.lockOnPlaylistNamed == ""
             && plman.ActivePlaylist > -1 && plman.ActivePlaylist < plman.PlaylistCount
             && plman.ActivePlaylist != g_active_playlist) {
@@ -3909,16 +3897,18 @@ oBrowser = function(name) {
         this.ishover = (x >= this.x && x <= this.x + this.w && y >= this.y && y <= this.y + this.h);
         // get hover row index (mouse cursor hover)
         if(y > this.y && y < this.y + this.h) {
-            this.activeRow = Math.ceil((y + scroll_ - this.y) / properties.rowHeight - 1);
+            this.activeRow = this.rowAtY(y + scroll_ - this.y);
 			this.activeRowTooltip = this.activeRow;
             if(this.activeRow >= this.rows.length) {
 				this.activeRow = this.rows.length-1;
 				this.activeRowTooltip = -1;
 			}
 			try{
-				if (this.activeRow > -1 && this.rows[this.activeRow].type == 99 && this.activeRow < this.rows.length) {
-					this.activeRow = Math.ceil((y - this.groups[this.rows[this.activeRow+1].albumId].group_height_fix + scroll_ - this.y) / properties.rowHeight - 1);
-					this.activeRowTooltip = this.activeRow;
+				if (this.activeRow > -1 && this.rows[this.activeRow] && this.rows[this.activeRow].type == 99) {
+					var sg_pp = this.activeRow;
+					while(sg_pp > 0 && this.rows[sg_pp].type == 99) sg_pp--;
+					if(this.rows[sg_pp] && this.rows[sg_pp].type == 0) this.activeRow = sg_pp;
+					else this.activeRowTooltip = -1;
 				}
 			} catch(e){}
             if(this.activeRow >= this.rows.length) {
@@ -3933,16 +3923,15 @@ oBrowser = function(name) {
         // rating check
         if(this.activeRow > -1) {
             this.nowplaying = plman.GetPlayingItemLocation();
-            /* 命中区与绘制位置同源：优先用绘制时记录下来的星条起点，没绘制过才退回旧公式。 */
             var rating_x = this.rows[this.activeRow].rating_strip_x;
             if(typeof rating_x == 'undefined'){
                 rating_x = (this.activeRow == this.nowplaying.PlaylistItemIndex)
                     ? this.x + this.w - cColumns.track_time_part - this.rows[this.activeRow].rating_length -15
                     : this.x + this.w - cColumns.track_time_part - this.rows[this.activeRow].rating_length -5;
             }
-            var rating_y = Math.floor(this.y + (this.activeRow * properties.rowHeight) - scroll_);
+            var rating_y = Math.floor(this.y + this.rowTop(this.activeRow) - scroll_);
             if(properties.showRating && (!properties.showRatingSelected || this.rows[this.activeRow].selected || (properties.showRatingRated && this.rows[this.activeRow].rating>0))) {
-                this.ishover_rating = (this.rows[this.activeRow].type == 0 && x >= rating_x && x < rating_x + this.rows[this.activeRow].rating_length && y >= rating_y && y <= rating_y + properties.rowHeight);
+                this.ishover_rating = (this.rows[this.activeRow].type == 0 && x >= rating_x && x < rating_x + this.rows[this.activeRow].rating_length && y >= rating_y && y <= rating_y + this.rowHeightAt(this.activeRow));
             } else {
                 this.ishover_rating = false;
             };
@@ -3954,18 +3943,7 @@ oBrowser = function(name) {
             case "down":
 				this.track_rating = false;
 				if( this.activeRow == -1) plman.ClearPlaylistSelection(g_active_playlist)
-                /* 只在真的点在行上时才复制一份选中项：大列表里 GetPlaylistSelectedItems
-                   每次都要整份复制，点空白处/滚动条时完全用不上，白白多几十毫秒。 */
-                /* cTouch.down 只在松开时复位：上一次若是触摸滑动、而松手没落在这个面板上，
-                   它会一直为 true，之后每次点击都被下面这句挡掉，表现就是“彻底点不动”。
-                   新的按下进来时若没有惯性动画在跑，就当作残留清掉。 */
                 if(cTouch.down && !cTouch.timer) cTouch.down = false;
-                /* 这里原来是「scroll 与 scroll_ 相差 < 2px 才处理点击」：
-                   单击时为了先停住惯性滚动，往往会把 scroll 调整成离 scroll_ 一行，
-                   而动画被 clear 后就没人再把 scroll_ 追上去，差值一直 ≥ 2px，
-                   于是从此每一次按下都被这句挡掉——看起来就是“彻底点不动”，
-                   只有改变窗口大小（setSize 里 scroll_ = scroll）才恢复。
-                   改成只认「惯性动画还在跑」，其余情况都照常处理点击。 */
                 if(!cTouch.down && !timers.mouseDown && this.ishover && this.activeRow > -1 && !cTouch.timer) {
                     this.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist);
                     var rowType = this.rows[this.activeRow].type;
@@ -4014,9 +3992,6 @@ oBrowser = function(name) {
                             break;
                         case (rowType == 0):                    // ----------------> track row
                             var playlistTrackId = this.rows[this.activeRow].playlistTrackId_original;
-                            /* 行是旧表留下来的（洛雪音源边播边往里加/删项时很容易这样）：
-                               这个行号在现在的播放列表里已经不存在，plman 会直接拒绝，
-                               外层 catch 一吞就变成「点了完全没反应」。先刷新一次再点。 */
                             var live_count = -1;
                             try { live_count = plman.GetPlaylistItemCount(g_active_playlist); } catch (eLC) { live_count = -1; }
                             if(live_count > 0 && (playlistTrackId < 0 || playlistTrackId >= live_count)) {
@@ -4133,8 +4108,8 @@ oBrowser = function(name) {
 
                             g_focus_row = this.getOffsetFocusItem(g_focus_id);
                             // if focused track not totally visible, we scroll to show it centered in the panel
-                            if(g_focus_row < scroll / properties.rowHeight || g_focus_row > scroll / properties.rowHeight + brw.totalRowsVis - 1) {
-                                scroll = (g_focus_row - Math.floor(brw.totalRowsVis / 2)) * properties.rowHeight;
+                            if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
+                                scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
                                 scroll = check_scroll(scroll);
                                 scroll_ = scroll;
                             };
@@ -4163,8 +4138,6 @@ oBrowser = function(name) {
                 }
                 break;
             case "move":
-                /* 一次 move 事件里只取一次“选中项”：原来同一个判断里要连续取 2~4 次，
-                   几千首的列表每次鼠标移动都复制整份选择，拖拽/划过时会明显发涩。 */
                 brw.move_sel_items = null;
                 if(g_lbtn_click && this.drag_clicked && !this.drag_moving) {
                     if(!properties.DropInplaylist || this.h > cPlaylistManager.rowHeight * 6) {
@@ -4370,7 +4343,7 @@ oBrowser = function(name) {
                     };
                     var rowId = fin - 1;
                     var item_height_row = (this.rows[rowId].type == 0 ? 1 : (((this.groups[this.rows[rowId].albumId] && this.groups[this.rows[rowId].albumId].headerTotalRows) || properties.groupHeaderRowsNumber) + 1));
-                    var limit = this.rows[rowId].y + (item_height_row * properties.rowHeight);
+                    var limit = this.rows[rowId].y + this.rowHeightAt(rowId);
 					if(y<this.y+this.PaddingTop) {
 						rowId=0
                         g_dragndrop_trackId = this.rows[rowId].playlistTrackId;
@@ -4453,7 +4426,7 @@ oBrowser = function(name) {
 		}
         // get hover row index (mouse cursor hover)
         if(g_cursor.y > brw.y && g_cursor.y < brw.y + brw.h) {
-            brw.activeRow = Math.ceil((g_cursor.y + scroll_ - brw.y ) / properties.rowHeight - 1);
+            brw.activeRow = brw.rowAtY(g_cursor.y + scroll_ - brw.y);
             if(brw.activeRow >= brw.rows.length) brw.activeRow = -1;
         } else {
             brw.activeRow = -1;
@@ -4467,7 +4440,7 @@ oBrowser = function(name) {
 		if(cScrollBar.visible) {
 			scroll = check_scroll(scroll);
 			var rh_snap = rowHeightForSnap();
-			var scroll_tgt = snapScrollToRow(scroll, rh_snap);
+			var scroll_tgt = scroll;
 			if(scroll_ != scroll_tgt){
 				scroll_ = stepScrollToRow(scroll_, scroll_tgt, rh_snap, properties.scrollSmoothness);
 				repaint_1 = true;
@@ -4581,7 +4554,6 @@ oBrowser = function(name) {
 		this.refreshThumbnails();
 	}	
 	
-	// 标签繁转简：只处理 标题/艺人/专辑/流派（LCMapString 逐字映射）
 	this.convertTagsToSimplified = function() {
 		var items = this.metadblist_selection;
 		if (!items || items.Count < 1) return;
@@ -4922,7 +4894,7 @@ oBrowser = function(name) {
             _menu.CheckMenuItem(910, properties.showHeaderBar);
 
 			var _menu_title = window.CreatePopupMenu();
-            _menu_title.AppendMenuItem(MF_STRING, 905, "为长曲目标题显示工具提示");
+            _menu_title.AppendMenuItem(MF_STRING, 905, "长曲目悬停提示");
 			_menu_title.CheckMenuItem(905, properties.showToolTip);
             _menu_title.AppendMenuItem(MF_STRING, 906, "显示播放次数");
 			_menu_title.CheckMenuItem(906, properties.showPlaycount);
@@ -4930,15 +4902,15 @@ oBrowser = function(name) {
 			_menu_title.CheckMenuItem(908, properties.showCodec);
             _menu_title.AppendMenuItem(MF_STRING, 907, "显示比特率");
 			_menu_title.CheckMenuItem(907, properties.showBitrate);
-            _menu_title.AppendMenuItem((!properties.doubleRowText ? (!properties.showGroupHeaders ? MF_GRAYED | MF_DISABLED : MF_STRING) : MF_GRAYED | MF_DISABLED), 111, "始终在标题后附加艺术家");
+            _menu_title.AppendMenuItem((!properties.doubleRowText ? (!properties.showGroupHeaders ? MF_GRAYED | MF_DISABLED : MF_STRING) : MF_GRAYED | MF_DISABLED), 111, "始终显示艺术家");
             _menu_title.CheckMenuItem(111, properties.showArtistAlways);
 			_menu_title.AppendTo(_menu,MF_STRING, "曲目信息");
 
-			_menu1.AppendMenuItem(MF_STRING, 914, "无进度条");
+			_menu1.AppendMenuItem(MF_STRING, 914, "没有进度条");
 			_menu1.AppendMenuItem(MF_STRING, 916, "白色进度条");
-			_menu1.AppendMenuItem(MF_STRING, 915, "进度条颜色取自专辑封面");
+			_menu1.AppendMenuItem(MF_STRING, 915, "封面进度条");
 			_menu1.CheckMenuRadioItem(914, 916, (!properties.drawProgressBar) ? 914 : (properties.AlbumArtProgressbar) ? 915 : 916);
-            _menu1.AppendTo(_menu,MF_STRING, "播放标题下方的进度条");
+            _menu1.AppendTo(_menu,MF_STRING, "进度条");
 
 			_menuRating.AppendMenuItem(MF_STRING, 113, "为每首曲目显示评级");
 			_menuRating.AppendMenuItem(MF_STRING, 114, "为选中曲目显示评级");
@@ -5410,7 +5382,6 @@ var repaint_main = true, repaint_main1 = true, repaint_main2 = true;
 var window_visible = false;
 var scroll_ = 0, scroll = 0, scroll_prev = 0;
 var g_start_ = 0, g_end_ = 0;
-var g_last = 0;
 
 var g_rating_updated = false;
 var g_image_cache = false;
@@ -5433,7 +5404,6 @@ function on_size() {
 		window.MinWidth = 1;
 		window.MinHeight = 1;
 
-		/* on_size 有可能比 on_init 里的 brw 构造更早跑到，判空免得每次尺寸变化都抛异常 */
 		if (brw) brw.setSize(0, (properties.showHeaderBar ? properties.headerBarHeight : 0), ww, wh - (properties.showHeaderBar ? properties.headerBarHeight : 0));
 		update_size = false;
 		first_on_size = false;
@@ -5442,11 +5412,6 @@ function on_size() {
     }
 };
 function set_update_function(string){
-	/* 排队原则：全量刷新 brw.populate(true 最强，见到它就不再加别的；
-	   其余请求互相覆盖，但绝不"整条丢弃"。
-	   原来的写法在队列里已有 on_playback_new_track 时，会把后面来的
-	   换列表 / 换曲请求直接扔掉，那些更新就再也补不回来——这是偶发
-	   "面板内容不跟手"的另一个来源。 */
 	var cur = Update_Required_function;
 	if (cur === "") {
 		Update_Required_function = string;
@@ -5465,16 +5430,10 @@ function set_update_function(string){
 
 function on_paint(gr) {
 	try {
-		/* 壁纸开关要双向跟：宿主关掉全屏壁纸后，这里必须把伪透明收回来自己铺底，
-		   否则整帧不铺底，滚动时旧内容就一层层叠在新内容上（文字重影）。 */
 		var fwOnNow = true;
 		if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
 	if(Update_Required_function!="") {
-		/* 先清空再执行：被 eval 的这段代码有可能因为面板此刻仍不可见，
-		   又把自己 set_update_function 排回队列（on_playback_new_track /
-		   on_playlist_switch 都是这样）。原来"先执行、后清空"会把这条件
-		   重排的请求立刻抹掉，那次更新就永久丢失了，表现是偶发的"没反应"。 */
 		var pending_update = Update_Required_function;
 		Update_Required_function = "";
 		try {
@@ -5488,9 +5447,6 @@ function on_paint(gr) {
         return;
     }
 
-    /* 壁纸关闭时先整屏铺一次实底。列表各层（分组头、行底、悬停、拖放标记）大多
-       用半透明色叠着画，一旦某一行/某一段没覆盖到，上一帧的标题就会留在下面，
-       连续滚动看起来就是文字重影。整屏铺一次成本极低，能把残留整层抹掉。 */
     try {
         var fwPlPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
         if (!fwPlPaint && ww >= 8 && wh >= 8) {
@@ -5504,8 +5460,6 @@ function on_paint(gr) {
 
     if(!g_1x1) {
         // draw background under playlist
-        /* 单帧绘制异常不能连累整帧：否则 on_paint 每次都断在这里，
-           面板就一直停在上一帧，看起来像"卡住不动"。 */
         if (brw) {
             try { brw.draw(gr); }
             catch (eDraw) {
@@ -5536,7 +5490,7 @@ function on_paint(gr) {
 };
 
 function on_mouse_lbtn_down(x, y, m) {
-  try {   /* 点击流程的第一步，抛异常会让整次点击作废（表现就是点了没反应） */
+  try {    
     g_lbtn_click = true;
     g_rbtn_click = false;
 	focus_changes.collapse = true;
@@ -5602,7 +5556,7 @@ function on_mouse_lbtn_down(x, y, m) {
 }
 
 function on_mouse_lbtn_up(x, y, m) {
-  try {   /* 整段包起来：任何一处抛异常都不许把下面的抑制标志留在 true */
+  try {    
     // inputBox
     properties.showHeaderBar && properties.showFilterBox && g_filterbox.inputbox.visible && g_filterbox.on_mouse("lbtn_up", x, y);
 
@@ -5694,9 +5648,6 @@ function on_mouse_lbtn_up(x, y, m) {
   } catch (eUp) {
     if (typeof console !== 'undefined') console.log('ERROR:on_mouse_lbtn_up: ' + (eUp && eUp.message));
   } finally {
-    /* 无论正常走完、提前 return 还是中途抛异常，这两个抑制标志都必须复位。
-       否则 on_item_focus_change / on_playlist_items_reordered 会被永久忽略，
-       之后的选中、添加、移动都不再刷新列表——就是"点什么都没反应"。 */
     g_avoid_on_item_focus_change = false;
     g_avoid_on_playlist_items_reordered = false;
     g_lbtn_click = false;
@@ -5868,8 +5819,7 @@ function get_metrics(finalize_groups) {
 
 	g_zoom_percent = Math.floor(g_fsize / 12 * 100);
 
-	if(properties.doubleRowText) properties.groupHeaderRowsNumber = properties.groupHeaderRowsNumberDouble;
-	else properties.groupHeaderRowsNumber = properties.groupHeaderRowsNumberSimple;
+	properties.groupHeaderRowsNumber = properties.groupHeaderRowsNumberSimple;
     if(!properties.showGroupHeaders) properties.extraRowsNumber=0;
 	else properties.extraRowsNumber = getProperty("extraRowsNumber", 0);
 
@@ -5894,10 +5844,10 @@ function get_metrics(finalize_groups) {
     cScrollBar.width = Math.floor(cScrollBar.defaultWidth * g_zoom_percent / 100);
     cScrollBar.minCursorHeight = Math.round(cScrollBar.defaultMinCursorHeight * g_zoom_percent / 100);
     cover.margin = Math.floor(cover.default_margin * g_zoom_percent / 100);
-    cover.w = properties.groupHeaderRowsNumber * properties.rowHeight;
-	cover.max_w = properties.groupHeaderRowsNumber * properties.rowHeight;
-    cover.h = properties.groupHeaderRowsNumber * properties.rowHeight;
-	cover.max_h = properties.groupHeaderRowsNumber * properties.rowHeight;
+    cover.w = properties.groupHeaderRowsNumber * sgHdrPx();
+	cover.max_w = properties.groupHeaderRowsNumber * sgHdrPx();
+    cover.h = properties.groupHeaderRowsNumber * sgHdrPx();
+	cover.max_h = properties.groupHeaderRowsNumber * sgHdrPx();
 
     cFilterBox.w = Math.floor(cFilterBox.default_w * g_zoom_percent / 100);
     cFilterBox.h = Math.round(cFilterBox.default_h * 100 / 100);
@@ -5917,8 +5867,8 @@ function get_metrics(finalize_groups) {
         brw.setList(finalize_groups);
         g_focus_row = brw.getOffsetFocusItem(g_focus_id);
         // if focused track not totally visible, we scroll to show it centered in the panel
-        if(g_focus_row < scroll/properties.rowHeight || g_focus_row > scroll/properties.rowHeight + brw.totalRowsVis - 1) {
-            scroll = (g_focus_row - Math.floor(brw.totalRowsVis / 2)) * properties.rowHeight;
+        if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
+            scroll = brw.rowTop(g_focus_row) - Math.floor(brw.totalRowsVis / 2) * properties.rowHeight;
             scroll = check_scroll(scroll);
             scroll_ = scroll;
         };
@@ -5948,10 +5898,47 @@ function get_images() {
     images.play_off.ReleaseGraphics(gb);
 };
 
+var g_pbScheme = { key: "", color: 0, loaded: false, retry: 0 };
+function pbNowMs() { return new Date().getTime(); }
+function pbSchemeColor() {
+    var metadb = null;
+    try { metadb = fb.GetNowPlaying(); } catch (ePBM) {}
+    if (!metadb) { try { metadb = current_played_track; } catch (ePBC) {} }
+    if (!metadb) return 0;
+    var key = "";
+    try { key = process_cachekey(metadb); } catch (ePBK) {}
+    if (!key) { try { key = String(metadb.Path || ""); } catch (ePBP) {} }
+    if (g_pbScheme.key === key && g_pbScheme.loaded) return g_pbScheme.color;
+    if (g_pbScheme.retry && pbNowMs() - g_pbScheme.retry < 2000) return 0;
+    var img = null;
+    try { img = utils.GetAlbumArtV2(metadb, AlbumArtId.front); } catch (ePBA) {}
+    if (!isImage(img)) { try { img = get_albumArt(metadb); } catch (ePBB) {} }
+    if (!isImage(img)) { g_pbScheme.retry = pbNowMs(); return 0; }
+    var col = coverSchemeTop(img, properties.darklayout);
+    if (!col) { g_pbScheme.retry = pbNowMs(); return 0; }
+    g_pbScheme.key = key;
+    g_pbScheme.color = col;
+    g_pbScheme.loaded = true;
+    g_pbScheme.retry = 0;
+    return col;
+}
+function pbApplyScheme() {
+    try {
+        if (!properties.AlbumArtProgressbar) return;
+        var col = pbSchemeColor();
+        if (!col) return;
+        var ov = setAlpha(col, properties.darklayout ? 95 : 70);
+        if (colors.albumartprogressbar_overlay !== ov) {
+            colors.albumartprogressbar_overlay = ov;
+            colors.albumartprogressbar_rectline = setAlpha(col, 160);
+        }
+    } catch (ePBS) {}
+}
+
 function get_colors() {
 	get_colors_global();
 	if(properties.darklayout){
-		colors.normal_txt = darkcolors.normal_txt; /* 原为 210，BottomPlaylist 例外一并取消 */
+		colors.normal_txt = darkcolors.normal_txt;  
 		colors.fadedsmall_txt = GetGrey(200);
 		colors.tracknumber_txt = GetGrey(230);
 		colors.flash_bg = GetGrey(255,30),
@@ -6009,6 +5996,7 @@ function get_colors() {
 		colors.albumartprogressbar_rectline = GetGrey(0,40);
 	}
 	colors.line_top_dark = GetGrey(200);
+	try { pbApplyScheme(); } catch (ePBA0) {}
 };
 
 function on_font_changed() {
@@ -6030,7 +6018,6 @@ function setDarkLayout(){
 	else if(main_panel_state.isEqual(2)) {
 		new_darklayout_state = properties.bio_dark_theme;
 	} else if(main_panel_state.isEqual(3) || main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)) {
-		/* 模式 4/5/6 右栏列表都与模式 3 一样走可视化深色主题 */
 		new_darklayout_state = properties.visualization_dark_theme;
 	}
 	return new_darklayout_state;
@@ -6660,7 +6647,6 @@ function on_char(code) {
 };
 
 //=================================================// Playback Callbacks
-/* 广播到了：重读表 + 重建分组 + 重画 */
 function lxRefresh() {
 	try {
 		lxLoadItems(true);
@@ -6770,11 +6756,6 @@ function on_playback_seek(time) {
 };
 //=================================================// Playlist Callbacks
 
-/* 把「面板显示的列表」（g_active_playlist）对齐到「系统当前激活的列表」
-   （plman.ActivePlaylist）。这两者一旦分叉，表头读 plman、正文和鼠标点选读
-   g_active_playlist：表头写着「洛雪音源」，点下去却全打在在播列表上，
-   表现就是「洛雪音源里的项目点不动、选不上」。
-   返回 true 表示刚刚同步过（调用方应直接返回，别再用旧状态走一遍流程）。 */
 function playlist_display_resync(call_id) {
 	if(typeof window === "undefined" || !window.IsVisible) return false;
 	if(typeof pman !== "undefined" && pman && pman.drop_done) return false;
@@ -6789,10 +6770,6 @@ function playlist_display_resync(call_id) {
 	try { g_focus_id = getFocusId(g_active_playlist); } catch (eF) { g_focus_id = 0; }
 	try { g_filterbox.clearInputbox(); } catch (eI) {}
 	callback_avoid_populate = true;
-	/* 换列表必须在这里同步重建：如果只排进 on_paint 队列，队列要等下一次
-	   重绘才执行，而切换瞬间恰恰没有重绘请求——表现就是“管理器里切了列表，
-	   正文停在旧列表上，点一下或滚一下才刷出来”。换列表是用户主动操作，
-	   一次同步 populate 的耗时可以接受。 */
 	try { brw.populate(true, call_id, false); } catch (eP) {}
 	try { brw.metadblist_selection = plman.GetPlaylistSelectedItems(g_active_playlist); } catch (eS) {}
 	if(properties.DropInplaylist) { try { pman.populate(false, false); pman.populate(false); } catch (eM) {} }
@@ -6818,8 +6795,6 @@ function on_playlists_changed() {
 				};
 			};
 		} else {
-			/* 锁定状态下列表被增删（Lxbox 会频繁建/删播放列表，索引会整体移位），
-			   ActivePlaylist 可能已经指向别的列表，而 g_active_playlist 还是旧值。 */
 			if(playlist_display_resync(7)) {
 				if(properties.DropInplaylist) pman.refresh_required = true;
 				return;
@@ -6830,10 +6805,6 @@ function on_playlists_changed() {
 	}
 };
 
-/* 切换列表后的重试：事件可能撞上 callback_avoid_populate 的 30ms 保护窗口，
-   或表格正在拖放（pman.drop_done）而被跳过。以前只是把它塞进 on_paint 队列，
-   没人请求重绘队列就一直不执行——表现就是“管理器里切了列表，正文不跟着变，
-   点一下或滚一下才刷出来”。这里改成短延时重试，最多 5 次，避免死循环。 */
 var sg_switch_retry_timer = false;
 var sg_switch_retry_count = 0;
 function sg_schedule_switch_retry(){
@@ -6851,11 +6822,6 @@ function on_playlist_switch() {
 			&& plman.ActivePlaylist != g_active_playlist) sg_schedule_switch_retry();
 		return;
 	}
-	/* 用户在播放列表管理器 / 表头下拉里激活了另一个列表（例如洛雪音源）：
-	   这里以用户的选择为准，不再被「锁定正在播放」挡回去排队，
-	   否则正文永远停在在播列表上，点击也就永远落在在播列表上。 */
-	/* 未锁定面板（BottomPlaylist）跟随系统激活列表；锁定面板（NowPlayingPlaylist）
-	   不跟随管理器切换——与原版脚本一致，原版锁定面板对 on_playlist_switch 不做任何事。 */
 	if(!(properties.lockOnNowPlaying || properties.lockOnPlaylistNamed!="") && window.IsVisible) {
 		if(playlist_display_resync(8)) { sg_switch_retry_count = 0; return; }
 		if(pman.drop_done) { sg_schedule_switch_retry(); return; }
@@ -6878,8 +6844,6 @@ function on_playlist_switch() {
 		sg_switch_retry_count = 0;
 		brw.repaint();
 	} else if(window.IsVisible) {
-		/* 锁定面板：管理器切列表不影响它，仍显示锁定的那个列表（原版行为）。
-		   Active != g_active 在这里属于正常状态，不重试不排队。 */
 		sg_switch_retry_count = 0;
 	} else {
 		set_update_function("on_playlist_switch()");
@@ -6976,7 +6940,7 @@ function on_item_focus_change(playlist, from, to) {
 				
 				if(focus_changes.collapse || focus_changes.scroll) { // if new focused track not totally visible, we scroll to show it centered in the panel
 					g_focus_row = brw.getOffsetFocusItem(g_focus_id);
-					if(g_focus_row < scroll/properties.rowHeight || g_focus_row > scroll/properties.rowHeight + brw.totalRowsVis - 0.1) {
+					if(brw.rowTop(g_focus_row) < scroll || brw.rowTop(g_focus_row) + brw.rowHeightAt(g_focus_row) > scroll + brw.h) {
 						brw.showFocusedItem(g_focus_row);
 						update_scrollbar = false;
 					};
@@ -7007,7 +6971,6 @@ function refreshPlaycountRow(handle) {
 	} catch (eR) { return false; }
 }
 function on_metadb_changed(metadbs, fromhook) {
-    /* 标签变了，古典分组的缓存必须作废，否则 work/album 改动不会立刻反映到分组 */
     sg_cls_handle_cache = {};
     sg_cls_cache = {};
     sg_gk_cache = {};
@@ -7094,9 +7057,13 @@ function on_focus(is_focused) {
 };
 
 function check_scroll(scroll___){
+    if(!isFinite(scroll___)) scroll___ = 0;
     scroll___ < 0 && (scroll___ = 0);
-    let g1 = brw.h - (brw.totalRowsVis * properties.rowHeight);
-    let end_limit = ((brw.rowsCount+properties.addedRows_end) * properties.rowHeight) - (brw.totalRowsVis * properties.rowHeight) - g1+brw.PaddingTop*2+properties.margin_bottom;
+    try { brw.buildRowTops(); } catch(eBT) {}
+    let sg_content = ((typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : ((brw.rowsCount+properties.addedRows_end) * properties.rowHeight))
+                   + properties.addedRows_end * properties.rowHeight;
+    let end_limit = sg_content - brw.h + brw.PaddingTop*2 + properties.margin_bottom;
+    if(end_limit < 0) end_limit = 0;
     scroll___ != 0 && scroll___ > end_limit && (scroll___ = end_limit);
     return scroll___;
 }
@@ -7126,11 +7093,6 @@ function stopFlashNowPlaying() {
 	cNowPlaying.flashescounter = 0;
 	cNowPlaying.flash = false;
 }
-/* ---------- 屏幕适配（高 DPI / 4K）
-   设置页「窗口外观 → 屏幕显示」发 ts_dpi_preset，这里只管自己两个行高属性：
-   大面板 / 迷你各有独立的固定像素行高，不跟字号走，所以要按比例乘一下；
-   字号由全局 set_font 负责，不走这条广播。
-   基准行高只在第一次适配时记下，还原时用它写回。 */
 function tsDpiRowApply(scale, restore) {
 	var items = [
 		{ scope: 'big',  prop: '大面板·默认行高', def: 30, lo: 10, hi: 140 },
@@ -7152,12 +7114,10 @@ function tsDpiRowApply(scale, restore) {
 		if (it.scope === 'big') properties_big.defaultRowHeight = n;
 		else properties_mini.defaultRowHeight = n;
 	}
-	/* 当前正在用的那份属性是副本，按当前布局重新读一次（和 Shift+滚轮同源） */
 	try {
 		properties.defaultRowHeight = parseInt(
 			window.GetProperty(propKey(layout_state.isEqual(1) ? 'mini' : 'big', 'defaultRowHeight'), 30), 10) || properties.defaultRowHeight;
 	} catch (eDP) {}
-	/* 收尾与 setRowHeight 那条路径完全一致 */
 	try {
 		get_font();
 		g_var_cache.resetAll();
@@ -7189,17 +7149,12 @@ function sgToggleGroupHeaders(target, fromAuto){
     if(!properties.showGroupHeaders) brw.collapseAll(false);
     brw.populate(is_first_populate = false, 3, false);
     brw.repaint();
-    /* 只有底部播放列表实例对外广播，正在播放列表/大面板/迷你都不参与 */
     if (sgIsBottomPlaylistInstance()) {
         try { window.NotifyOthers("showGroupHeaders_state_bottom", properties.showGroupHeaders); } catch(eSG1) {}
     }
 }
 function on_notify_data(name, info) {
-	/* 分组方式广播放在最前面：它必须到达每一个播放列表面板（BottomPlaylist / NowPlayingPlaylist），
-	   不能被后面任何提前返回的分支挡掉；出错也只影响这一条，不连累其它通知。 */
 	if (name === "groupTemplate_set") {
-		/* 表头上的「古典」开关只对应底部播放列表：NowPlayingPlaylist 保持它自己的分组方式，
-		   否则右侧“正在播放”列表会被一起换成分组模板。 */
 		if (sgIsBottomPlaylistInstance()) {
 			try { sgSetGroupTemplate(info ? sgClassicalTemplateIndex() : 0, 6, true); }
 			catch (eGroupTpl) {
@@ -7214,12 +7169,9 @@ function on_notify_data(name, info) {
 		}
 		return;
 	}
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "ts_dpi_preset":
@@ -7279,9 +7231,6 @@ function on_notify_data(name, info) {
 			on_font_changed();
 		break;
 		case "g_avoid_on_metadb_changed":
-			/* 这个标志只有 on_metadb_changed 会复位。如果发消息的一方后面
-			   并没有真的触发 metadb 变化，标志就永远为 true，之后所有元数据
-			   更新都会被吞掉。加个超时兜底，最多抑制 1.5 秒。 */
 			g_avoid_on_metadb_changed = true;
 			if (timers.avoidMetaChanged) clearTimeout(timers.avoidMetaChanged);
 			timers.avoidMetaChanged = setTimeout(function() {
@@ -7618,7 +7567,8 @@ function on_drag_over(action, x, y, mask) {
 			if(!cScrollBar.timerID) {
 				cScrollBar.timerID = setInterval(function () {
 					on_mouse_wheel(-1);
-					if(scroll >= ((brw.totalRows - brw.totalRowVisible) * properties.rowHeight)) {
+					var sg_wheel_end = ((typeof brw.contentH == 'number' && brw.contentH > 0) ? brw.contentH : ((brw.totalRows - brw.totalRowVisible) * properties.rowHeight)) - brw.h;
+					if(scroll >= sg_wheel_end) {
 						window.ClearInterval(cScrollBar.timerID);
 						cScrollBar.timerID = false;
 						brw.buttonclicked = false;
@@ -7811,9 +7761,6 @@ function on_init() {
 	g_cursor = new oCursor();
 	g_tooltip = new oTooltip();
 
-    /* g_active_playlist 这时候还是 null，直接拿它去问 plman 焦点索引、或者丢给
-       oBrowser 构造函数里的 GetPlaylistSelectedItems，一旦抛异常 on_init 就断在
-       这里，brw 永远建不出来——整个面板会彻底没反应。先兜一个有效值。 */
     if (g_active_playlist === null || g_active_playlist < 0) {
         g_active_playlist = (plman.ActivePlaylist >= 0) ? plman.ActivePlaylist : 0;
     }
@@ -7827,6 +7774,12 @@ function on_init() {
     if(fb.IsPlaying) playing_track_playcount = TF.play_count.Eval();
 	g_total_seconds =  properties.tf_total_seconds.Eval(true);
 	on_playback_dynamic_info_track();
+
+    if (sgIsBottomPlaylistInstance()) {
+        setTimeout(function () {
+            try { window.NotifyOthers("autoGroup_query_header", true); } catch (eAGQH) {}
+        }, 0);
+    }
 };
 
 on_init();

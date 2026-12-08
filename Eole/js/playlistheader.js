@@ -1,7 +1,4 @@
-﻿/* 本面板使用 Direct2D 渲染：必须放在脚本最前面、任何 gdi.Font/gdi.Image 之前，
-   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
-   字形悬停圆（EA3B）依赖 D2D 的颜色 alpha，GDI 的 DrawText 会把 alpha 丢掉。 */
-window.DrawMode = 1;
+﻿window.DrawMode = 1;
 
 var properties = {
 	panelName: 'playlistheader',
@@ -13,7 +10,7 @@ var properties = {
 	showStats: window.GetProperty("显示·统计", true),
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
     filtred_playlist_idx: window.GetProperty("属性·筛选结果播放列表索引", -1),		
-	panelFontAdjustement: -2,     /* 各自 -1：-1 → -2（最小档） */
+	panelFontAdjustement: -2,      
 	TFsorting: window.GetProperty("主面板·播放列表排序格式","")
 }
 
@@ -24,19 +21,14 @@ var showTitleTooltip = false;
 var g_pinfo = null;
 var margin_left=28;
 var rightpadding=6;
-/* 「分组标题」切换按钮状态：由播放列表面板广播 showGroupHeaders_state 回传，
-   这里只做缓存，用于画开/关两态。 */
 var sgState = window.GetProperty("主面板·分组标题状态", true);
-/* 「古典分组」切换按钮状态：由播放列表面板广播 groupTemplate_state 回传（0=按专辑（默认），1=按专辑（古典）） */
 var sgClassical = window.GetProperty("主面板·古典分组状态", false);
-/* 药丸开关几何：左侧文字 + 右侧 38×18 胶囊轨道，滑块直径 12 */
 var sgSwitchW = 38, sgSwitchH = 18, sgSwitchArc = 9, sgSwitchGap = 6, sgKnobD = 12, sgKnobPad = 3;
 var sgLabelW = 28, sgLabelTxt = "分组";
 var sgTemplateLabelW = 28, sgTemplateLabelTxt = "乐章";
 var sgAutoLabelW = 28, sgAutoLabelTxt = "自动";
 var sgToggleW = 72, sgToggleH = 22, sgToggleShift = 24, sgToggleGap = 10;
 var sgTemplateToggleW = 72, sgAutoToggleW = 72;
-/* 自动分组：默认关闭，只控制 BottomPlaylist；NowPlayingPlaylist 不跟随 */
 var sgAuto = window.GetProperty("主面板·自动分组状态", false);
 var sgTemplateRetry1 = false, sgTemplateRetry2 = false;
 var sgToggleNeedRebuild = true;
@@ -50,10 +42,8 @@ function get_colors() {
 	refreshGroupToggleBtn();
 	if (typeof buttons !== 'undefined' && buttons && buttons.groupToggle) positionButtons();
 } get_colors();
-/* ===== 分组标题切换按钮：文字“分组” + 药丸开关（开=轨道填充、滑块靠右；关=灰轨道、滑块靠左） =====
-   不做预渲染图，直接在 draw 里用 FillRoundRect/FillEllipse 画；宽度按字体实际宽度算，紧随主题字体变化。 */
 function setGroupToggleBtn() {
-	var px_h = 22;                       /* 按钮高度，文字仍按 plus2 字号排 */
+	var px_h = 22;                        
 	var fnt = null;
 	try {
 		if (typeof g_fname !== 'undefined' && g_fname) fnt = g_font.plus2;
@@ -68,7 +58,6 @@ function setGroupToggleBtn() {
 		wl = gtm.CalcTextWidth(sgLabelTxt, fnt);
 		wl2 = gtm.CalcTextWidth(sgTemplateLabelTxt, fnt);
 		wl3 = gtm.CalcTextWidth(sgAutoLabelTxt, fnt);
-		/* 按钮整体右移 2 个字距（即“分组”二字宽） */
 		w_shift = gtm.CalcTextWidth(sgLabelTxt, fnt);
 		tmp.ReleaseGraphics(gtm);
 	} catch (eMW) { wl = 0; w_shift = 0; wl2 = 0; wl3 = 0; }
@@ -79,9 +68,7 @@ function setGroupToggleBtn() {
 	sgLabelW = wl;
 	sgTemplateLabelW = wl2;
 	sgAutoLabelW = wl3;
-	/* 偏移量不参与按钮自身宽度，但绘制时以自增后的 x 为准 */
 	sgToggleShift = w_shift;
-	/* 总宽 = 文字 + 间距 + 轨道 */
 	sgToggleW = sgLabelW + sgSwitchGap + sgSwitchW;
 	if (!isFinite(sgToggleW) || sgToggleW < 40) sgToggleW = 72;
 	sgTemplateToggleW = sgTemplateLabelW + sgSwitchGap + sgSwitchW;
@@ -131,8 +118,6 @@ buttons = {
         try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT0) {}
         refreshTemplateToggleBtn();
         window.Repaint();
-        /* 真正切分组方式是各播放列表面板：BottomPlaylist 与 NowPlayingPlaylist 都要切。
-           目标面板可能正忙着重建立表而丢掉这次通知，所以隔一会儿再补发两次。 */
         var sgSendTemplateState = function () {
             try { window.NotifyOthers("groupTemplate_set", sgClassical); } catch (eSGT1) {}
         };
@@ -162,8 +147,6 @@ buttons = {
     },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },{ glyph: 0xE70D, size: 20, Width: 28, Height: 28 },ButtonStates.normal,224),
 }
 
-/* 文字 + 药丸开关自绘：开态轨道填充主题强调色、滑块靠右；关态灰轨道、滑块靠左。
-   两个开关（分组标题 / 古典分组）共用这套画法，只是文字与状态不同。 */
 function sgDrawPillToggle(gr, btn, label, label_w, on) {
 	if (btn.state == ButtonStates.hide) return;
 	var hovered = (btn.state == ButtonStates.hover);
@@ -172,18 +155,16 @@ function sgDrawPillToggle(gr, btn, label, label_w, on) {
 	/* DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX */
 	gr.DrawText(label, g_font.plus2, colors.normal_txt, tx, ty, label_w, th,
 		0x00000004 | 0x00000020 | 0x00000010);
-	/* 轨道 */
 	var x0 = tx + label_w + sgSwitchGap;
 	var y0 = ty + Math.round((th - sh) / 2);
 	var track_col;
 	if (on) {
-		track_col = colors.selected_bg;                       /* 主题强调色（深浅布局都定义了） */
+		track_col = colors.selected_bg;                        
 	} else {
 		track_col = properties.darklayout ? GetGrey(255, hovered ? 78 : 46) : GetGrey(0, hovered ? 78 : 46);
 	}
 	try { gr.SetSmoothingMode(2); } catch (eSM0) {}
 	gr.FillRoundRect(x0, y0, sgSwitchW, sh, arc, arc, track_col);
-	/* 滑块：纯白，深浅主题上都立得住；轨道内上下左右留 sgKnobPad */
 	var kd = sgKnobD;
 	var kx = on ? x0 + sgSwitchW - sgKnobPad - kd : x0 + sgKnobPad;
 	var ky = y0 + Math.round((sh - kd) / 2);
@@ -200,9 +181,6 @@ buttons.autoToggle.draw = function (gr) {
 	sgDrawPillToggle(gr, this, sgAutoLabelTxt, sgAutoLabelW, sgAuto);
 };
 
-/* 「设置...」按钮：图标仍是自绘的三个方点（与原 23×23 位图同样的 2px/5px 间距），
-   悬停时在下面垫一个 Segoe Fluent Icons 的 CircleFill（EA3B）字形做半透明圆——与控制栏同一套做法。
-   圆的字号 = 按钮短边 × 0.88；深色 255/50、浅色 0/27，按下再加一档（80/45）。 */
 var PH_HOVER_CIRCLE_GLYPH = '\uEA3B';
 var PH_HOVER_CIRCLE_SCALE = 0.88;
 var g_ph_circle_fonts = {};
@@ -220,7 +198,6 @@ function phDrawHoverCircle(gr, btn) {
 	var col;
 	if (btn.state == ButtonStates.down) col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
 	else col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
-	/* 矩形只负责居中；放大到容得下字形布局盒，避免圆被按钮矩形裁掉上下边 */
 	var box = Math.ceil(Math.max(px * 1.6, btn.w, btn.h));
 	var cx = btn.x + btn.w / 2, cy = btn.y + btn.h / 2;
 	gr.DrawText(PH_HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
@@ -242,7 +219,6 @@ buttons.Settings.draw = function (gr) {
 };
 
 function positionButtons(){
-	/* 图标随 Ctrl+滚轮 与文字同步缩放，命中区同比放大 */
 	var ui_s = phUiScale();
 	var hdr_icon = Math.max(18, Math.round(26 * ui_s));
 	var glyph_size = Math.max(11, Math.round(18 * ui_s));
@@ -257,7 +233,6 @@ function positionButtons(){
 	var filters_glyph = { glyph: 0xE70D, size: glyph_size, Width: hdr_icon, Height: hdr_icon };
 	buttons.filtersToggle.N_img = filters_glyph;
 	buttons.filtersToggle.H_img = filters_glyph;
-	/* 三个胶囊按可见状态重新排；隐藏的不占位 */
 	var bx = 1;
 	buttons.groupToggle.y = Math.round((wh - sgToggleH) / 2);
 	buttons.templateToggle.y = buttons.groupToggle.y;
@@ -274,7 +249,6 @@ function positionButtons(){
 		buttons.autoToggle.x = bx;
 		bx = buttons.autoToggle.x + sgAutoToggleW + sgToggleGap;
 	}
-	/* 标题文字起点跟随最后一个可见开关 */
 	margin_left = bx + 8;
 	buttons.groupToggle.state = properties.showGroupToggle ? ButtonStates.normal : ButtonStates.hide;
 	buttons.templateToggle.state = properties.showTemplateToggle ? ButtonStates.normal : ButtonStates.hide;
@@ -298,7 +272,6 @@ var TF = {
 	artist: "$if(%length%,%artist%,'流媒体')",
 	album: "$if2(%album% ['('%date%')'],$if(%length%,'单曲','网络电台'))",
 	date: "$if2($year(%date%),)",
-	/* 真实专辑键：专辑名 + 专辑艺术家；缺失时退回文件路径，避免所有单曲并成一张 */
 	album_key: "$if2(%album% ^^ %album artist%,$if2(%path%,'?'))",
 }
 TF.genre_artist_album_date = TF.genre + ' ^^ ' + TF.artist + ' ^^ ' + TF.album + ' ^^ ' + TF.date;
@@ -318,7 +291,6 @@ function phGlyphFont(size) {
 	return buttonGlyphFont(size);
 }
 
-/* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化；图标按同一倍率缩放。 */
 function phUiScale() {
 	var fs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 12;
 	var adj = (globalProperties && globalProperties.fontAdjustement) || 0;
@@ -740,9 +712,6 @@ function draw_menu(x, y) {
 	case (idx == 3011):
 		plman.SortByFormat(plman.ActivePlaylist,"");
 		break;
-    case (idx == 4960): case (idx == 4961): case (idx == 4962): case (idx == 4970):
-		toggleHeaderVisible(idx);
-        break;
     case (idx == 4989):
 		toggleHeaderVisible(4989);
         break;
@@ -1048,7 +1017,6 @@ function on_size(w, h) {
 
 
 function on_paint(gr) {
-	/* include 阶段主题字体还没就绪，首帧补建一次文字按钮 */
 	if (sgToggleNeedRebuild) {
 		try {
 			if (typeof g_fname !== 'undefined' && g_fname) {
@@ -1064,7 +1032,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则列表头和按钮会叠出重影 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -1254,7 +1221,7 @@ function on_mouse_mbtn_down(x, y, mask) {
 }
 function on_mouse_lbtn_dblclk(x,y){
     var b = chooseButton(x, y);
-    if (b && (b.text === "groupToggle" || b.text === "templateToggle")) return;   /* 双击切换按钮不要顺带播放第一首 */
+    if (b && (b.text === "groupToggle" || b.text === "templateToggle")) return;    
     plman.ExecutePlaylistDefaultAction(plman.ActivePlaylist,0);
 }
 function on_playback_new_track(metadb) {
@@ -1266,8 +1233,6 @@ function on_playback_stop(reason) {
 }
 
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
@@ -1302,7 +1267,6 @@ function on_notify_data(name, info) {
 			window.SetProperty("全局·字体调整", globalProperties.fontAdjustement),
 			get_font();
 			themeRebuildImages();
-			/* 字体族变了，组头/分组切换按钮的文字宽度要重测，否则按钮错位 */
 			setGroupToggleBtn();
 			refreshGroupToggleBtn();
 			if (typeof buttons !== 'undefined' && buttons && buttons.groupToggle) positionButtons();
@@ -1373,6 +1337,9 @@ function on_notify_data(name, info) {
 			refreshGroupToggleBtn();
 			window.Repaint();
 		break;
+		case "autoGroup_query_header":
+			try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGQH) {}
+		break;
 		case "autoGroup_state_bottom":
 			sgAuto = !!info;
 			try { window.SetProperty("主面板·自动分组状态", sgAuto); } catch (eSGA2) {}
@@ -1380,7 +1347,6 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 		case "groupTemplate_state":
-			/* 播放列表面板回传的真实分组方式：info 为 {index, classical}，也兼容直接传布尔 */
 			if (info && typeof info === 'object') sgClassical = !!info.classical;
 			else sgClassical = !!info;
 			try { window.SetProperty("主面板·古典分组状态", sgClassical); } catch (eSGT2) {}
@@ -1396,13 +1362,11 @@ function on_init(){
 	g_pinfo = new playlistInfo();
 	g_pinfo.refresh_needed = 4;
 	positionButtons();
-	/* 问一次播放列表面板的真实状态，按钮才不会和面板脱节 */
 	try { window.NotifyOthers("showGroupHeaders_query", true); } catch (eSGQ) {}
 	try { window.NotifyOthers("groupTemplate_query", true); } catch (eGTQ) {}
-	try { window.NotifyOthers("autoGroup_query", true); } catch (eAGQ) {}
-	/* 播放列表面板可能比表头晚加载，补发一次已保存的自动状态 */
-	if (sgAuto) setTimeout(function(){
-		try { window.NotifyOthers("autoGroup_set", true); } catch (eAGS) {}
+	try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS0) {}
+	setTimeout(function(){
+		try { window.NotifyOthers("autoGroup_set", !!sgAuto); } catch (eAGS) {}
 	}, 400);
 }
 on_init();

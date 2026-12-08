@@ -1,13 +1,4 @@
 ﻿var theme_name = "eole";
-// 重新加载当前面板。
-// 说明：
-// 1. 不再给 window.Reload 装“空实现”兜底——那会把组件原生接口永久顶掉，导致此后所有
-//    「重新加载」都静默失效，且无法恢复。
-// 2. 组件原生右键菜单里的「重载」是 C++ 内部命令，没有暴露成 JS 命令，脚本里调不到；
-//    但组件另外提供了 window.SetProperties(values, reload_panel=true)：把当前属性原样
-//    写回去再让组件重载脚本，既不改动任何设置，又能借用它的 reload_panel 参数。
-// 3. 在右键菜单的 TrackPopupMenu 回调里同步重载，组件可能忽略，因此延后一拍执行。
-// 4. 失败不再静默：写入 foobar 控制台；两条通道都不可用时额外弹一次提示。
 var _reloadFailNotified = false;
 function _reloadPanelNow(clear) {
 	if (typeof window.Reload === 'function') {
@@ -18,7 +9,7 @@ function _reloadPanelNow(clear) {
 		try {
 			var props = null;
 			try { props = window.GetProperties(); } catch (eGet) { props = null; }
-			if (props && typeof props.forEach === 'function') window.SetProperties(props, true); // 原样写回，只触发重载
+			if (props && typeof props.forEach === 'function') window.SetProperties(props, true);
 			else window.SetProperties(new Map(), true);
 			return "SetProperties";
 		} catch (eMap) {
@@ -52,8 +43,6 @@ function reloadPanelSafe(clear) {
 }
 var ProfilePath = fb.ProfilePath;
 var skin_global_path = ProfilePath + "Eole";
-/* jsplitter 自带示例图：fb.ComponentPath 正常时指向 user-components(-x64)\foo_uie_jsplitter，
-   为空时按 x64 / x86 两个组件目录探测。占位图直接用示例原图，不缩放。 */
 var g_theme_jspl_images_path = null;
 function themeJsplImagesPath() {
 	if (g_theme_jspl_images_path !== null) return g_theme_jspl_images_path;
@@ -111,8 +100,6 @@ var globalProperties = {
 	tooltip_delay:500,
 	tooltip_button_delay:500,
 	fontAdjustement_min:-5,
-	/* 上限放到 +20：4K/200% 屏要字号×2（基准 14 号需要 +14），原来钳在 +5
-	   会把「一键适配」卡在半路。Ctrl+滚轮仍是一档一档加减，语义不变。 */
 	fontAdjustement_max:20,
     fontAdjustement: window.GetProperty("全局·字体调整", 0),
 	mem_solicitation:window.GetProperty("全局·内存占用策略", 0),
@@ -143,10 +130,6 @@ var globalProperties = {
 	ResizeQLY: 0,
 	use_ratings_file_tags: ReadRatingMode()
 }
-/* 评级保存模式：eole-settings\RATINGMODE_0 = 播放统计数据库（默认），RATINGMODE_1 = 文件标签。
-   一个键一个文件，和 eole-settings 其它状态同一命名习惯；只在切换时写，缺失时按默认
-   （数据库）重建——宁可写库，也不要在用户不知情时去改音频文件。
-   两个文件同时存在说明上次切换中途退出：以“数据库”优先。 */
 function RatingModeDir(){ return fb.ProfilePath + "Eole\\eole-settings\\"; }
 function RatingModeFile(use_file_tags){ return RatingModeDir() + "RATINGMODE_" + (use_file_tags ? "1" : "0"); }
 function ReadRatingMode(){
@@ -164,8 +147,6 @@ function WriteRatingMode(use_file_tags){
 		if (utils.FileTest(drop, 'e')) { try { g_files.DeleteFile(drop); } catch(eD) {} }
 	} catch(eWM) {}
 }
-/* 切到“文件标签”前的确认：评级会写进音频文件本身，且无法撤销。
-   返回 true = 用户确认。utils.MessageBox 没有时退回 WScript，两者都失败按取消处理。 */
 function ConfirmRatingFileMode(){
 	var msg = '切换后，评级会写入音频文件的 RATING 标签，不再写播放统计数据库。\n\n这会改动音频文件本身，且无法撤销。确定切换？';
 	var r = 7;
@@ -270,7 +251,7 @@ var GLOBAL_PARAM_KEY = {
 function setGlobalParameter(parameter_name, parameter_value, notify_others){
 	var notify_others = typeof notify_others !== 'undefined' ? notify_others : false;	
 	window.SetProperty(GLOBAL_PARAM_KEY[parameter_name] || ("全局·通用" + parameter_name), parameter_value);
-	eval("globalProperties."+parameter_name+" = "+parameter_value);
+	globalProperties[parameter_name] = parameter_value;
 	if(notify_others) window.NotifyOthers("setGlobalParameter",Array(parameter_name,parameter_value));
 	if(parameter_name=="keepProportion") {
 g_image_cache.resetCache();
@@ -794,7 +775,6 @@ function chooseMemorySettings(title, top_msg, bottom_msg, dialog_name, inter_tex
 			}
 			if(panels_reload){
 				window.NotifyOthers("WSH_panels_reload",true);
-				/* 面板重载后不会自己回到布局位置，必须显式请求一次重排 */
 				window.NotifyOthers("eole_layout", true);
 			}
 		}
@@ -1161,12 +1141,6 @@ function get_colors_global(){
 	}
 		applyDuiColours();
 }
-/* 壁纸关闭时整套配色改读 foobar2000 宿主颜色：
-     DUI  text=0 / background=1 / highlight=2 / selection=3
-     CUI  text=0 / selection_text=1 / inactive=2 / background=3 / selection=4
-   以前这里是写死的灰阶，壁纸一关就跟宿主配色完全脱节，用户自定义的 DUI
-   颜色看不到任何效果。壁纸开着时仍用原灰阶——那张壁纸才是主色。
-   背景/文字/高亮/选中四项取宿主值，其余（行底、分隔线、滚动条）由它们混出。 */
 function applyDuiColours() {
 	var on = true;
 	try {
@@ -1198,8 +1172,6 @@ function applyDuiColours() {
 
 	colors.normal_bg = 0xff000000 | bg;
 	colors.lightgrey_bg = blendColors(bg, fg, 0.04);
-	/* 隔行不压深浅：DUI 是一整块底色，斑马纹只会显得脏。这里用背景本身，
-	   不用全透明——smoothplaylistmanager 的分组头背景和 1px 分隔线也吃这个色。 */
 	colors.alternate_row = 0xff000000 | bg;
 	colors.selected_item_bg = blendColors(bg, se, 0.18);
 	colors.selected_item_line = blendColors(bg, se, 0.38);
@@ -1447,10 +1419,6 @@ oUIHacks = function () {
     this.EnableSizing = function () {};
     this.DisableSizing = function () {};
     
-    /* 伪标题栏只走 fb.Window.SetPseudoCaption（uie_jsplitter 原生路径）：
-       拖动是货真价实的系统移动循环，Win11 贴靠/分屏自然生效。
-       边框/标题栏样式不在这里写死：由标题栏的「边框开关」统一管理
-       （title_bar.js 的 chromeApply），否则一开边框就会被这里按回无边框。 */
     this.SetPseudoCaption = function (x, y, w, h) {
         if (!this.useNative) return;
         try { fb.Window.SetPseudoCaption(x, y - 2, w, h, true); }
@@ -1478,17 +1446,12 @@ oUIHacks = function () {
     };
 
     this.setMainWindowState = function (v) {
-        /* 统一走 fb.Window 的 Maximize/Minimize/Restore：最小化发的是真正的
-           SC_MINIMIZE，foobar2000 的「最小化到通知区域」偏好才能生效。 */
         if (!this.useNative) return;
         if (v === 2) fb.Window.Maximize();
         else if (v === 1) fb.Window.Minimize();
         else fb.Window.Restore();
     };
 
-    /* 窗口尺寸限制：JSplitter 4.4.2 把这些搬到了 fb.Window（FbWindow）
-       ——MinSize/MinWidth/MaxSize/MaxWidth…，旧 foo_ui_hacks 的这组接口已不存在。
-       这里直连 fb.Window，值写进去就立即生效（文档：开启 MaxSize 会立刻按 MaxWidth 夹一次）。 */
     this.enableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = true; } catch (e) {} };
     this.disableMinSize = function () { try { if (fb.Window) fb.Window.MinSize = false; } catch (e) {} };
     this.setMinWidth = function (v) {
@@ -1522,24 +1485,9 @@ oUIHacks = function () {
 
 var g_uihacks = new oUIHacks();
 
-/* ===== 窗口级设置：单一状态 + 全量幂等应用 =====
-   状态文件：<profile>\Eole\eole-settings\WINDOWCHROME.cfg
-     frame / menu / status ：原生边框与标题栏 / 菜单栏 / 状态栏
-     minw / minh           ：完整布局下主窗口最小尺寸
-     mini_minw / mini_minh ：迷你布局下的最小尺寸
-     mini                  ：当前是否迷你布局（由布局脚本写入）
-   规则：
-     · 标题栏和主题设置页都可以写同一批键，但只能通过 winCfgSync(mutator) 改——
-       读盘、改、落盘、应用都在同一个同步块里完成，不存在「读到旧值再写回去」的窗口期。
-     · 应用是全量的：算出有效值后逐项与上次生效值比较，相同就直接跳过。所以多个面板
-       交替写同一批键不会互相顶，也不会因为改菜单栏引起尺寸变化而反复重排。
-     · 迷你布局下菜单栏/状态栏强制隐藏、最小尺寸换成 mini_*：这是唯一的「解释层」，
-       面板写进去的原始值都还在文件里，退出迷你自动恢复。 */
 function winCfgPath() {
 	return fb.ProfilePath + 'Eole\\eole-settings\\WINDOWCHROME.cfg';
 }
-/* 多值 cfg 的写入方式：先写 .tmp、读回校验、再替换正式文件。
-   utils.WriteTextFile 是“截断再写”，中途失败会留下半截 JSON，解析失败就整份设置回默认。 */
 function writeCfgAtomic(path, text) {
 	try {
 		var tmp = path + '.tmp';
@@ -1594,9 +1542,6 @@ function winCfgWriteRaw(st) {
 		}));
 	} catch (e) {}
 }
-/* 只登记不应用：给那些「必须在某一刻立刻写 fb.Window」的时序性代码用
-   （标题栏切迷你/完整时的动态最小高度）。值先记进共享状态，保证状态文件不会和
-   实际窗口参数打架；应用动作仍由调用方自己做，避免二次 apply 打乱它的时序。 */
 function winCfgNote(patch) {
 	try {
 		var s = winCfgRead();
@@ -1607,7 +1552,7 @@ function winCfgNote(patch) {
 		}
 		if (!changed) return;
 		winCfgWriteRaw(s);
-		winCfgAppliedSig = "";   /* 下次 winCfgApply 允许重新对比并压一次 */
+		winCfgAppliedSig = "";    
 	} catch (e) {}
 }
 var winCfgAppliedSig = "";
@@ -1635,8 +1580,6 @@ function winCfgApply(st) {
 		fb.Window.MinHeight = eff.minh;
 		fb.Window.MinSize = true;
 	} catch (e4) {}
-	/* 换 FrameStyle 会让整窗重排：120ms 后再压一次，把被 DUI 顶回来的菜单栏/状态栏
-	   和自己顶回去，并重算伪标题栏拖动区。用一次性标记防止无限循环。 */
 	if (!winCfgRecheck) {
 		winCfgRecheck = setTimeout(function () {
 			winCfgRecheck = 0;
@@ -1648,7 +1591,6 @@ function winCfgApply(st) {
 	}
 	return eff;
 }
-/* 唯一写入入口：读盘 → 让调用者改 → 有变化才落盘 → 全量应用 */
 function winCfgSync(mutator) {
 	var s = winCfgRead();
 	var before = JSON.stringify(s);
@@ -1662,7 +1604,6 @@ function hideDuiBars() {
 	winCfgApply(winCfgRead());
 }
 
-/* 一次性把老格式（只有 frame/menu/status 三键）补齐成完整状态，之后文件就是唯一事实。 */
 function winCfgEnsureSchema() {
 	try {
 		var t = utils.ReadTextFile(winCfgPath());
@@ -1680,10 +1621,6 @@ hideDuiBars();
 window.SetTimeout(hideDuiBars, 300);
 window.SetTimeout(hideDuiBars, 1500);
 
-/* ===== 兼容层：旧的 chromeRead / chromeApply =====
-   标题栏和主题设置页都是「先读一份状态、改一项、再整体交回来」的写法。
-   这里把交回来的那几个键合并到盘上最新状态（而不是整体覆盖），于是两个面板写同一批键
-   也不会把对方刚改的值顶掉。 */
 function chromeRead() {
 	var s = winCfgRead();
 	return { frame: !!s.frame, menu: !!s.menu, status: !!s.status };
@@ -1933,7 +1870,6 @@ function setMemoryUsageGlobally(mem_solicitation){
 	} catch (e) {}
 	window.NotifyOthers("MemSolicitation",globalProperties.mem_solicitation);
 	window.NotifyOthers("WSH_panels_reload",true);
-	/* 面板重载后不会自己回到布局位置，必须显式请求一次重排 */
 	window.NotifyOthers("eole_layout", true);
 }
 function setCoverCacheMaxWidthGlobally(covercache_max_mwith){
@@ -2011,54 +1947,6 @@ var IDC_SIZEWE = 32644;
 var IDC_HAND = 32649;
 var IDC_HELP = 32651;
 
-var vb = {};
-vb.Function = function (func) {
-    return function () {
-        return vb.Function.eval.call(this, func, arguments);
-    };
-};
-
-vb.Function.eval = function (func) {
-    var args = Array.prototype.slice.call(arguments[1]);
-    for (var i = 0;
-    i < args.length;
-    i++) {
-        if (typeof args[i] != 'string') {
-            continue;
-        };
-        args[i] = args[i].replace(/"/g, '" + Chr(34) + "') ;
-		args[i] = '"' + args[i].replace(/\n/g, '" + Chr(13) + "') + '"';
-    };
-    var vbe = new ActiveXObject('ScriptControl');
-    vbe.Language = 'VBScript';
-    return vbe.Eval(func + '(' + args.join(', ') + ')');
-};
-
-var MsgBox = vb.Function('MsgBox');
-vb.OKOnly = 0;
-vb.OKCancel = 1;
-vb.AbortRetryIgnore = 2;
-vb.YesNoCancel = 3;
-vb.YesNo = 4;
-vb.RetryCancel = 5;
-vb.Critical = 16;
-vb.Question = 32;
-vb.Exclamation = 48;
-vb.Information = 64;
-vb.DefaultButton1 = 0;
-vb.DefaultButton2 = 256;
-vb.DefaultButton3 = 512;
-vb.DefaultButton4 = 768;
-vb.ApplicationModal = 0;
-vb.SystemModal = 4096;
-vb.OK = 1;
-vb.Cancel = 2;
-vb.Abort = 3;
-vb.Retry = 4;
-vb.Ignore = 5;
-vb.Yes = 6;
-vb.No = 7;
-
 var KMask = {
     none: 0,
     ctrl: 1,
@@ -2098,10 +1986,6 @@ FontTypeCUI = {
     items: 0,
     labels: 1
 };
-/* 这里原本还有第二份 ColorTypeCUI，注释写着「Used in window.GetColourDUI()」，
-   但键值照抄了 CUI 的那套（background:3），而且同名变量重复赋值会覆盖上面那份。
-   全仓库没有任何引用点，直接删掉，免得以后有人照着它把 DUI 的背景又写成 3。
-   DUI 的正确编号：0 text / 1 background / 2 highlight / 3 selection。 */
 // Used in window.GetFontDUI()
 FontTypeDUI = {
     defaults: 0,
@@ -2267,13 +2151,11 @@ function getBlue(color) {
     return (color & 0xff);
 };
 function setAlpha(color, alpha) {
-	/* 先取无符号低 24 位 RGB：兼容传入带 alpha 字节的颜色，避免相减变负后有符号移位取错通道。 */
 	var d = (color >>> 0) & 0xffffff;
 	return RGBA(d >> 16, (d >> 8) & 0xFF, d & 0xFF, alpha);
 };
 function blendColors(c1, c2, factor) {
 	// When factor is 0, result is 100% color1, when factor is 1, result is 100% color2.
-	// 直接取位，避免每次混合都创建两个 [r,g,b] 临时数组；掩码兜底带 alpha 的输入。
 	var d1 = (c1 >>> 0) & 0xffffff;
 	var d2 = (c2 >>> 0) & 0xffffff;
 	var r1 = d1 >> 16, g1 = (d1 >> 8) & 0xFF, b1 = d1 & 0xFF;
@@ -2282,6 +2164,62 @@ function blendColors(c1, c2, factor) {
 	var g = Math.round(g1 + factor * (g2 - g1));
 	var b = Math.round(b1 + factor * (b2 - b1));
 	return (0xff000000 | (r << 16) | (g << 8) | (b));
+};
+function coverSchemeExtract(img, dark) {
+    coverSchemeExtract.lastErr = "";
+    if (!isImage(img)) { coverSchemeExtract.lastErr = "没有可用封面图"; return null; }
+    var size = 15, sc = null;
+    try {
+        if (typeof img.GetThemeColourSchemeJSON === 'function') {
+            var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
+            if (cs && typeof cs === 'object' && Object.keys(cs).length) {
+                var bgc = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
+                var hlc = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
+                if (((hlc ^ bgc) & 0xffffff) === 0)
+                    hlc = blendColors(bgc, dark ? 0xffffffff : 0xff000000, 0.35);
+                return { hl: hlc >>> 0, bg: bgc >>> 0, route: "主题配色方案", err: "" };
+            }
+            coverSchemeExtract.lastErr = "GetThemeColourSchemeJSON 返回空对象（这张图算不出配色）";
+        } else {
+            coverSchemeExtract.lastErr = "本机没有 GetThemeColourSchemeJSON";
+        }
+    } catch (eCS1) { coverSchemeExtract.lastErr = "GetThemeColourSchemeJSON 出错：" + eCS1; }
+    try {
+        if (typeof img.GetColourSchemeJSON === 'function') {
+            var arr = JSON.parse(img.GetColourSchemeJSON(size));
+            if (arr && arr.length) {
+                var hl2 = (arr[0].col >>> 0) & 0xffffff;
+                for (var ai = 0; ai < arr.length && ai < 8; ai++) {
+                    var a0 = RGB2HSL(arr[ai].col >>> 0);
+                    if (a0.L > 12 && a0.L < 92 && a0.S > 12) {
+                        hl2 = (arr[ai].col >>> 0) & 0xffffff;
+                        break;
+                    }
+                }
+                hl2 |= 0xff000000;
+                var bg2 = blendColors(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
+                return { hl: hl2 >>> 0, bg: bg2 >>> 0, route: "调色板频次", err: "" };
+            }
+            coverSchemeExtract.lastErr = "GetColourSchemeJSON 返回空数组";
+        }
+    } catch (eCS2) { coverSchemeExtract.lastErr = "GetColourSchemeJSON 出错：" + eCS2; }
+    return null;
+}
+function coverSchemeTop(img, dark) {
+    var sc = coverSchemeExtract(img, dark);
+    if (!sc) return 0;
+    var th = RGB2HSL(sc.hl);
+    var hh = th.H, topS = th.S, topL = th.L;
+    if (topS < 10) topS = 0;
+    else topS = Math.min(100, Math.max(45, topS));
+    if (dark) {
+        if (topL < 58) topL = 58;
+        if (topL > 95) topL = 95;
+    } else {
+        if (topL > 42) topL = 42;
+        if (topL < 8) topL = 8;
+    }
+    return HSL2RGB(hh, topS, topL);
 };
 oGenreCache = function () {
     this.genreList = Array();
@@ -2470,8 +2408,6 @@ function showNowPlaying(force){
 		else window.NotifyOthers("FocusOnNowPlayingForce",fb.GetNowPlaying());
 	}
 }
-/* SMP 2.3 起上下文命令必须写完整路径，foo_playcount 的评级菜单在 “播放统计信息/等级” 下
-   （英文界面为 “Playback Statistics/Rating”）。这里把中英文路径都试一遍。 */
 function ratingContextCommand(new_rating, metadb){
 	var n = Number(new_rating);
 	var vals = (n == 0) ? ['<未设置>', '未设置', '<not set>', '0'] : [String(n)];
@@ -2486,9 +2422,6 @@ function ratingContextCommand(new_rating, metadb){
 function ratingNotify(metadb){
 	try { window.NotifyOthers('rating_updated', metadb); } catch(eRN) {}
 }
-/* ===== 评级星（三个面板统一） =====
-   Segoe Fluent Icons：E734 空心、E735 实心。星条总宽由调用方给出，5 等分，
-   命中与绘制用同一套分区：没有半颗星，也不留半颗星的点击余量。 */
 var RATING_GLYPH_EMPTY = '\uE734';
 var RATING_GLYPH_FULL = '\uE735';
 var g_rating_glyph_fonts = {};
@@ -2525,7 +2458,6 @@ function ratingDrawGlyphs(gr, x, y, w, h, value, on_color, off_color){
 			DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 	}
 }
-/* 星条内 x → 1..5；落在星条外返回 0（不写评级）。 */
 function ratingStarFromX(x, strip_x, strip_w){
 	if(typeof strip_x != 'number' || !isFinite(strip_x)) return 0;
 	if(!(strip_w > 0)) return 0;
@@ -2535,7 +2467,6 @@ function ratingStarFromX(x, strip_x, strip_w){
 	if(star > 5) star = 5;
 	return star;
 }
-/* 点到第 N 颗写 N；点到当前评级那颗（同一颗亮星）写 0 = 清空。 */
 function ratingApplyClick(star, current, metadb){
 	var cur = Number(current);
 	if(isNaN(cur)) cur = 0;
@@ -2561,7 +2492,6 @@ function rateSong(new_rating, old_rating, metadb){
 	var new_rating = Number(new_rating);
 	var old_rating = Number(old_rating);
 	try {
-	/* 库模式但插件没加载时不要去写文件标签，否则会把只写库的选择变成直接改音频文件。 */
 	if(!globalProperties.use_ratings_file_tags && !foo_playcount) {
 		ratingWarnNoPlaycount();
 		return false;
@@ -2589,8 +2519,6 @@ function rateSong(new_rating, old_rating, metadb){
 
 				var arr = [];
 				arr.push({
-					/* 字段名必须大写：SMP 的 UpdateFileInfoFromJSON 对小写键静默丢弃。
-					   0 星写成空串，标签才会真被删掉，而不是留一个 "0"。 */
 					"RATING" : (new_rating === 0 ? "" : String(new_rating)),
 				});
 
@@ -2990,9 +2918,7 @@ function delete_tags_except(track_metadb,except_array){
 	}
 }
 
-// *****************************************************************************************************************************************
 // Common functions & flags by Br3tt aka Falstaff (c)2013-2015
-// *****************************************************************************************************************************************
 
 //=================================================// General declarations
 
@@ -3039,7 +2965,6 @@ function TrackType(metadb) {
     };
     return type;
 };
-//}}
 
 //=================================================// Buttons objects
 var g_btn_glyph_fonts = {};
@@ -3051,7 +2976,6 @@ function buttonGlyphFont(size) {
     return g_btn_glyph_fonts[size];
 }
 
-/* 全局面板统一倍率：Ctrl+滚轮改的是 fontAdjustement，g_fsize 随之变化。 */
 function glyphUiScale() {
     var fs = (typeof g_fsize === 'number' && g_fsize > 0) ? g_fsize : 12;
     var adj = (typeof globalProperties !== 'undefined' && globalProperties.fontAdjustement) || 0;
@@ -3390,14 +3314,6 @@ function g_font_build(spec) {
         })(g_font_specs[i]);
     }
 })();
-/* 字体族解析（设置面板「窗口外观 → 字体样式」写入的两个全局属性）
-   0=默认：主题内置 Microsoft YaHei UI
-   1=跟随DUI：取 foobar2000 播放列表字体族名（取不到回退默认）
-   2=自定义：系统字体对话框选出来的族名
-   只在 get_font() 里调用；取不到或异常一律回退默认，避免整页字体为 null。 */
-/* 跨面板字体状态落盘：面板属性（window.SetProperty）是每个面板各存一份的，
-   设置面板改了别的面板读不到，所以字体模式/族名必须写同一个文件才真正全局。
-   文件一行：mode|family。读不到返回 mode=-1，调用方回落到本面板属性。 */
 var TS_FONT_STATE_PATH = (typeof fb !== 'undefined' && fb.ProfilePath) ? (fb.ProfilePath + 'Eole\\font-state.txt') : '';
 function tsReadFontState() {
 	var mode = -1, fam = '';
@@ -3434,9 +3350,6 @@ function tsResolveFontFamily() {
 	}
 	return 'Microsoft YaHei UI';
 }
-/* 全主题字号增减：标题栏主菜单「字体大小 → 增大/减小/重置」、设置页的三个按钮、
-   各面板 Ctrl+滚轮都调这一处，避免多处实现各自漂移。
-   dir = +1 增大 / -1 减小 / 0 重置；结果夹在 globalProperties 的 min/max 之间。 */
 function tsFontStepGlobal(dir) {
 	var v = Number(globalProperties.fontAdjustement);
 	if (!isFinite(v)) v = 0;
@@ -3468,7 +3381,6 @@ function get_font() {
 		g_fstyle = 0;
 		g_fstyle_light = 0;
 		g_fstyle_bold = 1;
-		/* 字体族：0=默认(Microsoft YaHei UI)、1=跟随DUI、2=自定义；只换族名，字号仍走下面的现有链路 */
 		var fam = tsResolveFontFamily();
 		var fam_ok = false;
 		try { fam_ok = utils.CheckFont(fam); } catch (eFC0) { fam_ok = false; }
@@ -3476,7 +3388,6 @@ function get_font() {
 		g_fname = fam;
 		g_fname_light = fam;
 		g_fname_semibold = fam;
-		/* 有独立 Light/Bold 变体家族就用，没有就退回同族（粗体仍由 g_fstyle_bold 的样式位补） */
 		try {
 			if (utils.CheckFont(fam + " Light")) g_fname_light = fam + " Light";
 			if (utils.CheckFont(fam + " Bold")) g_fname_semibold = fam + " Bold";
@@ -3505,10 +3416,6 @@ function get_font() {
 };
 
 // ========================================= IMAGES =========================================
-/* ------------------------------------------------------------------ 全主题 PNG 倍率
-   各面板的图标 PNG 都从这里加载：按当前字号相对基准字号的倍率 Resize，
-   只处理 UI 图标目录，封面/流派图/壁纸/大尺寸遮罩原样返回，避免内容图被放大。
-   字号变化后由各面板的 set_font / on_font_changed 调 themeRebuildImages() 重建。 */
 var g_theme_img_cache = {};
 var g_theme_img_scale = -1;
 function themeUiScale() {
@@ -3525,7 +3432,6 @@ function themeUiScale() {
 	} catch (eTS) { s = 1; }
 	if (!(s > 1)) s = 1;
 	if (s > 1.6) s = 1.6;
-	/* 5% 一档，拖动窗口/滚轮时不会每个像素都重建整批图 */
 	return Math.max(1, Math.round(s * 20) / 20);
 }
 function themeImg(path, force, maxSide) {
@@ -3540,7 +3446,6 @@ function themeImg(path, force, maxSide) {
 		var eligible = !!force ||
 			low.indexOf("\\icons\\") >= 0 ||
 			low.indexOf("\\controls_") >= 0;
-		/* 大图（封面占位、68px 播放遮罩、80px 空封面）不缩放，避免撑出固定面板 */
 		if (eligible && Math.max(im.Width, im.Height) <= 48) {
 			try {
 				var use = s;
@@ -3850,9 +3755,6 @@ function freeCacheMemory(force){
 	}
 	return false;
 }
-/* 封面内存缓存的上限：cachelist 原来是只增不减的字典，切到大库会一路涨到 OOM。
-   这里按「写入顺序」维护一个 key 队列（近似 LRU：命中不重排，插入/覆盖排到队尾），
-   超过上限就把最老的删掉并释放图片引用。400 张按当前缩略图尺寸约几十 MB。 */
 var IMAGE_CACHE_MAX_ITEMS = 400;
 function imageCacheLruTouch(cache, key, cap) {
 	try {
@@ -3893,7 +3795,6 @@ oImageCache = function () {
 	this.load_image_from_cache_async = async(albumIndex, cachekey, filename, save, metadb) =>
 	{
 		var save = typeof save !== 'undefined' ? save : false;
-		/* 面板重建会让组索引失效：先取引用，后续全部走引用；空索引直接返回，避免跨 await 后访问已消失的组 */
 		var grp = brw.groups[albumIndex];
 		if(!grp) return;
 		if(grp.load_requested == 0){
@@ -3901,7 +3802,6 @@ oImageCache = function () {
 			try {
 				if(properties.load_image_from_cache_direct) {
 					var img = await gdi.LoadImageAsyncV2(window.ID, filename);
-					/* await 期间分组可能已重建：索引不存在或已指向别的组时，丢弃本次结果 */
 					if(brw.groups[albumIndex] !== grp) return;
 					this.addToCache(img,cachekey);
 					grp.load_requested = 2;
@@ -3918,14 +3818,12 @@ oImageCache = function () {
 					grp.load_requested = 1;
 				}
 			} catch(e) {
-				/* 只写引用，避免 catch 再次访问已失效的索引而二次抛错 */
 				grp.load_requested = 0;
 			};
 			brw.repaint();
 		}
 	};
     this.hit = function (metadb, albumIndex, direct_return, cachekey, artist_name, async_ok) {
-		/* 组索引缺失或分组已重建：不碰 brw.groups，命中缓存就返回缓存，否则按无封面处理 */
 		if(albumIndex == null || typeof albumIndex !== 'number' || !brw.groups[albumIndex]) {
 			return (typeof cachekey !== 'undefined') ? this.cachelist[cachekey] : undefined;
 		}
@@ -4096,16 +3994,8 @@ var FW_PROP_MASK    = "显示·全屏壁纸蒙版浓度(0-255)";
 var FW_PROP_MASK_LT = "显示·全屏壁纸蒙版浓度·浅色(0-255)";
 var FW_PROP_QUALITY = "显示·全屏壁纸质量(1=已缩放 2=1.5x 3=2x)";
 
-/* 全屏壁纸的深 / 浅：第一个是显式覆盖（-1 跟随 / 0 浅 / 1 深），
-   第二项是写入覆盖那一刻 fb2k 背景的深浅，用来判断"之后用户在 fb2k 里是不是
-   换过界面主题"——一旦对不上，覆盖自动作废，壁纸回到跟随 fb2k 的老行为。 */
 var FW_PROP_DARK     = "显示·全屏壁纸深色(-1=跟随 0=浅 1=深)";
 var FW_PROP_DARK_REF = "显示·全屏壁纸深色·fb2k基准";
-/* 覆盖的写入时刻。SMP 的属性是各面板私有、且会跟着布局文件存盘，
-   所以"上一次会话"里写下的覆盖会被面板重载原样读回来；如果那之后主题换过
-   深浅而该面板没收到广播，它就会一直按旧覆盖选错那一套模糊/蒙版属性，
-   表现就是设置页把值写进浅色那份、宿主却去读深色那份，怎么调都不动。
-   只认本次会话内写下的覆盖，上一次会话留下来的按"跟随界面"处理。 */
 var FW_PROP_DARK_AT  = "显示·全屏壁纸深色·写入时刻";
 var g_fw_bootAt = (new Date()).getTime();
 
@@ -4143,8 +4033,6 @@ function fw_isDark(force) {
     if (!force && g_fwDarkV !== null && (now - g_fwDarkAt) < 250) return g_fwDarkV;
     var v = false;
     try { v = fw_themeDark(); } catch (e) { v = false; }
-    /* 壁纸关闭时界面底色就是宿主的 DUI 背景，深浅按那块色算；
-       以前只看主题设置，浅色 DUI 上照画白字，歌词标题、水印这类直接看不见。 */
     var glass = true;
     try {
         var stFw2 = (typeof fw_sharedState === 'function') ? fw_sharedState(true) : null;
@@ -4165,14 +4053,10 @@ function fw_isDark(force) {
     return v;
 }
 
-/* 壁纸当前应当用深色还是浅色。
-   显式覆盖有效就用覆盖，否则完全沿用原来的 fw_isDarkRaw()——也就是说
-   "全屏壁纸跟随 foobar2000 深浅自动切换"这条老能力一行没动。 */
 function fw_themeDark() {
     var v = -1;
     try { v = Number(window.GetProperty(FW_PROP_DARK, -1)); } catch (e) { v = -1; }
     if (v !== 0 && v !== 1) return fw_isDarkRaw();
-    /* 只认本次会话写下的覆盖：否则面板重载会把以前的深/浅决定带回来 */
     var at = 0;
     try { at = Number(window.GetProperty(FW_PROP_DARK_AT, 0)); } catch (eAt) { at = 0; }
     if (!(at >= g_fw_bootAt)) return fw_isDarkRaw();
@@ -4180,8 +4064,6 @@ function fw_themeDark() {
     return v === 1;
 }
 
-/* 覆盖是不是已经过期：写入覆盖时 fb2k 是深（浅），现在反过来了，
-   说明用户在这期间换过 fb2k 的界面深浅主题，覆盖该让位。 */
 function fw_themeStale() {
     var ref = -1;
     try { ref = Number(window.GetProperty(FW_PROP_DARK_REF, -1)); } catch (e) { return false; }
@@ -4277,8 +4159,6 @@ function fw_sharedSet(on) {
     }
 }
 
-/* 广播里带来的开关值。绘制路径优先用它 —— 文件那边有 500ms 缓存，
-   光靠它的话，收到 fullscreenWallpaper 后还得等缓存过期再重绘一次才生效。 */
 var g_fw_live = null;
 var g_fw_sharedRaw = null, g_fw_sharedRawAt = 0;
 function fw_sharedState(force) {
@@ -4294,14 +4174,10 @@ function fw_sharedState(force) {
     } catch (e) { v = null; }
     g_fw_sharedRaw = v;
     g_fw_sharedRawAt = now;
-    /* force 是「请以磁盘为准」的意思：这时候顺便把内存值校正回来，免得广播丢了以后永远停在旧值 */
     if (force && typeof v === 'boolean') g_fw_live = v;
     return v;
 }
 
-/* 壁纸关闭时各面板自己铺的实底。编号和宿主 Eole_layout 的 on_paint 保持一致：
-   DUI 的 background 是 1、CUI 的 background 是 3，取错会得到选中色。
-   面板之间、面板与宿主之间用同一个底，才不会看到拼缝。 */
 function fw_solidBgColour() {
     var c = 0xff1e1e1e;
     try {
@@ -4311,22 +4187,12 @@ function fw_solidBgColour() {
 }
 
 function fw_sharedOn(force) {
-    /* 以共享文件为准。g_fw_live 只是广播到达那一刻的即时值，历史上会被
-       fw_adopt 用面板私有属性覆盖成 true；一旦内存说"开着"，各面板 on_paint
-       就不再自己铺底，宿主也去画壁纸分支（没图就填深灰），滚动时半透明内容
-       一层层叠上去就是花屏。文件读不到时才退回内存值。 */
     var v = fw_sharedState(force);
     if (typeof v === 'boolean') return v === true;
     if (!force && typeof g_fw_live === 'boolean') return g_fw_live;
     return false;
 }
 
-/* 不要删：这不是本主题 js 目录内部用的函数。
-   biography\scripts\interface.js 的 UserInterface.draw() 通过
-   typeof fw_transparent === 'function' 探测它，决定要不要给面板铺不透明底色：
-   本面板勾了「背景壁纸·透明」且全局全屏壁纸开着时不铺，让宿主壁纸透下来。
-   SMP 的简介面板把 JStheme_common.js 与 SMPbiography.js 装在同一个脚本上下文里，
-   所以它能直接读到这里的顶层符号。删掉这个函数 → 简介面板背景变成不透明纯色块。 */
 function fw_transparent(localOn) {
     if (!localOn) return false;
     return fw_sharedOn();
@@ -4339,8 +4205,6 @@ function fw_source() {
 }
 
 function fw_normalizeImagePath(p) {
-    /* 早期资源目录是 Eole\img\Background，后来整体迁到 Eole\image。
-       面板属性和旧版 FULLSCREENWALLPAPER.cfg 里可能还留着旧路径，统一折算。 */
     return String(p == null ? "" : p).replace(/Eole[\\\/]img[\\\/]Background[\\\/]/i, "Eole\\image\\");
 }
 function fw_imagePath() {
@@ -4356,11 +4220,6 @@ function fw_setImagePath(p) {
     try { window.SetProperty(FW_PROP_IMAGE, String(p || "")); } catch (e) {}
 }
 
-/* 把「显示·全屏壁纸图片路径」里存的字符串规整成真正能加载的绝对路径。
-   三种写法都认：① 绝对路径 ② %profile%\ / %foobar%\ 前缀 ③ 相对写法（相对
-   profile 目录、再相对 foobar2000 目录各试一次）。都找不到返回 ""。
-   说明：SMP / JSplitter 的 gdi.Image 对相对路径的基准随宿主和启动目录变，
-   所以统一在入口处折算成绝对路径，别再让相对路径流到 gdi.Image。 */
 function fw_absImagePath(p) {
     p = String(p == null ? "" : p).replace(/^\s+|\s+$/g, "").replace(/^"|"$/g, "");
     if (!p) return "";
@@ -4391,10 +4250,6 @@ function fw_absImagePath(p) {
     return "";
 }
 
-/* ===== 预置背景（image）=====
-   把图片丢进 themes\eole\image，标题栏右键「全屏壁纸 → 壁纸来源 →
-   预置背景」里就会直接列出来，点一下即设为固定图片。
-   只认图片扩展名；子目录不递归；文件多了只列前 FW_PRESET_MAX 张。 */
 var FW_PRESET_SUBDIR = "image";
 var FW_ID_PRESET_BASE = 7300;
 var FW_PRESET_MAX = 40;
@@ -4416,7 +4271,7 @@ function fw_presetFiles() {
     for (var i = 0; i < list.length; i++) {
         var fp = String(list[i] || "");
         if (!fp) continue;
-        if (!/\.(jpe?g|png|bmp|gif|webp|tif|tiff)$/i.test(fp)) continue;   /* 说明.txt 之类直接跳过 */
+        if (!/\.(jpe?g|png|bmp|gif|webp|tif|tiff)$/i.test(fp)) continue;    
         var low = fp.toLowerCase();
         if (seen[low]) continue;
         seen[low] = 1;
@@ -4450,8 +4305,6 @@ function fw_maskAlpha() {
     return v;
 }
 
-/* 蒙版浓度的原始属性值（不折三倍）：用于菜单与设置面板的数值显示和加减，
-   保证两边同源；fw_maskAlpha() 保留那份"无真实图时自动减淡"的渲染逻辑。 */
 function fw_maskRaw() {
     var key = fw_isDark() ? FW_PROP_MASK : FW_PROP_MASK_LT;
     var def = fw_isDark() ? 180 : 210;
@@ -4485,8 +4338,6 @@ function fw_pickSource() {
     var src = fw_source(), p = fw_imagePath();
     if (src === 1 || src === 2) {
         if (p) {
-            /* 属性里可能是相对写法或带 %profile%，先折算成绝对路径再交给 gdi.Image；
-               折算不出来就退回原值，行为和以前一致 */
             var pa = "";
             try { pa = fw_absImagePath(p); } catch (e0) { pa = ""; }
             if (!pa) pa = p;
@@ -4501,12 +4352,6 @@ function fw_pickSource() {
     return { img: null, path: "" };
 }
 
-/* ---------------------------------------------------------------------------
-   视频曲目的壁纸源：视频文件没有内嵌封面，封面链一路空到底，全屏壁纸就只剩
-   纯色。webview-ui\video 模板解出第一帧后会把 960px 宽的 jpg 写到下面这个
-   路径，这里优先拿它当壁纸（只在「壁纸来源 = 封面」时生效，用户手动指定的
-   图片 / 预置背景不许被覆盖）。
---------------------------------------------------------------------------- */
 var FW_VIDEO_FRAME_PATH = String(fb.ProfilePath).replace(/[\\\/]+$/, '') + '\\webview-ui\\video-frame\\current.jpg';
 var fw_vframeMemo = { at: 0, im: null };
 
@@ -4533,17 +4378,10 @@ function fw_videoFrame() {
     return null;
 }
 
-/* ---------------------------------------------------------------------------
-   选出「壁纸真正要用的那张图」（不含 default_wallpaper / nocover 兜底）。
-   fw_buildWallpaper 和壁纸指纹共用这一套顺序，两边不会跑偏。
-   返回 { img, fromCover }；没有真实封面时 img 为 null。
---------------------------------------------------------------------------- */
 function fw_realArt(metadb) {
     var srcMode = fw_source();
     var img = null, fromCover = false;
 
-    /* 视频曲目：用页面截下来的首帧（视频文件本身没有封面图）。
-       只在「封面」模式下介入，自定义图片 / 预置背景照旧压过它。 */
     if (srcMode === 0) {
         try {
             var vmd = metadb;
@@ -4555,11 +4393,6 @@ function fw_realArt(metadb) {
         } catch (eV) {}
     }
 
-    /* 外部面板（Lxbox）推过来的流播封面优先。
-       流播是 http 直链，fb2k 的 album art 对 stream handle 不一定会返回
-       面板 AttachImage 挂上去的图，直接读文件路径最稳。
-       g_fwExtCover 由 Eole_x64_layout.js 收到 lx_cover_path 后写入；
-       其它面板 include 本文件时没有这个变量，typeof 判断会直接跳过。 */
     if (srcMode !== 1) {
         try {
             if (typeof g_fwExtCover === 'string' && g_fwExtCover) {
@@ -4591,23 +4424,12 @@ function fw_realArt(metadb) {
     return { img: img, fromCover: fromCover };
 }
 
-/* ---------------------------------------------------------------------------
-   壁纸指纹：把「这张封面」压成一个短字符串，用来判断换歌时还要不要重画壁纸。
-
-   注意：这一版 JSplitter 的 GdiBitmap 没有 GetPixel / GetPixel32，JS 里逐像素
-   采样会什么都取不到（lyrics_title.js 里踩过这个坑），所以指纹全部交给原生
-   调色板接口（直方图在 C++ 侧完成）：
-       宽 x 高 + 整图 8 色调色板的哈希 + 缩到 24x24 后 16 色调色板的哈希
-   同一张图两次调用完全一致；不同封面几乎不可能同时撞上尺寸和两层调色板。
-   接口不可用时返回空字符串，调用方会退回「按曲目路径判断」的老行为。
---------------------------------------------------------------------------- */
 var fw_artMemo = { id: "", sig: "", at: 0 };
 
 function fw_artInvalidate() {
     fw_artMemo.id = "";
     fw_artMemo.sig = "";
     fw_artMemo.at = 0;
-    /* 首帧壁纸也一起作废：页面重截一张后必须重新读盘 */
     try { fw_vframeMemo.im = null; fw_vframeMemo.at = 0; } catch (eV1) {}
 }
 function fw_artHash(str) {
@@ -4639,11 +4461,7 @@ function fw_artSignature() {
     var ip = "";
     try { if (typeof fw_imagePath === 'function') ip = fw_imagePath(); } catch (eI) { ip = ""; }
 
-    /* 指纹只取决于「用哪张图」，和窗口尺寸 / 模糊 / 深浅无关，所以按图片身份记忆；
-       换歌、收到新封面时由 Eole_x64_layout.js 调 fw_artInvalidate() 作废。 */
     var id = tp + "|" + ext + "|" + fw_source() + "|" + ip;
-    /* 只缓存「确实算出了封面签名」的结果，并且 2 秒后自动过期：
-       封面是异步加载的，同一首曲子先没图后有图时不能被旧结果卡住。 */
     var nowMs = (new Date()).getTime();
     if (fw_artMemo.id === id && fw_artMemo.sig && (nowMs - fw_artMemo.at) < 2000) return fw_artMemo.sig;
 
@@ -4652,16 +4470,13 @@ function fw_artSignature() {
     try { real = fw_realArt(np); } catch (eR) { real = null; }
     var img = real ? real.img : null;
     if (!isImage(img)) {
-        /* 没有真实封面：可能是真的无图，也可能是封面还没加载完，
-           这种状态不稳定，返回空串让调用方退回「按曲目路径判断」的老行为，
-           宁可多画一次，也不要卡在一张旧图上。 */
         sig = "";
     } else {
         var iw = 0, ih = 0;
         try { iw = img.Width | 0; ih = img.Height | 0; } catch (eS) { iw = 0; ih = 0; }
         var full = fw_artScheme(img, 8);
         if (!full) {
-            sig = "";           /* 没有调色板接口，交给调用方退回老行为 */
+            sig = "";            
         } else {
             var small = "";
             try {
@@ -4696,9 +4511,7 @@ function fw_coverArt(metadb) {
     return null;
 }
 
-// -----------------------------------------------------------------------------------
 // fw_buildWallpaper(w, h, metadb)
-// -----------------------------------------------------------------------------------
 function fw_buildWallpaper(w, h, metadb, qOverride) {
     if (!(w > 0 && h > 0)) return null;
     var q = (typeof qOverride === 'number' && qOverride > 0) ? qOverride : fw_quality();
@@ -4706,7 +4519,6 @@ function fw_buildWallpaper(w, h, metadb, qOverride) {
     if (bw < 8) bw = 8;
     if (bh < 8) bh = 8;
 
-    /* 取图顺序统一走 fw_realArt()，壁纸指纹复用同一套判断 */
     var __real = fw_realArt(metadb);
     var img = __real.img, fromCover = __real.fromCover;
     if (!isImage(img)) {
@@ -4775,12 +4587,6 @@ function fw_buildWallpaper(w, h, metadb, qOverride) {
     return tmp;
 }
 
-/* GDI+ 缩放（尤其是放大）时，目标位图右、下边缘的最后几个像素会采样到源图之外，
-   变成半透明像素。壁纸铺满窗口后，这些半透明像素会透出窗口本身的底色，看起来
-   就是右边、下边一条白色渐变高光边（左边和顶部不受影响，所以只在右/下可见）。
-   处理办法：先把内容画到比目标大一圈的画布上，让半透明边落在多出来的那一圈，
-   再按 1:1 只取中间的 w × h（1:1 绘制不会再产生渐变边），输出图四边就完全不透明。
-   那一圈的宽度约等于放大倍数（放大 7.6 倍 ≈ 7 像素），所以按倍数留边再抛一点余量。 */
 function fw_scaleClean(src, w, h, sx, sy, sw, sh) {
     var rw = (sx === undefined) ? src.Width : sw;
     var rh = (sx === undefined) ? src.Height : sh;
@@ -4804,11 +4610,8 @@ function fw_drawWallpaper(gr, w, h, wallImg) {
     if (!gr) return false;
     if (isImage(wallImg) && wallImg.Width > 0) {
         if (wallImg.Width === w && wallImg.Height === h) {
-            /* 尺寸正好一致：1:1 绘制，不会再产生半透明边 */
             gr.DrawImage(wallImg, 0, 0, w, h, 0, 0, w, h, 0, 255);
         } else {
-            /* 缓存图比窗口小（刚改完尺寸、低清图还没换掉）时会放大绘制，
-               右/下照样会出现半透明边。往外多画一圈，让半透明边落进面板外被裁掉。 */
             var ov = 8;
             gr.DrawImage(wallImg, -ov, -ov, w + ov * 2, h + ov * 2, 0, 0, wallImg.Width, wallImg.Height, 0, 255);
         }
@@ -4821,10 +4624,7 @@ function fw_drawWallpaper(gr, w, h, wallImg) {
     return true;
 }
 
-var g_fw_on = null;
 function fw_setOn(v) {
-    g_fw_on = !!v;
-    /* 各面板收到 fullscreenWallpaper / …Repaint 时都会走这里 */
     g_fw_live = !!v;
 }
 
@@ -4878,12 +4678,6 @@ function fw_broadcast(on) {
     try { window.Repaint(); } catch (e3) {}
 }
 
-/* ---- 壁纸参数跨面板同步 -------------------------------------------------
-   SMP 的 window.GetProperty / SetProperty 是各面板私有的，同一项参数在每个
-   面板里各存一份副本。菜单和设置页只改自己那份，数值就会分叉（菜单显示
-   30、设置页显示 20 那种）。这里用一次 JSON 快照广播把这些参数统一：
-   写入方改完自己的属性后调 fw_publish()，其他面板收到 "fw_values" 后调
-   fw_adopt() 写进各自的属性，再用自己的逻辑重建壁纸。 */
 var g_fw_adopt = false;
 
 function fw_propsSnapshot() {
@@ -4899,14 +4693,12 @@ function fw_propsSnapshot() {
         dk:  fw_rawNum(FW_PROP_DARK, -1),
         dr:  fw_rawNum(FW_PROP_DARK_REF, -1),
         at:  fw_rawNum(FW_PROP_DARK_AT, 0),
-        /* 写入方"实际按哪一套渲染"（已经算上回退的结果）。接收方直接按它对齐，
-           就不会因为自己面板里存的旧覆盖 / 错的底色判断而读到另一套属性。 */
         dkn: fw_isDark() ? 1 : 0
     };
 }
 
 function fw_publish() {
-    if (g_fw_adopt) return;      /* 正在接收别人的值：不要再回播，避免来回打架 */
+    if (g_fw_adopt) return;       
     try { window.NotifyOthers("fw_values", JSON.stringify(fw_propsSnapshot())); } catch (e) {}
 }
 
@@ -4927,8 +4719,6 @@ function fw_adopt(info) {
         if (o.dk !== undefined)  window.SetProperty(FW_PROP_DARK, Number(o.dk));
         if (o.dr !== undefined)  window.SetProperty(FW_PROP_DARK_REF, Number(o.dr));
         if (o.at !== undefined)  window.SetProperty(FW_PROP_DARK_AT, Number(o.at));
-        /* 带 dkn 的发布是"这次改参数时写入方用的就是深/浅这一套"，
-           落成本次会话的新覆盖，接收方必须跟它走。 */
         if (o.dkn !== undefined && o.dkn !== null && isFinite(Number(o.dkn))) {
             window.SetProperty(FW_PROP_DARK, Number(o.dkn) ? 1 : 0);
             try { window.SetProperty(FW_PROP_DARK_REF, fw_bgIsDark() ? 1 : 0); } catch (eDkR) {}
@@ -4937,8 +4727,6 @@ function fw_adopt(info) {
     } catch (eA) {}
     g_fw_adopt = false;
     try { g_fw_sharedRaw = null; } catch (eC) {}
-    /* 只有快照里真的带了 on 才动内存开关；只改参数（src/img/blur…）的广播
-       不该顺手把 g_fw_live 重写成面板私有属性里的陈旧值。 */
     try {
         if (o.on !== undefined) g_fw_live = !!o.on;
     } catch (eL) {}
@@ -4951,8 +4739,8 @@ function JSON_parse(info) {
 	} catch (e) {
 		fb.ShowPopupMessage('Oupppppsssss, it look like an error\n\n'+"JSON_parse "+info, "Error");
 		console.log(e)
+		return null;
 	}
-	return JSON.parse(info);
 }
 function JSON_stringify(info) {
 	try {
@@ -4975,19 +4763,6 @@ function CreatePlaylist(pl_place, pl_name) {
 	}
 }
 
-/* ===========================================================================
- * 洛雪音源广播接收（lx_now_*）
- *
- * 在线流播的播放项在 fb2k 里没有标签：%artist% 恒空、%title% 只是 URL 末段。
- * Lxbox 面板会广播歌手 / 歌名，并且固定写一份
- *     <profile>\Lxbox\nowplaying\info.json
- * 这里统一接住，各面板只调 lxInfoOf() / lxFillFormat() 两个函数：
- *     g_lx_now    当前曲目
- *     g_lx_items  按播放项路径(小写)索引的 {artist,title,album,cover}（info.json 条目，随重载重建）
- *     g_lx_urls   广播来的流地址条目，与文件条目分开存放
- * 面板侧约定：在自己脚本里定义 lxRefresh()，广播一到就会被调用一次，
- * 用来把已经算好的字符串（标题、行文本）重算。
- * =========================================================================== */
 var g_lx_now = null;
 var g_lx_items = null;
 var g_lx_urls = null;
@@ -5007,7 +4782,6 @@ function lxLoadItems(force) {
 	if (!g_lx_items) g_lx_items = {};
 	if (!force) return g_lx_items;
 	if (typeof utils.ReadTextFile !== 'function') { g_lx_fileLoaded = true; return g_lx_items; }
-	/* info.json 整份重写：先收进新对象再整体替换，旧文件条目随重载清掉，不只合并。 */
 	var fresh = {};
 	var freshCount = 0;
 	var paths = lxInfoPaths();
@@ -5024,13 +4798,11 @@ function lxLoadItems(force) {
 			}
 		} catch (e) { }
 	}
-	/* 读取失败或文件为空时不替换，保留上一轮缓存，避免一次坏文件把内存里的旧条目全清掉。 */
 	if (freshCount > 0) g_lx_items = fresh;
 	g_lx_fileLoaded = true;
 	return g_lx_items;
 }
 
-/* 播放项 -> {artist,title,album}；没有就返回 null，调用方按老逻辑走 */
 function lxInfoOf(metadb) {
 	if (!metadb) return null;
 	var p = '';
@@ -5046,8 +4818,6 @@ function lxTfLit(v) {
 	return "'" + String(v == null ? "" : v).replace(/'/g, "''").replace(/\r?\n/g, " ") + "'";
 }
 
-/* 把格式串里的 %artist% / %title% / %album% 换成广播来的值。
-   用 titleformat 的单引号字面量，格式里的 $crlf()、[...] 条件段照常生效。 */
 function lxFillFormat(fmt) {
 	if (!g_lx_now || !fmt) return fmt;
 	var map = { artist: g_lx_now.artist, title: g_lx_now.title, album: g_lx_now.album };
@@ -5060,7 +4830,7 @@ function lxFillFormat(fmt) {
 }
 
 function lxApplyNow(info) {
-	g_lx_fileLoaded = false;   /* 新曲目广播到了：下一次 lxInfoOf 允许重读一次 info.json */
+	g_lx_fileLoaded = false;    
 	if (!info || (!info.title && !info.artist)) {
 		g_lx_now = null;
 	} else {
@@ -5076,7 +4846,6 @@ function lxApplyNow(info) {
 	try { window.Repaint(); } catch (e2) { }
 }
 
-/* 各面板的 on_notify_data 里第一句写：if (lxNotify(name, info)) return; */
 function lxNotify(name, info) {
 	switch (name) {
 		case "lx_cache_dir":
@@ -5101,33 +4870,18 @@ function lxNotify(name, info) {
 	return false;
 }
 
-/* 面板比 Lxbox 晚加载时，问一句「现在在放什么」 */
 setTimeout(function () { try { window.NotifyOthers('lx_now_request', true); } catch (e) { } }, 1500);
-/* 同样问一次 Lxbox 的艺术家缓存目录（自定义外部目录时尤其需要） */
 setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) { } }, 1800);
 setTimeout(function () { try { window.NotifyOthers('lx_cache_dir_request', true); } catch (e) { } }, 4500);
 
-/* ============================================================================
-   折叠侧边栏（第 4 种标题栏布局）—— 共用常量与状态
-   ----------------------------------------------------------------------------
-   只在「布局里存在 caption=Sidebar 的面板」时启用，原有三种标题栏布局完全
-   不受影响（Eole_layout 做双保险判断，标题栏靠 Eole_layout 的应答切形态）。
-
-   折叠偏好落成状态文件 eole-settings\SIDEBARCOLLAPSED_0 / _1，与其它
-   oPanelSetting 一个目录、一个命名习惯；这个键同时充当「本配置是侧边栏配置」
-   的标记。宽 110 是压掉右侧滚动条槽后的取值：左内边距 8 + 图标盒 24 + 间距
-   10 + 4 汉字 @14px 共 56 = 98，右侧不再单独留槽，余下 12 给激活条内缩，
-   滚动条直接叠在右缘绘制。折叠宽度跟随 CoverPanel 的 bottom（普通 47 / 曲目详情 54 / 加宽控制栏 72），47 只是无封面时的兜底；图标列保持 x=12 到 36。
-   ============================================================================ */
-var RAIL_W_EXPANDED = 110;    /* 展开态基准宽度（100%）；实际宽度由 Sidebar 按字号档位上报 */
-var RAIL_W_COLLAPSED = 47;    /* 折叠兜底宽度；实际跟随 CoverPanel 的 bottom */
-var RAIL_BREAK_W = 800;       /* 基准折叠阈值；实际阈值 = 此值 + 展开宽度增量 */
-var RAIL_TITLEBAR_H_SMALL = 36; /* 折叠侧边栏的单行标题栏：与常规紧凑同高 */
-var RAIL_TITLEBAR_H_BIG = 50;   /* 4K 适配倍率下与加宽紧凑同高 */
+var RAIL_W_EXPANDED = 110;     
+var RAIL_W_COLLAPSED = 47;     
+var RAIL_BREAK_W = 800;        
+var RAIL_TITLEBAR_H_SMALL = 36;  
+var RAIL_TITLEBAR_H_BIG = 50;    
 
 function railPrefPath() { return SettingsPath + 'SIDEBARCOLLAPSED_'; }
 
-/* 读折叠偏好：0=展开 1=折叠 -1=目录里没有这个键（说明这套布局不是侧边栏配置） */
 function railCollapsePref() {
 	var files = null;
 	try { files = utils.Glob(railPrefPath() + '*'); } catch (e) { files = null; }
@@ -5144,7 +4898,6 @@ function railCollapsePref() {
 	return best >= 0 ? best : -1;
 }
 
-/* 写折叠偏好：先删旧键（同一个键只保留一份文件），再建新键 */
 function railCollapsePrefSet(v) {
 	v = (v === 1 || v === true) ? 1 : 0;
 	try {
@@ -5158,9 +4911,6 @@ function railCollapsePrefSet(v) {
 	try { g_files.CreateTextFile(railPrefPath() + v, true).Close(); } catch (eC) {}
 }
 
-/* 侧栏标题栏是否用「加宽」版：0 常规（36，同常规紧凑）/ 1 加宽（50，同加宽紧凑）。
-   不跟着 compacttitlebar 走——第 4 种形态的 compact 值是 3，加宽与否单独一个键，
-   由屏幕显示页的一键 4K 适配/还原来写，标题栏与布局读同一个值。 */
 function railWidePath() { return SettingsPath + 'SIDEBARWIDEBAR_'; }
 function railWidePref() {
 	var files = null;
@@ -5186,6 +4936,5 @@ function railWidePrefSet(v) {
 	} catch (eG) {}
 	try { g_files.CreateTextFile(railWidePath() + v, true).Close(); } catch (eC) {}
 }
-/* 本机现在的侧栏标题栏高度：36 / 50，与标题栏面板里的 properties 同一来源 */
 function railTitlebarH() { return railWidePref() === 1 ? RAIL_TITLEBAR_H_BIG : RAIL_TITLEBAR_H_SMALL; }
 

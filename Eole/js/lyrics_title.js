@@ -4,7 +4,7 @@ var padding_right = 35;
 var ww = 0;
 var wh = 0;
 var lyricsText_Width = -1;
-var g_btn_x = 35;          // 按钮组左边距，随标题块位置更新（标题现在整块居中）
+var g_btn_x = 35;
 var esl = null;
 var eslPanel = null;
 var esl_font_applied = false;
@@ -34,16 +34,15 @@ function eslCall(label, fn) {
 var Update_Required_function= "";
 var btn_initialized = false;
 var images = {};
-var WSH_TITLE_ALIGN = "line";   // "line"=每行各自居中；"block"=整块居中、行内左对齐
+var WSH_TITLE_ALIGN = "line";
 var WSH_DEFAULT_TITLE_FORMAT = "艺术家: %ARTIST%$crlf()$crlf()标题: %TITLE%$crlf()$crlf()[专辑: %ALBUM%$crlf()$crlf()]$if2(%playback_time%,0:00)[ / %length%]";
-// 历史默认值：升级时只在属性还等于这两个之一时才覆盖，用户自己改过的不动
 var WSH_LEGACY_TITLE_FORMATS = [
 	"%artist% - %title%",
 	"艺术家: %BIO_ARTIST%$crlf()$crlf()标题: %BIO_TITLE%$crlf()$crlf()[专辑: %BIO_ALBUM%$crlf()$crlf()]$if2(%playback_time%,0:00)[ / %length%]"
 ];
 var properties = {
 	panelName: 'lyrics_title',
-	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
+	panelFontAdjustement: 0,       
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
 	darklayout: window.GetProperty("显示·深色布局", false),
 	stick2darklayout: window.GetProperty("显示·固定深色布局", true),
@@ -63,7 +62,6 @@ var properties = {
 	spec_cover_colour: window.GetProperty("频谱·柱色跟随封面", true),
 	spec_colour_gain: window.GetProperty("频谱·柱色提亮(0-100)", 60)
 }
-// 频谱参数迁移：帧率默认值 30 → 60（只改还是旧默认值的用户，自己调过的保留）
 ;(function () {
 	try {
 		if (window.GetProperty("频谱·配置版本", 0) >= 1) return;
@@ -74,7 +72,6 @@ var properties = {
 		window.SetProperty("频谱·配置版本", 1);
 	} catch (eSpecMig) {}
 })();
-// 升级到本版时自动换成多行信息版（只认历史默认值，用户自己改过的格式不覆盖）
 ;(function () {
 	try {
 		if (window.GetProperty("歌词·标题格式版本", 0) >= 3) return;
@@ -86,7 +83,7 @@ var properties = {
 				return;
 			}
 		}
-		window.SetProperty("歌词·标题格式版本", 3);   // 是自定义格式，记下版本号，以后不再动它
+		window.SetProperty("歌词·标题格式版本", 3);
 	} catch (eMig) {}
 })();
 function build_buttons(){
@@ -138,8 +135,6 @@ function on_key_down(vkey) {
 function on_size(w, h) {
     ww = w;
     wh = h;
-	// 左右边距原来是写死的 35px：面板窄的时候（歌词区宽度靠 mainWidth*LYRICS/10 算）
-	// 两边一扣就把可显示宽度吃到只剩一半，文字被逼成一字一行。这里按宽度比例收。
 	var pad = Math.max(10, Math.min(35, Math.round(w * 0.07)));
 	padding_left = pad;
 	padding_right = pad;
@@ -151,7 +146,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则歌词标题和按钮会叠出重影 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -171,7 +165,6 @@ function on_paint(gr) {
 		g_btn_x = Math.min((lay.xs[0] || lay.block_x) + (lay.widths[0] || lay.first_w) + 10, ww - padding_right);
 		positionButtons();
 	}
-	// 频谱占底部，文字在剩下的区域里垂直居中
 	var specH = specAreaHeight(lay);
 	var textH = wh - specH;
 	var y = (textH >= lay.total) ? Math.round((textH - lay.total) / 2) : 0;
@@ -190,9 +183,7 @@ function on_paint(gr) {
 }
 function on_font_changed() {
 	build_header_font();
-	/* PNG 图标也按新字号重建（歌词标题区两个 nowplaying 图标） */
 	get_colors();
-	/* 字体族变了：清掉「已应用」标记，让 ESLyric 重新取字体 */
 	esl_font_applied = false;
 	applyESLyricStyle();
 	lyricsText_Width = -1;
@@ -201,13 +192,10 @@ function on_font_changed() {
 };
 
 var esl_px = 0, esl_ls = 0, esl_fname = "";
-/* 主歌词与高亮行的颜色都取自封面配色（spec_cover.scheme 是原生 K-means 的结果）。
-   同色相分两档：高亮行更亮更饱和，普通行压暗降饱和、alpha 180；
-   深色布局整体提亮，浅色布局整体压暗，保证两种底色上都读得清。 */
 function appleCoverColours() {
 	var dark = true;
 	try { if (typeof fw_isDark === 'function') dark = !!fw_isDark(); } catch (eD) {}
-	var normal = 0xB4D79B00;                       /* 取不到封面时的回退色 */
+	var normal = 0xB4D79B00;                        
 	var highlight = 0xffffc100;
 	try {
 		if (typeof colors.highlight_txt !== 'undefined')
@@ -219,8 +207,6 @@ function appleCoverColours() {
 		try {
 			var base = specRGB2HSL(sc.hl);
 			var hue = base[0], sat = base[1];
-			/* 只有封面确实带色彩才用它：黑白/灰封面的色相是脏的（hue≈0 会算成红色），
-			   这种情况保留上面的回退色，不硬拽出一个假色相。 */
 			if (sat > 0.08) {
 				highlight = specHSL2RGB(hue, Math.min(1, Math.max(0.5, sat)), dark ? 0.74 : 0.30);
 				var nRGB = specHSL2RGB(hue, Math.min(0.42, sat * 0.6), dark ? 0.56 : 0.38);
@@ -236,8 +222,6 @@ function appleApplyESLColours() {
 	try { eslPanel.SetTextColor(c.normal); } catch (e1) {}
 	try { eslPanel.SetTextHighlightColor(c.highlight); } catch (e2) {}
 }
-/* 频谱取色关掉时 spec_cover.scheme 一直是空，歌词颜色会永远回退固定色。
-   这里按曲目缓存单独取一次，保证「柱色跟随封面=关」也不影响歌词取色。 */
 var apple_cover_cache = { key: null, scheme: null };
 function applePeekCoverScheme() {
 	var key = specCoverItemKey();
@@ -266,14 +250,11 @@ function applyESLyricStyle() {
 		eslCall("SetBackgroundType(" + properties.esl_bg_type + ")",
 			function () { eslPanel.SetBackgroundType(properties.esl_bg_type); });
 	}
-	/* 主歌词与高亮行都取封面色：有封面就在同一色相里分两档，没封面回退固定橙 + 主题高亮 */
 	appleApplyESLColours();
 	eslCall("SetBackgroundColor", function () { eslPanel.SetBackgroundColor(colors.normal_bg); });
 	eslCall("SetUseCustomTextColor(1)", function () { eslPanel.SetUseCustomTextColor(1); });
 	eslCall("SetUseCustomHighlightColor(1)", function () { eslPanel.SetUseCustomHighlightColor(1); });
 	eslCall("SetUseCustomBackgroundColor(1)", function () { eslPanel.SetUseCustomBackgroundColor(1); });
-	// 「高亮行加粗」是 ESLyric 的独立开关，和 SetTextFont 的 style 参数互不相干。
-	// 默认是开的，所以 fontStyle 传 0 也照样是粗体 —— 必须单独关掉。
 	eslCall("SetHighlightBoldFont(" + (properties.esl_highlight_bold ? 1 : 0) + ")",
 		function () { eslPanel.SetHighlightBoldFont(properties.esl_highlight_bold ? 1 : 0); });
 	if (properties.esl_follow_theme_font && !esl_font_applied) {
@@ -290,11 +271,7 @@ function applyESLyricStyle() {
 			esl_font_applied = true;
 		}
 	}
-	/* ---- Apple Music 风格歌词 ----
-	   弹性滚动（行切换带过冲回弹）+ 参照行（翻译/罗马音）同屏 +
-	   高亮行渐大 + 上下渐隐 + 句间距。以上都是 ESLyric 1.0.7.0 起提供的接口，
-	   旧版本没有这些方法，eslCall 失败只记日志，不影响字体与颜色。 */
-	var appleGrow = 6;   /* 高亮行放大像素，约 +20% */
+	var appleGrow = 6;    
 	var appleSs = Math.max(12, Math.round((esl_px || 30) * 0.5));
 	eslCall("SetScrollStyle(2) 弹性滚动", function () { eslPanel.SetScrollStyle(2); });
 	eslCall("SetShowAlterLyric(1) 显示参照行", function () { eslPanel.SetShowAlterLyric(1); });
@@ -303,9 +280,6 @@ function applyESLyricStyle() {
 	eslCall("SetTextFadeHeight(100) 渐隐 100px", function () { eslPanel.SetTextFadeHeight(100); });
 	eslCall("SetSentenceSpace(" + appleSs + ") 句间距",
 		function () { eslPanel.SetSentenceSpace(appleSs); });
-	/* 文字阴影：默认关闭（ESLyric 用负偏移表示禁用），代码保留。
-	   需要时把 APPLE_SHADOW 改成 true：会按 Eole 的深浅色自动取 1px / 5px
-	   （浅底 1px 免得糊成一团，深底 5px 撑出层次）。 */
 	var APPLE_SHADOW = false;
 	var shadowOff = -1;
 	if (APPLE_SHADOW) {
@@ -451,7 +425,7 @@ function on_playback_new_track(){
 	setTimeout(function () { try { applyESLyricStyle(); } catch (e) {} }, 600);
 	g_header_text = null;
 	window.Repaint();
-	specCoverRequest(false);      // 换歌立刻重取封面色，不等轮询
+	specCoverRequest(false);
 	if(!esl_font_applied) applyESLyricStyle();
 	if(window.IsVisible && eslPanel) {
 		eslPanel.RunContextMenu("Reload Lyric");
@@ -488,12 +462,9 @@ function on_mouse_wheel(step, stepstrait, delta){
 	}
 }
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
@@ -549,7 +520,6 @@ var g_tf_header = null;
 var g_tf_header_src = '';
 var g_header_text = null;
 var g_header_drawn = null;
-/* 广播到了以后把标题缓存清掉，下一帧按新值重算 */
 function lxRefresh() {
 	try { g_header_text = null; window.Repaint(); } catch (e) { }
 }
@@ -575,14 +545,12 @@ function headerText() {
 			s = m ? g_tf_header.EvalWithMetadb(m) : "";
 		} catch (e) { s = ""; }
 		s = "" + s;
-		// 单行格式（如 "%artist% - %title%"）才需要清掉首尾孤立的短横线；多行格式原样保留
 		if (s.indexOf("\n") < 0 && s.indexOf("\r") < 0)
 			s = s.replace(/^\s*-\s*/, "").replace(/\s*-\s*$/, "");
 		g_header_text = (s.replace(/[ \t\r\n]+$/, "") !== "") ? s : "歌词";
 	}
 	return g_header_text;
 }
-// 把 title format 的结果拆成「要画的行」：去尾空格、丢掉只有标签没内容的行（如专辑为空时的 "专辑: "）、折叠连续空行
 function headerLines() {
 	var raw = headerText().replace(/\r\n|\r/g, "\n").split("\n");
 	var out = [];
@@ -617,7 +585,7 @@ function headerLayout(gr) {
 		var t = lines[i];
 		if (t === "") { rows.push(""); continue; }
 		if (gr.CalcTextWidth(t, font_title) <= maxw) { rows.push(t); continue; }
-		var cur = "";                       // 超宽时按字符折行，中文场景够用
+		var cur = "";
 		for (var j = 0; j < t.length; j++) {
 			var ch = t.charAt(j);
 			if (cur !== "" && gr.CalcTextWidth(cur + ch, font_title) > maxw) { rows.push(cur); cur = ch; }
@@ -626,22 +594,18 @@ function headerLayout(gr) {
 		if (cur !== "") rows.push(cur);
 	}
 
-	// 空行只当段落间隔用，高度取半行
 	var gap = Math.max(2, Math.round(lh / 2));
 	function measure(rw) {
 		var t = 0;
 		for (var n = 0; n < rw.length; n++) t += (rw[n] === "" ? gap : lh);
 		return t;
 	}
-	// 差半行以内不算装不下（首尾各裁几像素看不出来），超过才把空行整行抽掉
 	if (measure(rows) > wh + Math.round(lh * 0.5)) {
 		var compact = [];
 		for (var m = 0; m < rows.length; m++) if (rows[m] !== "") compact.push(rows[m]);
 		if (compact.length) rows = compact;
 	}
 
-	// WSH_TITLE_ALIGN = "line"：每一行各自水平居中（当前）
-	//                   "block"：整块居中、行内左对齐（冒号能对齐成一条竖线）
 	var xs = [], widths = [], first_w = 0, block_w = 0;
 	for (var k = 0; k < rows.length; k++) {
 		var tw = rows[k] ? Math.min(gr.CalcTextWidth(rows[k], font_title), maxw) : 0;
@@ -660,7 +624,6 @@ function headerLayout(gr) {
 		first_w: first_w, widths: widths, xs: xs, block_x: block_x };
 	return g_header_layout;
 }
-// %playback_time% 需要定时重算，否则停止在开播那一刻的 0:00
 var g_header_timer = null;
 function startHeaderTimer() {
 	if (g_header_timer) { clearInterval(g_header_timer); g_header_timer = null; }
@@ -678,16 +641,11 @@ function startHeaderTimer() {
 	}, Math.max(1, iv) * 1000);
 }
 
-/* ===================== 频谱（方案 A：GDI 绘制 + 伪透明底图） =====================
-   说明：这里绝不能设 window.DrawMode = 1。D2D 后端没有父窗 DC 可以 BitBlt，
-   SupportPseudoTransparency 会整块失效，面板变成实心矩形，壁纸透不出来。
-   频谱本身全是 FillSolidRect，GDI 和 D2D 画出来的效果没有区别。 */
-var SPEC_N = 2048;                       // FFT 点数
-var SPEC_FMIN = 30, SPEC_FMAX = 16000;   // 显示频段（与 05 脚本一致）
+var SPEC_N = 2048;
+var SPEC_FMIN = 30, SPEC_FMAX = 16000;
 var SPEC_MAXBARS = 96;
 var spec = null;
 
-/* --- 颜色工具（HSL 空间调色，比直接乘系数好控制） --- */
 function specRGB2HSL(c) {
 	var r = ((c >> 16) & 0xff) / 255, g = ((c >> 8) & 0xff) / 255, b = (c & 0xff) / 255;
 	var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
@@ -729,10 +687,6 @@ function specMixColour(c1, c2, t) {
 	var b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * t);
 	return (0xff000000 | (r << 16) | (g << 8) | (b)) >>> 0;
 }
-/* --- 封面配色提取 --- */
-// 注意：不要试图在 JS 里逐像素采样。部分 JSplitter 版本的 GdiBitmap 根本没有
-// GetPixel / GetPixel32，采样会一个点都取不到，然后静默退成主题色。
-// 正确做法是调用原生配色接口，图像分析在 C++ 里完成，完全不经过像素 API。
 var spec_cover = {
 	key: null, colour: 0, scheme: null, route: "", pending: false, retry: 0, poll: 0,
 	requested: 0, hasArt: false, lastErr: "", lastImg: ""
@@ -746,54 +700,16 @@ function specCoverItemKey() {
 		return p ? p : null;
 	} catch (e) { return null; }
 }
-// 原生取色：优先 GetThemeColourSchemeJSON（OKLab 加权 K-means++，直接返回 5 个语义角色），
-// 退而用 GetColourSchemeJSON（按频次统计的调色板，老接口，兼容性最好）。
-// 返回 { hl: 播放中高亮色, bg: 背景面颜色 }，都强制不透明；取不到返回 null。
 function specCoverScheme(img) {
-	if (!img) return null;
-	var size = 15;
 	var dark = true;
 	try { if (typeof fw_isDark === 'function') dark = !!fw_isDark(); } catch (eD) {}
-
-	try {
-		if (typeof img.GetThemeColourSchemeJSON === 'function') {
-			var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
-			if (cs && typeof cs === 'object' && Object.keys(cs).length) {
-				var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				// playingBackgroundColor 带推荐 alpha（用来叠在背景上），这里只取 RGB 做实心柱子
-				var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				if (((hl ^ bg) & 0xffffff) === 0)        // 高亮和背景撞色，拉一点对比出来
-					hl = specMixColour(bg, dark ? 0xffffffff : 0xff000000, 0.35);
-				spec_cover.route = "主题配色方案";
-				return { hl: hl >>> 0, bg: bg >>> 0 };
-			}
-			spec_cover.lastErr = "GetThemeColourSchemeJSON 返回空对象（这张图算不出配色）";
-		} else {
-			spec_cover.lastErr = "本机没有 GetThemeColourSchemeJSON";
-		}
-	} catch (e1) { spec_cover.lastErr = "GetThemeColourSchemeJSON 出错：" + eslErr(e1); }
-
-	try {
-		if (typeof img.GetColourSchemeJSON === 'function') {
-			var arr = JSON.parse(img.GetColourSchemeJSON(size));
-			if (arr && arr.length) {
-				// arr 按频次降序，但第一名可能是近黑/近白的大色块，没有色彩信息。
-				// 往下扫几档，挑第一个"亮度正常且有饱和"的作为高亮色。
-				var hl2 = (arr[0].col >>> 0) & 0xffffff;
-				for (var ai = 0; ai < arr.length && ai < 8; ai++) {
-					var a0 = specRGB2HSL(arr[ai].col >>> 0);
-					if (a0[2] > 0.12 && a0[2] < 0.92 && a0[1] > 0.12) {
-						hl2 = (arr[ai].col >>> 0) & 0xffffff; break;
-					}
-				}
-				hl2 |= 0xff000000;
-				var bg2 = specMixColour(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
-				spec_cover.route = "调色板频次";
-				return { hl: hl2 >>> 0, bg: bg2 >>> 0 };
-			}
-			spec_cover.lastErr = "GetColourSchemeJSON 返回空数组";
-		}
-	} catch (e2) { spec_cover.lastErr = "GetColourSchemeJSON 出错：" + eslErr(e2); }
+	var sc = coverSchemeExtract(img, dark);
+	if (sc) {
+		spec_cover.route = sc.route || "原生配色";
+		spec_cover.lastErr = "";
+		return { hl: sc.hl, bg: sc.bg };
+	}
+	spec_cover.lastErr = coverSchemeExtract.lastErr || "算不出配色";
 	return null;
 }
 function specCoverRequest(force) {
@@ -809,7 +725,7 @@ function specCoverRequest(force) {
 	if (!force) {
 		if (key === spec_cover.key) {
 			if (spec_cover.colour || spec_cover.hasArt || spec_cover.pending) return;
-			if (spec_cover.retry >= 5) return;        // 这首没封面，别一直同步解码
+			if (spec_cover.retry >= 5) return;
 			spec_cover.retry++;
 		} else {
 			spec_cover.key = key;
@@ -827,8 +743,6 @@ function specCoverRequest(force) {
 	if (!md) return;
 	spec_cover.requested++;
 
-	// 路线 1（首选）：utils.GetAlbumArtV2 —— SMP / JSplitter 原生提供的同步接口，
-	// Eole 自己的封面面板（fw_coverArt）用的就是它，不依赖回调。
 	var img = null;
 	try {
 		if (typeof utils.GetAlbumArtV2 === 'function') {
@@ -849,9 +763,7 @@ function specCoverRequest(force) {
 		spec_cover.scheme = sc;
 		spec_cover.colour = sc ? sc.hl : 0;
 		if (!sc) spec_cover.lastErr = (spec_cover.lastErr || "算不出配色") + "，改用主题进度条色";
-		// 主图不主动 Dispose：可能是 foobar 缓存里的共用对象，交给 GC 回收
 		specBuildPalette();
-		/* 取色完成，立刻把封面色推给 ESLyric（此前可能还是回退色） */
 		try { appleApplyESLColours(); } catch (eAC) {}
 		try { window.Repaint(); } catch (eR) {}
 		return;
@@ -867,9 +779,6 @@ function specBuildPalette() {
 	var hh = 0, topS = 0, topL, botL;
 
 	if (sc) {
-		// 原生配色方案给的两个语义角色：
-		// playingBackgroundColor 是"播放中"的高亮色（和播放列表那行用的是同一套色系），
-		// backgroundColor 是背景面颜色。柱顶取高亮色，柱根往背景色的亮度靠，就是上亮下暗的落差。
 		var th = specRGB2HSL(sc.hl), bh = specRGB2HSL(sc.bg);
 		hh = th[0];
 		topS = th[1];
@@ -877,16 +786,11 @@ function specBuildPalette() {
 		botL = bh[2] * 0.55 + th[2] * 0.45;
 		spec.colourSrc = "封面 · " + (spec_cover.route || "原生配色");
 	} else {
-		// 跟随播放列表「正在播放」行上那条进度条：
-		// 深色布局是半透明白（GetGrey(255,45)），浅色布局是半透明黑（GetGrey(0,70)）。
-		// 直接搬过来太淡，这里沿用它的"无彩色"取向，只把亮度放大到能看清。
 		topL = dark ? 0.76 : 0.16;
 		botL = dark ? 0.36 : 0.58;
 		spec.colourSrc = "主题进度条";
 	}
 
-	// 可见度约束：亮度按深浅布局夹紧、饱和度给个保底，避免柱子和壁纸糊成一片。
-	// 提亮系数 0-100：深色背景往亮里推、浅色背景往暗里压。
 	var gain = properties.spec_colour_gain;
 	if (isNaN(gain)) gain = 60;
 	gain = Math.max(0, Math.min(100, gain)) / 100;
@@ -894,13 +798,10 @@ function specBuildPalette() {
 	topL += lift;
 	botL += lift * 0.8;
 
-	// 灰白封面不要硬凑颜色，老实做中性柱
 	if (topS < 0.10) topS = 0;
 	else topS = Math.min(1, Math.max(0.45, topS));
 	var botS = topS * 0.85;
 
-	// 深色布局：柱顶必须够亮、柱根要浮出背景，且上下至少差 0.18 才看得出渐变；
-	// 浅色布局整个反过来，柱顶最深、柱根最浅。
 	var delta = 0.18;
 	if (dark) {
 		if (topL < 0.58) topL = 0.58;
@@ -916,14 +817,12 @@ function specBuildPalette() {
 
 	spec.topColour = specHSL2RGB(hh, topS, topL);
 	spec.botColour = specHSL2RGB(hh, botS, botL);
-	// 峰值线：深色背景往白里冲，浅色背景往黑里压，永远是画面里最扎眼的那一道
 	spec.peakColour = dark
 		? specMixColour(spec.topColour, 0xfff7faff, 0.42)
 		: specMixColour(spec.topColour, 0xff000000, 0.35);
 	spec.palVer = (spec.palVer || 0) + 1;
 	spec.ramp = null;
 }
-// 纵向渐变带：索引 0 = 底部（暗），末尾 = 顶部（亮、最突出）
 function specRamp(n) {
 	if (!spec) return null;
 	if (n < 2) n = 2;
@@ -966,7 +865,6 @@ function specInit() {
 	spec_cover.retry = 0;
 	specCoverRequest(true);
 }
-// 迭代式 radix-2 FFT，原地改写 re/im
 function specFFT(re, im, n) {
 	var i, j, k, len, half, wr, wi, cr, ci, tr, ti, ur, ui, vr, vi, bit, ang, ncr;
 	for (i = 1, j = 0; i < n; i++) {
@@ -997,10 +895,9 @@ function specFFT(re, im, n) {
 		}
 	}
 }
-// 对数分带：低频带比一个 bin 还窄时改用几何中心插值（与 05 脚本同一套处理）
 function specConfigBands(count, sr) {
 	if (count > SPEC_MAXBARS) count = SPEC_MAXBARS;
-	if (count !== spec.bands) {         // 柱数变了，旧电平按下标对不上，直接清掉重新长
+	if (count !== spec.bands) {
 		for (var z = 0; z < SPEC_MAXBARS; z++) {
 			spec.level[z] = 0; spec.peak[z] = 0; spec.pvel[z] = 0; spec.hold[z] = 0;
 		}
@@ -1063,7 +960,7 @@ function specAnalyse(dt) {
 			spec.re[i] = (sum / ch) * spec.win[i];
 		}
 		specFFT(spec.re, spec.im, n);
-		var gain = 4 / used;             // Hann 窗相干增益补偿
+		var gain = 4 / used;
 		for (i = 0; i <= half; i++)
 			spec.mag[i] = Math.sqrt(spec.re[i] * spec.re[i] + spec.im[i] * spec.im[i]) * gain;
 	}
@@ -1121,7 +1018,6 @@ function specAreaHeight(lay) {
 	var h = properties.spec_height > 0 ? properties.spec_height : 76;
 	return h > room ? room : h;
 }
-// 按当前面板宽度算柱数（分析前就要知道，否则第一帧没有频段表）
 function specBarCount() {
 	var barW = properties.spec_barw > 0 ? Math.round(properties.spec_barw) : 4;
 	var gap = Math.max(1, Math.round(barW / 2));
@@ -1143,10 +1039,10 @@ function drawSpectrum(gr, x0, y0, w, h) {
 	var totalW = count * barW + (count - 1) * gap;
 	var left = x0 + Math.floor((w - totalW) / 2);
 	if (left < x0) left = x0;
-	var plotH = h - 4;                  // 上下各留 2px，别贴着文字和面板下沿
+	var plotH = h - 4;
 	if (plotH < 8) return;
 	var baseY = y0 + h - 2;
-	var ramp = specRamp(plotH);         // 长度 = plotH，索引 0 底部最暗、末位顶部最亮
+	var ramp = specRamp(plotH);
 	if (!ramp) return;
 	var rampN = ramp.length;
 	var peakCol = spec.peakColour || ramp[rampN - 1];
@@ -1165,11 +1061,8 @@ function drawSpectrum(gr, x0, y0, w, h) {
 		}
 	}
 }
-// 单根柱子的纵向渐变：颜色按"绝对高度"取，同时掺入"柱内高度"，
-// 保证矮柱子不至于全黑、高柱子顶端最亮最突出
 function specFillBar(gr, px, barW, topY, baseY, bh, plotH, ramp, rampN) {
 	if (bh <= 1) { gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]); return; }
-	// 段高：柱子越高切得越细。60fps 下每帧总调用数控制在 ~300 次以内
 	var segH = bh >= 30 ? 6 : (bh >= 12 ? 4 : 2);
 	var y = baseY;
 	var guard = 0;
@@ -1186,7 +1079,7 @@ function specFillBar(gr, px, barW, topY, baseY, bh, plotH, ramp, rampN) {
 		gr.FillSolidRect(px, y2, barW, sh, ramp[ci]);
 		y = y2;
 	}
-	if (barW >= 3) gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]);   // 顶端 1px 高光
+	if (barW >= 3) gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]);
 }
 function specTick() {
 	if (!spec || !properties.spec_show) return;
@@ -1200,7 +1093,6 @@ function specTick() {
 		if (dt < 0.002) dt = 0.002; else if (dt > 0.25) dt = 0.25;
 
 		spec.ok = specGrab();
-		// 封面拾色的低频兜底（首次请求时封面可能还没就绪，或面板刚重建）
 		spec_cover.poll++;
 		if (spec_cover.poll >= 30) { spec_cover.poll = 0; specCoverRequest(false); }
 		var cnt = specBarCount();
@@ -1217,7 +1109,7 @@ function specTick() {
 			spec.quiet = false;
 			window.Repaint();
 		} else if (!spec.quiet) {
-			spec.quiet = true;           // 柱子落干净后补最后一帧，然后停下来
+			spec.quiet = true;
 			window.Repaint();
 		}
 	} catch (e) {}

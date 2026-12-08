@@ -152,7 +152,6 @@ try {
 }
 if (!moduleDir && tagWriterDir) moduleDir = tagWriterDir;
 
-/* 苹果标签源可选：没这个文件时面板照常跑，只是设置页里那一块变成灰的 */
 var appleSrcDir = '';
 try {
   appleSrcDir = loadModule('apple-tags.js');
@@ -177,11 +176,11 @@ var HEAD_H = 62;
 var FOOT_H = 24;
 var ROW_H = 44;
 var ROW_H_ONE = 30;
-var BOARD_W = 130;           /* 左栏默认宽度，可拖拽，实际值存在 lx.sideW */
+var BOARD_W = 130;
 var BOARD_ROW_H = 27;
 var SIDE_RAIL_W = 26;
-var RIGHT_W = 260;            /* 右侧播放列表栏展开宽度 */
-var RIGHT_ROW_H = 40;               /* 双行行高：歌名/时长 + 歌手/专辑（跟随字号 + lx.rightRowGap） */
+var RIGHT_W = 260;
+var RIGHT_ROW_H = 40;
 var RIGHT_GAP_MIN = -8;
 var RIGHT_GAP_MAX = 36;
 var rightRowGapCache = null;
@@ -199,7 +198,6 @@ function rightRowBase() {
   return Math.max(36, Math.round((FONT_BASE || 12) * 3.25));
 }
 
-/* 两行文本的最小容身高度：再紧就裁字 */
 function rightRowMinH() {
   var lineH = Math.max(14, Math.min(24, Math.round((FONT_BASE || 12) * 1.35)));
   return lineH * 2 + 4;
@@ -208,16 +206,12 @@ function rightRowMinH() {
 function rightRowHeight() {
   return Math.max(rightRowMinH(), rightRowBase() + rightRowGap());
 }
-var RIGHT_HEAD_H = 26;        /* 栏标题区高度，和左栏一致 */
-var RIGHT_MIN_W = 700;        /* 窗口窄于这个就不显示右栏 */
-/* 两个面板专用播放列表：
-   - 洛雪缓存音乐：本地缓存文件（边下边播 / 下完再播 / 已缓存直接播）
-   - 洛雪试听音乐：在线流播的单曲直链（走桥 /lx/play 或面板 txResolve）
-   两者分开存，右侧两个视图分别显示它们。 */
+var RIGHT_HEAD_H = 26;
+var RIGHT_MIN_W = 700;
 var PLAYLIST_NAME = '洛雪缓存音乐';
 var PLAYLIST_TRY = '洛雪试听音乐';
-var PLAYLIST_OLD = '洛雪音源';           /* 老名字，启动时迁移一次 */
-var TRY_LIST_MAX = 100;                  /* 试听列表上限：超了删最旧的 */
+var PLAYLIST_OLD = '洛雪音源';
+var TRY_LIST_MAX = 100;
 
 var TAB_DEFS = [
   { key: 'board', label: '排行榜' },
@@ -431,7 +425,6 @@ function addManyToPlaylist(list, opts) {
     }
 
     try {
-      /* 「播放全部」：第 1 首按普通播放走（链一取到就开播），其余并发入列 */
       if (opts.autoplay && pos === 0) {
         playTrack(track, false, { silent: true, batch: batch, playlistName: pname, onDone: settle });
       } else {
@@ -529,7 +522,6 @@ var L = {};
 
 var tab = clampTab(getP('lx.tab', 0));
 var hidePlatformRow = !!Number(getP('lx.hidePlatformRow', 0) || 0);
-/* 底部渐隐带：默认开；参数与 Eole 其它列表面板一致（深色 70/50，浅色 10/30） */
 var fadeBottom = !!Number(getP('lx.fadeBottom', 1) || 0);
 var fixedPlatform = String(getP('lx.fixedPlatform', 'wy') || 'wy');
 
@@ -588,11 +580,10 @@ var sideCollapsed = !!Number(getP('lx.sideCollapsed', 0));
 var sideTogHot = false;
 var hbtnHot = false;
 var rightCollapsed = !!Number(getP('lx.rightCollapsed', 1));
-/* 两栏宽度都可以拖，值分别存 lx.sideW / lx.rightW */
 var sideWUser = Math.max(100, Number(getP('lx.sideW', BOARD_W)) || BOARD_W);
 var rightWUser = Math.max(160, Number(getP('lx.rightW', RIGHT_W)) || RIGHT_W);
 var colDrag = null;          /* { side:'left'|'right', x0, w0 } */
-var colHotEdge = '';         /* 鼠标停在哪个边缘上，用来改光标 */
+var colHotEdge = '';
 var rightTogHot = false;
 var rightScroll = 0;
 var rightHoverRow = -1;
@@ -661,7 +652,7 @@ function setCollKeywordOf(kind, kw) {
 }
 
 var overlay = '';          /* '' | 'comments' | 'bio' */
-var overlaySrc = '';       /* 源切换：''=默认链 | 'wy' | 'tx'(评论) | 'apple'(简介)，浮层打开后手动切换仅本次生效 */
+var overlaySrc = '';
 var overlayName = '';
 var overlaySubject = '';
 var overlayHot = '';
@@ -792,8 +783,6 @@ function fbFontName() {
   return (n && n.length >= 2 && n.length <= 64) ? n : 'Microsoft YaHei UI';
 }
 
-/* 字体样式：def = 微软雅黑 UI（主题内置）；dui = 跟随 foobar2000 界面字体；
-   custom = 用户填的字体族（无效时回退跟随 DUI）。默认 dui 与历史行为一致。 */
 function fontSrcMode() {
   var v = '';
   try { v = String(getP('lx.fontSrc', '') || '').trim().toLowerCase(); } catch (e) { v = ''; }
@@ -818,7 +807,6 @@ function uiFontName() {
 }
 
 function fontSizeProp() {
-  /* 字号独立于字体样式三选：默认 12 号，滑杆 / Ctrl + 滚轮手动调整后记忆 */
   var n = parseInt(getP('lx.fontSize', -1), 10);
   if (n >= FONT_MIN && n <= FONT_MAX) return n;
   return FONT_DEF;
@@ -862,8 +850,6 @@ function scaledGraphics(g) {
     FillSolidRect: function (x, y, w, h, c) {
       return g.FillSolidRect(X(x), X(y), X(w), X(h), c);
     },
-    /* 代理最后那段 for-in 会把没列出的方法原样转发（参数不缩放），
-       渐变位置就会跟着 UI 缩放跑偏，这里显式补一个。 */
     FillGradRect: function (x, y, w, h, ang, c1, c2, gamma) {
       return g.FillGradRect(X(x), X(y), X(w), X(h), ang, c1, c2, gamma);
     },
@@ -912,8 +898,6 @@ function scaledGraphics(g) {
   return p;
 }
 
-/* 浮层按钮：关闭用系统 Segoe Fluent Icons 的 ChromeClose（E8BB）；
-   简介 / 评论源切换改用文字（网易云 / 腾讯 / 苹果），不再依赖 RemixIcon 字体 */
 var IC_CLOSE = '\uE8BB';
 
 function initTheme() {
@@ -938,15 +922,12 @@ function initTheme() {
   F.tiny = mk(name, false);
   F.hdr = mk(name, false);
 
-  /* 顶栏播放控制按钮用的符号字体（Win11 自带 Fluent Icons，码点与 MDL2 兼容） */
   try { F.mdl2 = gdi.Font('Segoe Fluent Icons', Math.max(10, Math.round((FONT_BASE || 12) * 1.25)), 0); }
   catch (eM) { F.mdl2 = F.hdr; }
 
-  /* 双行列表的第二行 / 时长比标题小一档即可。 */
   try { F.rowSub = gdi.Font(name, Math.max(9, px - 1), 0); }
   catch (eRS) { F.rowSub = F.small; }
 
-  /* 双行列表跟着字体大小走：12px 约 39，18px 约 59；再叠加 lx.rightRowGap。 */
   RIGHT_ROW_H = rightRowHeight();
   HEAD_H = headHeight();
 }
@@ -1006,7 +987,6 @@ function themeLabel(mode) {
 function detectTheme() {
   var mode = themeMode();
   if (mode !== 'auto') return mode;
-  /* Eole 的深浅按钮优先于 fb2k 的界面配色 */
   if (eoleTheme === 'dark' || eoleTheme === 'light') return eoleTheme;
   var c = uiBackgroundColour();
   if (c == null) return 'dark';
@@ -1179,7 +1159,7 @@ function bgClear() {
   var v = parseInt(getP('lx.bgClear', -1), 10);
   if (v >= 0) return clamp(v, 0, 100);
   var g = parseInt(getP('lx.bgGlass', -1), 10);
-  if (!(g >= 0)) return 0;           // 新面板：内容区不额外压暗
+  if (!(g >= 0)) return 0;
   var glass = 0.35 + clamp(g, 0, 100) / 100 * 0.65;
   return clamp(Math.round((1 - glass) * 100), 0, 100);
 }
@@ -1422,9 +1402,6 @@ function refreshBackground(force) {
     img = loadImageFile(coverFile);
   }
   if (!img) img = albumArtOf(h);
-  /* 直链没有缓存路径：按当前播放 handle 的地址匹配流播封面，
-     不再要求 lastTrack / lxCurrentIsOurs 都命中；右侧列表直接播、队列轮播
-     和 Eole 的 lx_play_url 都走这条。 */
   if (!img && h && (pathIsStream(low) || isStreamHandle(h))) {
     var streamCf = '';
     if (LAST_STREAM_COVER && LAST_STREAM_COVER_PATH === low && fileReady(LAST_STREAM_COVER)) {
@@ -1692,8 +1669,6 @@ function coverDownload(url, target) {
   var dir = coverCacheDir();
   if (!dir) return Promise.resolve('');
 
-  /* target：目标宽度。默认 600（老封面就是这么存的）；
-     苹果 1200px封面传 1200，不然下完先被缩到 600 就白折腾了。 */
   var tw = Number(target) > 0 ? Math.max(120, Math.min(2400, Math.round(target))) : 600;
 
   var file = dir + '\\' + coverHash(url) + '.jpg';
@@ -1719,51 +1694,33 @@ function coverDownload(url, target) {
   return p;
 }
 
-/* ===========================================================================
- * 封面文本索引（歌手 - 歌名 → 缓存文件）+ 列表预热
- *
- * 列表里是 http 直链，foobar 手上没有内嵌图，只有把图挂到 metadb handle 上
- * 才有封面。原来要等播到那一首才下载、才挂，前面几十条一直是空白。
- *
- * 这里在列表加载/推送完成时做两件事：
- *   ① 按「歌手 - 歌名」把封面下载进 covers\，并写一张 index.json
- *      图片实体仍然是 coverHash(url).jpg 那一份，索引只记哈希，不复制文件
- *   ② 前 20 项立即挂到各自的 handle 上，其余进后台队列，下一张挂一张
- *
- * 时长差超过 3 秒视为同名不同版本（Live/Remix/重录），不认这张图，重新下载。
- * 目录总量超过 100MB 时按最后使用时间淘汰最旧的文件。
- * =========================================================================== */
 var CVR_IDX = null;
 var CVR_IDX_FILE = '';
 var CVR_IDX_TIMER = 0;
 var CVR_IDX_DIRTY = false;
 
-var CVR_LIMIT_BYTES = 100 * 1024 * 1024;   /* 封面目录上限 */
-var CVR_LIMIT_AT = 0;                      /* 上次限额扫描时间 */
-var CVR_WARM_MAX = 500;                    /* 一次最多预热多少首，超出等播放时再下 */
-var CVR_MAX = 3;                           /* 并发下载数 */
+var CVR_LIMIT_BYTES = 100 * 1024 * 1024;
+var CVR_LIMIT_AT = 0;
+var CVR_WARM_MAX = 500;
+var CVR_MAX = 3;
 var CVR_ACTIVE = 0;
 var CVR_Q = [];
 var CVR_Q_KEYS = Object.create(null);
-var CVR_FAIL = Object.create(null);      /* 取图失败的键：10 分钟内不反复重试 */
+var CVR_FAIL = Object.create(null);
 var CVR_FAIL_MS = 10 * 60 * 1000;
-var CVR_ATTACHED = Object.create(null);    /* 已挂过的「路径|文件」 */
-var CVR_PATH_TR = Object.create(null);     /* 小写播放地址 → 曲目，供右栏取缩略图 */
+var CVR_ATTACHED = Object.create(null);
+var CVR_PATH_TR = Object.create(null);
 
-var CVR_WARM_LEFT = 0;        /* 本轮前 N 首还有几首没处理完 */
-var CVR_ANNOUNCE_TIMER = 0;   /* 兜底通知定时器 */
-var CVR_ANNOUNCE_AT = 0;      /* 上次通知时间，5 秒节流 */
-var CVR_DONE_ALL = 0;         /* 累计处理数，每 50 首补一次通知 */
+var CVR_WARM_LEFT = 0;
+var CVR_ANNOUNCE_TIMER = 0;
+var CVR_ANNOUNCE_AT = 0;
+var CVR_DONE_ALL = 0;
 
-/* 告诉 Eole 各面板：封面已就位，把占位行放回待取状态。
-   传布尔而不是 handle —— 跨组件传 metadb 对象不可靠。 */
 function cvrAnnounce(force) {
   var now = Date.now();
   if (!force && now - CVR_ANNOUNCE_AT < 5000) return;
   CVR_ANNOUNCE_AT = now;
 
-  /* 表由 cvrWriteMap 在每次索引落盘时持续刷新，这里只把路径递过去，
-     再喊一声让 Eole 立刻复位一次。真正「逐步出现」靠 Eole 那边轮询文件。 */
   var mf = '';
   try { mf = cvrWriteMap(); } catch (eW) { mf = ''; }
   if (mf) { try { window.NotifyOthers('lx_cover_map_file', mf); } catch (e1) {} }
@@ -1785,8 +1742,6 @@ function cvrIndexFile() {
   return CVR_IDX_FILE;
 }
 
-/* 归一化：全角转半角、小写、去零宽字符、合并空白。
-   故意不去括号 —— 歌名本身常带 (Live) / (Remix)，去掉会误判成同一首。 */
 function cvrNorm(s) {
   s = String(s == null ? '' : s);
   if (!s) return '';
@@ -1807,7 +1762,7 @@ function cvrKey(track) {
   return (a || '未知歌手') + ' - ' + t;
 }
 
-var CVR_DIR = '';   /* 缓存目录缓存一份，cvrPathOf 会被查表高频调用 */
+var CVR_DIR = '';
 
 function cvrPathOf(hash) {
   if (!hash) return '';
@@ -1826,15 +1781,13 @@ function cvrIndexLoad() {
     if (!utils.FileExists(f)) return CVR_IDX;
     var j = JSON.parse(String(utils.ReadTextFile(f, 65001) || '{}').replace(/^\uFEFF/, ''));
     if (j && j.m && typeof j.m === 'object') CVR_IDX.m = j.m;
-    else if (j && typeof j === 'object') CVR_IDX.m = j;   /* 容错：裸映射表 */
+    else if (j && typeof j === 'object') CVR_IDX.m = j;
   } catch (e) {
     CVR_IDX = { v: 1, m: Object.create(null) };
   }
   return CVR_IDX;
 }
 
-/* 一个「歌手 - 歌名」可能对应多个版本（Live / Remix / 重录），
-   索引值统一按数组存，最多留 3 个；老格式的单对象读出来也认。 */
 function cvrEntriesOf(e) {
   if (!e) return [];
   if (Object.prototype.toString.call(e) === '[object Array]') return e;
@@ -1857,19 +1810,14 @@ function cvrIndexSave() {
   if (!f || !CVR_IDX) return;
   var idx = CVR_IDX;
   var keys = Object.keys(idx.m);
-  /* 索引别无限长：超 5000 条按最后使用时间砍掉最旧的 1000 条 */
   if (keys.length > 5000) {
     keys.sort(function (a, b) { return cvrLatestT(idx.m[a]) - cvrLatestT(idx.m[b]); });
     keys.slice(0, 1000).forEach(function (k) { delete idx.m[k]; });
   }
   try { utils.WriteTextFile(f, JSON.stringify(idx)); } catch (e) {}
-  /* 索引一变就同步导出地址表，Eole 那边轮询文件，不再等广播 */
   try { cvrWriteMap(); } catch (eW2) {}
 }
 
-/* 把「播放地址 → 本地封面文件」导出成 map.json。Eole 轮询这一份，
-   每下好一张图这里就会多一条，不依赖任何通知。
-   刻意不走 cvrLookup —— 那个会更新 LRU 时间戳并重新标脏，会形成保存死循环。 */
 function cvrWriteMap() {
   if (!CVR_DIR || !CVR_IDX) return '';
   var m = {}, n = 0;
@@ -1916,7 +1864,6 @@ function cvrIndexDirty() {
   }, 1500);
 }
 
-/* 命中返回本地文件路径；文件没了或版本对不上返回 '' */
 function cvrLookup(track) {
   var key = cvrKey(track);
   if (!key) return '';
@@ -1933,7 +1880,6 @@ function cvrLookup(track) {
     var f = cvrPathOf(e.h);
     if (!f || !fileReady(f)) { dead = true; continue; }
 
-    /* 同名不同版本：两边时长都有效且差超过 3 秒就不认这一条 */
     var d1 = Number(e.d) || 0;
     if (d1 > 0 && d2 > 0 && Math.abs(d1 - d2) > 3) continue;
 
@@ -1953,7 +1899,7 @@ function cvrLookup(track) {
 
   var now = Date.now();
   var e1 = arr[hitAt];
-  if (e1 && now - (Number(e1.t) || 0) > 3600000) {   /* LRU 时间戳一小时更新一次就够 */
+  if (e1 && now - (Number(e1.t) || 0) > 3600000) {
     e1.t = now;
     cvrIndexDirty();
   }
@@ -1963,7 +1909,6 @@ function cvrLookup(track) {
 function cvrRemember(track, url, file) {
   var key = cvrKey(track);
   if (!key || !url || !file) return;
-  /* fitCoverWidth 改名失败时会给回 .fit 路径，那种情况不记，免得索引指向临时文件 */
   var hash = coverHash(url);
   var want = (hash + '.jpg').toLowerCase();
   if (baseName(file).toLowerCase() !== want) return;
@@ -1972,7 +1917,6 @@ function cvrRemember(track, url, file) {
   var arr = cvrEntriesOf(idx.m[key]).slice(0);
   var d = Math.max(0, Math.round(Number(track && track.duration) || 0));
 
-  /* 同版本（时长差 3 秒内）就覆盖那一条，否则追加；最多留 3 个版本 */
   var slot = -1;
   for (var i = 0; i < arr.length; i++) {
     var e = arr[i];
@@ -1998,10 +1942,8 @@ function cvrAttach(track, handle, file) {
     if (CVR_ATTACHED[k]) return;
     CVR_ATTACHED[k] = true;
   }
-  attachToHandle(handle, file, '列表预挂', true);   /* quiet：只挂 metadb，不广播抢当前封面 */
+  attachToHandle(handle, file, '列表预挂', true);
 
-  /* AttachImage 要过几百毫秒才真正生效：等它落定再清掉这一行的缩略图缓存，
-     否则右栏还拿着挂图之前缓存的 null，封面一直不出现 */
   setTimeout(function () {
     try {
       var k2 = handleKey(handle);
@@ -2033,7 +1975,6 @@ function cvrDoOne(job) {
 
   return trackCoverUrl(tr).then(function (url) {
     if (!url) { CVR_FAIL[job.key] = Date.now(); return false; }
-    /* 索引是后加的，老缓存里的图没有对应条目：文件已在就直接补一条，不再下载 */
     var f1 = cvrPathOf(coverHash(url));
     if (f1 && fileReady(f1)) {
       try { cvrRemember(tr, url, f1); } catch (eR0) {}
@@ -2058,7 +1999,6 @@ function cvrPump() {
         delete CVR_Q_KEYS[job.key];
         if (job.warm) cvrWarmDone();
         CVR_DONE_ALL++;
-        /* 每完成 5 首补发一次，不然前面只挂了 2 张就一直停在那儿 */
         if (CVR_DONE_ALL % 5 === 0) cvrAnnounce(false);
         cvrPump();
       };
@@ -2067,15 +2007,13 @@ function cvrPump() {
   }
 }
 
-/* 目录超限：按索引里的最后使用时间淘汰，索引里没有的（孤儿文件）最先删 */
 function cvrEnforceLimit() {
   var dir = coverCacheDir();
   if (!dir) return;
   var now = Date.now();
-  if (now - CVR_LIMIT_AT < 60000) return;    /* 一分钟最多扫一次 */
+  if (now - CVR_LIMIT_AT < 60000) return;
   CVR_LIMIT_AT = now;
 
-  /* 顺手清掉过期的失败记录，别让这张表无限长 */
   try {
     Object.keys(CVR_FAIL).forEach(function (k) {
       if (now - (Number(CVR_FAIL[k]) || 0) > CVR_FAIL_MS) delete CVR_FAIL[k];
@@ -2121,7 +2059,6 @@ function cvrEnforceLimit() {
     if (ok) over -= rows[k].s;
   }
 
-  /* 删掉的文件对应索引项一并摘掉 */
   Object.keys(idx.m).forEach(function (key) {
     var arr = cvrEntriesOf(idx.m[key]);
     var keep = arr.filter(function (e) {
@@ -2134,7 +2071,6 @@ function cvrEnforceLimit() {
   cvrIndexDirty();
 }
 
-/* 列表项到位后调用：前 preN 项优先，其余排队 */
 function cvrWarmPlaylist(idx, preN) {
   if (idx == null || idx < 0) return;
   preN = Number(preN) > 0 ? Number(preN) : 20;
@@ -2171,9 +2107,8 @@ function cvrWarmPlaylist(idx, preN) {
   var items = (info && info.items) || {};
 
   var queued = 0;
-  var warmHit = 0;      /* 前 N 首中命中缓存、已经直接挂上的数量 */
+  var warmHit = 0;
   CVR_WARM_LEFT = 0;
-  /* 整表扫一遍会做几千次文件查询，卡 UI；2000 条以外的不预热，播到时再补 */
   var scanMax = Math.min(handles.length, 2000);
   for (var k = 0; k < scanMax; k++) {
     var h = handles[k];
@@ -2190,7 +2125,7 @@ function cvrWarmPlaylist(idx, preN) {
       }
     }
     if (!tr || !tr.title) continue;
-    if (p) CVR_PATH_TR[p] = tr;   /* 右栏缩略图直接用这条映射查缓存，不必等 attach */
+    if (p) CVR_PATH_TR[p] = tr;
 
     var f = cvrLookup(tr);
     if (f) {
@@ -2205,8 +2140,6 @@ function cvrWarmPlaylist(idx, preN) {
   }
   if (queued) cvrPump();
 
-  /* 通知 Eole：命中且已在场的先立刻喊一次；还在下的等前 N 首挂完再喊，
-     最多等 8 秒，网络慢也不能让列表一直停在占位图上 */
   if (CVR_WARM_LEFT > 0) {
     if (CVR_ANNOUNCE_TIMER) clearTimeout(CVR_ANNOUNCE_TIMER);
     CVR_ANNOUNCE_TIMER = setTimeout(function () {
@@ -2217,14 +2150,10 @@ function cvrWarmPlaylist(idx, preN) {
     cvrAnnounce(true);
   }
 
-  /* 映射刚建好：之前缓存的空缩略图全部作废，重画一次就能用缓存文件出图 */
   try { rightCoverCacheClear(); } catch (eRC) {}
   try { window.Repaint(); } catch (eRP) {}
 }
 
-/* coverFile 是全局共用的，切歌时会先清空再异步赋值；这里给每次 rememberCover 发一个
-   递增 token，并记在曲目对象上。挂封面时比对 token，才能确认「这张图就是这首歌的」，
-   不然网络慢的时候容易把上一首的图挂到新播放项上。 */
 var coverToken = 0;
 var coverFileToken = 0;
 
@@ -2234,7 +2163,6 @@ function rememberCover(track, audioPath) {
 
   var tok = ++coverToken;
   if (track) {
-    /* 不可枚举：track 有时会整对象丢给音源脚本，别多带一个字段出去 */
     try {
       Object.defineProperty(track, '__coverToken',
         { value: tok, writable: true, configurable: true, enumerable: false });
@@ -2265,7 +2193,6 @@ function rememberCover(track, audioPath) {
       if (url !== coverUrl) return;
       coverFile = f;
       coverFileToken = tok;
-      /* 封面文件一就绪就广播，别的面板不必等 AttachImage 成功 */
       if (lastTrack === track) {
         if (LAST_PLAY_URL) {
           LAST_STREAM_COVER = f;
@@ -2278,7 +2205,6 @@ function rememberCover(track, audioPath) {
   });
 }
 
-/* 只有确认是这首歌的图才返回，否则空串 */
 function coverFileForTrack(track) {
   if (!track || !coverFile || !fileReady(coverFile)) return '';
   var tok = track.__coverToken || 0;
@@ -2286,18 +2212,10 @@ function coverFileForTrack(track) {
   return coverFile;
 }
 
-/* ===========================================================================
- * 流播封面推送（在线流播 / 边下边播时用）
- * 播的是 http 直链，foobar2000 手上没有文件、也没有内嵌图，它自带的封面读取一律空着。
- * 做法：把当前曲目的封面固定写成 <缓存目录>\nowplaying\cover.jpg，
- * 再在 fb2k「首选项 → 显示 → 专辑封面 → 前封面」里加上这个完整路径，
- * 之后任何播放项（包括流）都能读到这里最新的封面。
- * 播本地文件时把这个文件撤掉，免得盖到没有内嵌封面的本地曲目上。
- * =========================================================================== */
 var NOWPLAY_KEY = '';
 
 function streamCoverOn() {
-  return false;   /* 备用 cover.jpg 留档已随设置项移除，不再写文件 */
+  return false;
 }
 
 function nowPlayDir() {
@@ -2326,7 +2244,7 @@ function pushStreamCover(track) {
   var dest = nowPlayCoverFile();
   if (!dest) return;
 
-  if (!track) {                       /* 回到本地播放：撤掉，别盖住别人的封面 */
+  if (!track) {
     ATTACH_KEY = '';
     if (!NOWPLAY_KEY) return;
     NOWPLAY_KEY = '';
@@ -2350,21 +2268,6 @@ function pushStreamCover(track) {
   }, function () {});
 }
 
-/* ---------------------------------------------------------------------------
- * 流播封面挂载（metadb 附着）
- *
- * 纯流播的播放项就是一个 http 直链：没有目录、没有内嵌标签，fb2k 自带的封面
- * 读取一律是空的。以前的办法是写一张固定的 cover.jpg，再让人去
- * 「首选项 → 显示 → 专辑封面 → 前封面」里加这个路径 —— 那是全局单图，属于
- * album art 优先级链最弱的一档，会盖住本地曲目自己的封面，还得手动配一次。
- *
- * 这里改成把图挂到播放项的 metadb handle 上（attached image，优先级链第一档）：
- * 图跟着这一条播放项走，不是全局图；之后任何 JSplitter 面板读 album art
- * 都能直接拿到（Eole、播放列表缩略图、系统媒体控制都一样），
- * 不用在 fb2k 里填任何地址，也不用改任何面板的代码。
- *
- * 本地曲目一律不挂 —— 它们自己有内嵌图和 sidecar，挂了反而串图。
- * ------------------------------------------------------------------------- */
 var ATTACH_KEY = '';
 var ATTACH_PENDING = Object.create(null);
 var PRE_ATTACH_KEYS = Object.create(null);
@@ -2373,7 +2276,7 @@ var LAST_STREAM_COVER_PATH = '';
 var LAST_PLAY_URL = '';
 
 function attachOn() {
-  return true;    /* 自动执行，设置项已移除 */
+  return true;
 }
 
 function pathIsStream(p) {
@@ -2382,7 +2285,6 @@ function pathIsStream(p) {
          s.indexOf('rtsp://') === 0 || s.indexOf('mms://') === 0;
 }
 
-/* 流播判定：URL 前缀最直接；%length% 为空兜底（流没有总时长） */
 function isStreamHandle(handle) {
   if (!handle) return false;
   var p = '';
@@ -2419,19 +2321,14 @@ function attachToHandle(handle, file, why, quiet) {
     LAST_STREAM_COVER_PATH = hp.toLowerCase();
   }
 
-  /* 先广播：Eole 的子面板和宿主壁纸都是直接读这个文件，不依赖 attach 成不成功；
-     attach 只是让 foobar2000 自己的 album art（播放列表缩略图、系统媒体控制）也有。
-     预挂整张列表时传 quiet —— 否则 20 次广播会把别的面板的当前封面一路带到最后一首。 */
   if (!quiet) notifyCoverReady(file);
 
   attachImageAsync(handle, file, why || '').then(function (r) {
     delete ATTACH_PENDING[key];
     if (r && r.ok) {
       ATTACH_KEY = key;
-      /* 预挂整表时不写日志，20 条一样的记录会把日志刷满 */
       if (!quiet) NM.lx.pushLog('info', '封面已挂到播放项（' + (r.how || 'AttachImage') + '）：' + baseName(file));
     } else {
-      /* 不记 ATTACH_KEY：失败后下一次切歌 / 补挂还能再试 */
       if (!quiet) NM.lx.pushLog('warn', '封面挂载失败：' + ((r && r.reason) || '未知原因') + '（面板仍可直接读文件）');
     }
     if (!quiet) {
@@ -2443,22 +2340,14 @@ function attachToHandle(handle, file, why, quiet) {
   });
 }
 
-/* 通用广播：别的面板实现了 on_notify_data('lx_cover_ready') 就能自己刷新，
-   没实现的直接忽略，不会有副作用。 */
 function notifyCoverReady(file) {
   var p = String(file || '');
   try { window.NotifyOthers('lx_cover_ready', { path: p, how: 'attach' }); } catch (e) {}
-  /* 再发一条纯字符串：跨组件传对象不一定通，字符串一定通 */
   try { window.NotifyOthers('lx_cover_path', p); } catch (e2) {}
   if (propStr('lx.streamWake', '0') !== '1') return;
-  /* 可选唤醒：有些面板（比如 Eole 的右侧栏）只在切歌事件里取一次图，
-     流播换曲时 handle 不变就不会重取。这里借它已有的消息名让它重走一遍，
-     不改它代码；代价是可能有界面跳动，所以默认关，需要时把 lx.streamWake 设 1。 */
   try { window.NotifyOthers('rigthsidebar_shownowplaying', true); } catch (e2) {}
 }
 
-/* 抢跑：播放列表项刚加好、fb.Play() 还没发出去时先挂。
-   别的面板在 on_playback_new_track 里是同步取图的，晚一步就赶不上。 */
 function preAttachCover(track, handle) {
   if (!attachOn() || !handle) return;
   var f = coverFileForTrack(track);
@@ -2466,8 +2355,6 @@ function preAttachCover(track, handle) {
   attachToHandle(handle, f, '抢跑');
 }
 
-/* 兜底：当前播放项是流播、封面要现取，取到了再挂（手动开关也会用它）。
-   必须先确认播放项确实是 Lxbox 刚点的这首，否则手动在 fb2k 里播别的流会串图。 */
 function attachLastTrack(why) {
   if (!attachOn()) return;
   var tr = lastTrack;
@@ -2476,8 +2363,6 @@ function attachLastTrack(why) {
 
   var hp = '';
   try { hp = String(h.Path || ''); } catch (e) { hp = ''; }
-  /* 当前项不是「刚点的那首」时，按播放项地址从直链映射认回来：
-     队列轮播、从别的列表点洛雪直链都靠这一步，否则挂载入口直接跳过。 */
   var mapped = null;
   if (hp && (!tr || !lxCurrentIsOurs(h))) {
     try { mapped = lxUrlMapGet(hp); } catch (eMap) { mapped = null; }
@@ -2487,7 +2372,6 @@ function attachLastTrack(why) {
   var want = String((tr && tr.title) || '');
   var own = (!!tr && !!NOWPLAY_KEY && NOWPLAY_KEY === streamCoverKey(tr));
 
-  /* 最准的一条：这条播放项的地址就是上次点播的直链 */
   var urlOk = !!LAST_PLAY_URL && !!hp &&
               (hp === LAST_PLAY_URL || hp.indexOf(LAST_PLAY_URL) >= 0 ||
                LAST_PLAY_URL.indexOf(hp) >= 0);
@@ -2510,7 +2394,6 @@ function attachLastTrack(why) {
   var cf0 = coverFileForTrack(tr);
   if (cf0) { attachToHandle(h, cf0, why || ''); return; }
   if (!tr) {
-    /* 连曲目映射都没有时，仍可以从 nowplaying/info.json 的封面字段兜底 */
     if (/^https?:\/\//i.test(cu0)) {
       coverDownload(cu0).then(function (cfI) {
         if (cfI) attachToHandle(h, cfI, why || '');
@@ -2524,10 +2407,6 @@ function attachLastTrack(why) {
   }, function () {});
 }
 
-/* ===== 下一首封面预加载 =====
-   直链没有内嵌图，等切到下一首再下载就会慢一拍。这里在当前曲目开始后，
-   提前把播放列表里的下一项（如果是直链）的封面下载好，并挂到它自己的
-   handle 上；只挂图不广播，避免其他面板在当前曲目还没结束时提前换图。 */
 var NEXT_COVER_KEY = '';
 
 function playingItemLoc() {
@@ -2536,7 +2415,6 @@ function playingItemLoc() {
     var loc = plman.GetPlayingItemLocation();
     if (loc && loc.IsValid && Number(loc.PlaylistIndex) >= 0) {
       pl = Number(loc.PlaylistIndex);
-      /* 不同 JSplitter 版本这个字段叫 PlaylistItemIndex / ItemIndex 两种 */
       it = Number(loc.PlaylistItemIndex);
       if (!(it >= 0)) it = Number(loc.ItemIndex);
       if (!(it >= 0)) { pl = -1; it = -1; }
@@ -2613,7 +2491,7 @@ function prefetchNextCover() {
     if (key !== NEXT_COVER_KEY) return;
     var hp = '';
     try { hp = String(h.Path || ''); } catch (e4) { hp = ''; }
-    if (!hp || hp.toLowerCase() !== path.toLowerCase()) return;   /* 列表在这期间变了，别挂错项 */
+    if (!hp || hp.toLowerCase() !== path.toLowerCase()) return;
     if (!cf || !fileReady(cf)) { if (key === NEXT_COVER_KEY) NEXT_COVER_KEY = ''; return; }
     attachPreload(h, cf, key);
   }, function () {
@@ -2631,24 +2509,6 @@ function openNowPlayDir() {
   setStatus('打不开目录：' + dir, true);
 }
 
-/* ===========================================================================
- * 曲目信息广播：把「歌手 / 歌名」交给皮肤里的其他 JSplitter 面板
- *
- * 流播项在 fb2k 里没有标签，面板只要是从 metadb 取字段（%artist% / %title%），
- * 拿到的永远是空和 URL 末段。好在 JSplitter 面板之间可以直接通话：
- *     window.NotifyOthers(名字, 数据)  →  对面 on_notify_data(名字, 数据)
- * 于是面板把自己手上准确的歌手 / 歌名广播出去，皮肤接住就能显示。
- *
- * 三条消息，按可靠程度排，接收方实现其中一条即可：
- *   lx_now_info    对象 {url, artist, title, album, cover, ts}
- *   lx_now_json    同上，JSON 字符串（跨组件传对象不一定通，字符串一定通）
- *   lx_now_text    "歌手 - 歌名" 纯文本
- *   lx_now_clear   切到本地文件 / 停止时发，表示「回到 metadb 自己取」
- * 另外落一份 <缓存目录>\nowplaying\info.json：
- *   { v:1, now:{...}, items:{ "<播放项路径小写>": {artist,title,album,cover,ts} } }
- * items 是给「列表每一行」用的：行渲染时拿 handle.Path 查表，查得到就覆盖显示。
- * 文件同时是兜底 —— 面板晚加载、或没收到消息，读一次文件就能补齐。
- * =========================================================================== */
 var NOW_INFO_VER = 1;
 var NOW_INFO_KEY = '';
 var LX_REQ_LAST = 0;
@@ -2656,7 +2516,7 @@ var LX_CACHE_REQ_LAST = 0;
 var NOW_ITEMS_MAX = 400;
 
 function broadcastOn() {
-  return true;    /* 自动执行，设置项已移除 */
+  return true;
 }
 
 function nowInfoFile() {
@@ -2683,11 +2543,6 @@ function nowInfoRead() {
   return out;
 }
 
-/* 流播 handle 的曲目信息：查 lxPublishNow 维护的广播落盘表（info.json 的
-   items，键是小写路径）。流播项的 %artist% 恒为空，右列表的歌手/歌名
-   全靠这张表补；查不到返回 null，调用方退回 TitleFormat。
-   （此前这个函数被调用但从未定义，try/catch 把 ReferenceError 吞掉后
-   静默走了纯 TitleFormat 兜底 —— 流播行的广播补信息整条链路失效。） */
 function lxInfoOf(h) {
   var p = '';
   try { p = String(h && h.Path || ''); } catch (e0) { p = ''; }
@@ -2698,8 +2553,6 @@ function lxInfoOf(h) {
   return db.items[p.toLowerCase()] || null;
 }
 
-/* 固定投放一份给皮肤读：<profile>\Lxbox\nowplaying\info.json
-   皮肤不知道缓存目录被改到哪儿去，所以这份不跟着 lx.cacheDir 走。 */
 function lxInfoSharedFile() {
   var prof = '';
   try { prof = String(fb.ProfilePath || ''); } catch (e) { prof = ''; }
@@ -2719,7 +2572,6 @@ function nowInfoWrite(obj) {
   return ok;
 }
 
-/* 当前播放项是不是 Lxbox 刚点的那首 —— 别人的流不能被我们按上一首的信息顶掉 */
 function lxCurrentIsOurs(h) {
   if (!h || !lastTrack) return false;
   var hp = '';
@@ -2738,7 +2590,7 @@ function lxPublishNow(tries) {
 
   var h = nowPlayingHandle();
   if (!h) { lxClearNow(); return; }
-  if (!isStreamHandle(h)) { lxClearNow(); return; }   /* 本地文件有真标签，交回给 metadb */
+  if (!isStreamHandle(h)) { lxClearNow(); return; }
   if (!lastTrack) return;
 
   if (!lxCurrentIsOurs(h)) {
@@ -2756,16 +2608,15 @@ function lxPublishNow(tries) {
     title: String(lastTrack.title || ''),
     album: String(lastTrack.album || ''),
     cover: '',
-    file: nowInfoFile(),      /* 皮肤那边照这个路径读 items，补齐历史行 */
+    file: nowInfoFile(),
     ts: Date.now()
   };
   try { info.cover = coverFileForTrack(lastTrack) || ''; } catch (e4) {}
 
   var key = hp + '|' + info.title;
-  if (key === NOW_INFO_KEY) return;                   /* 同一首重复触发就别再发 */
+  if (key === NOW_INFO_KEY) return;
   NOW_INFO_KEY = key;
 
-  /* 先落盘：晚加载的面板读文件也能补齐 */
   var db = nowInfoRead();
   db.now = info;
   if (hp) db.items[hp.toLowerCase()] = { artist: info.artist, title: info.title, album: info.album, cover: info.cover, ts: info.ts };
@@ -2776,7 +2627,6 @@ function lxPublishNow(tries) {
   }
   nowInfoWrite(db);
 
-  /* 再三路广播：对象 / JSON 字符串 / 纯文本，接收方挑好实现的用 */
   try { window.NotifyOthers('lx_now_info', info); } catch (e5) {}
   try { window.NotifyOthers('lx_now_json', JSON.stringify(info)); } catch (e6) {}
   try { window.NotifyOthers('lx_now_text', (info.artist ? info.artist + ' - ' : '') + info.title); } catch (e7) {}
@@ -2807,15 +2657,6 @@ function lxBroadcastNow() {
                  : '广播没发出（看诊断日志）');
 }
 
-/* ===========================================================================
- * 让 ESLyric 按面板自己的歌手 / 歌名搜词
- *
- * 流播项在 fb2k 里没有标签，%artist% 恒空，ESLyric 的自动搜词拿不到歌手，
- * 搜索框两个字段永远是空的。而 ESLyric 的 COM 接口里正好有一个直接吃字符串的
- *     IESLyricControl.RequestLyric(title, artist)
- * 于是根本不用绕 metadb：面板手上本来就有准确的歌手和歌名，直接喂给它。
- * 只对「流播」生效 —— 本地文件有真标签，插手反而可能用错值。
- * =========================================================================== */
 var ESL_CTL = null;
 var ESL_TRIED = false;
 var ESL_VER = '';
@@ -2823,13 +2664,12 @@ var ESL_KEY = '';
 var ESL_AT = 0;
 
 function eslRequestOn() {
-  return true;    /* 自动执行，设置项已移除 */
+  return true;
 }
 
 function eslControl() {
   if (ESL_TRIED) return ESL_CTL;
   ESL_TRIED = true;
-  /* 脚本接口默认是关的：这个 titleformat 会把它临时打开（皮肤改配色也是这么干的） */
   try { fb.TitleFormat('%esl_expose_api%').Eval(true); } catch (e) {}
   try { ESL_CTL = new ActiveXObject('ESLyric'); } catch (e2) { ESL_CTL = null; }
   if (ESL_CTL) {
@@ -2849,7 +2689,6 @@ function eslRequestLyric(track, force) {
   if (!t && !a) return false;
 
   var key = a + '|' + t;
-  /* 同一次起播可能被两处触发，4 秒内只发一遍 */
   if (!force && key === ESL_KEY && Date.now() - ESL_AT < 4000) return true;
 
   var ctl = eslControl();
@@ -2868,8 +2707,6 @@ function eslRequestLyric(track, force) {
   }
 }
 
-/* 只在这条播放项确实是 Lxbox 刚点的那首流时才发，免得手动在 fb2k 里播别的流
-   也被我们按上一首的信息去搜词。判定：地址一致 → %title% 里含歌名。 */
 function eslAutoRequest(tries) {
   if (!eslRequestOn()) return;
   tries = tries || 0;
@@ -2878,7 +2715,6 @@ function eslAutoRequest(tries) {
   if (!lastTrack) return;
 
   if (!lxCurrentIsOurs(h)) {
-    /* 列表项还没就位、标题还没算出来，隔一会儿再问一次 */
     if (tries < 2) setTimeout(function () { try { eslAutoRequest(tries + 1); } catch (e3) {} }, 1500);
     return;
   }
@@ -3084,7 +2920,7 @@ function hoverOn(r) {
 }
 
 function tint(colour, alpha) {
-  if (!FR.art) return colour;      // 没封面背景时这些块本来就是实心
+  if (!FR.art) return colour;
   return A(colour, clamp(Math.round(alpha), 0, 255));
 }
 
@@ -3139,8 +2975,6 @@ function surfClear(surf) {
   if (!k) return 0;
   var v = parseInt(getP(k, -1), 10);
   if (!(v >= 0)) {
-    /* 右侧栏是后加的独立项：老配置里没有 lx.clearRight，
-       首次升级先沿用左侧栏的值，免得观感和以前对不上 */
     if (surf === 'right') return surfClear('side');
     return 50;
   }
@@ -3154,7 +2988,7 @@ function surfA(surf, alpha) {
 function bgOverlayPct() {
   var v = parseInt(getP('lx.bgOverlay', 90), 10);
   if (!(v >= 0)) v = 90;
-  return clamp(v, 0, 100);          // 0 = 完全透，100 = 和面板外同色
+  return clamp(v, 0, 100);
 }
 
 function overlayFill(colour, alpha) {
@@ -3169,21 +3003,18 @@ function bgOverlayScrimPct() {
   return clamp(v, 0, 100);
 }
 
-/* 浮层背景来源：follow = 跟随主界面底图（复用主界面已糊好的那张）；solid = 纯色 */
 function ovBgSrc() {
   var v = String(getP('lx.ovBgSrc', 'follow') || 'follow');
   if (v !== 'solid') v = 'follow';
   return v;
 }
 
-/* 纯色模式下的浮层色调：同背景调色那套预设，-1 = 不染色 */
 function ovHue() {
   var v = parseInt(getP('lx.ovHue', -1), 10);
   if (!(v >= 0)) v = -1;
   return clamp(v, -1, 360);
 }
 
-/* 纯色实色层颜色：按色调给 C.bg 掺色（同 applyHueTint 的做法） */
 function ovSolidColour() {
   var c = C.bg & 0xFFFFFF;
   var hue = ovHue();
@@ -3196,8 +3027,6 @@ function ovFollowOn() {
 }
 
 function overlayScrim(colour) {
-  /* 遮罩厚度再乘「浮层不透明度」：不透明度对整个浮层统一生效，
-     0% 时浮层只剩底图，100% 时遮罩拉满 */
   var op = bgOverlayPct() / 100;
   return solidTint(colour, Math.round(bgOverlayScrimPct() * 2.55 * op));
 }
@@ -3209,7 +3038,7 @@ function overlayArtOn() {
 
 function blitBackdropRect(gr, x, y, w, h, alpha) {
   if (w <= 0 || h <= 0) return false;
-  var src = bgBackdrop;               // 直接复用主界面按「背景模糊」糊好的那张
+  var src = bgBackdrop;
   if (!src) return false;
   var a = (alpha === undefined || !(alpha >= 0)) ? 255 : clamp(Math.round(alpha), 0, 255);
   if (a >= 255) {
@@ -3226,18 +3055,8 @@ function blitBackdropRect(gr, x, y, w, h, alpha) {
 }
 
 // ---------------------------------------------------------------------------
-// 全屏壁纸（宿主 Eole_x64_layout.js 铺的那一整张）打开时，本面板整体变玻璃：
-// 封面背景和底色都不画，让宿主画好的像素透出来。
-// 这是 Lxbox 自己的独立开关（"Lxbox·全屏透明"），与 Eole 的"显示·全屏壁纸"
-// 互相独立 —— 但只有 Eole 那边也开着，宿主才会真的铺图，单独开这个只会看到
-// 一片空白（所以设置面板里会提示）。
 // ---------------------------------------------------------------------------
 var FW_LXB_PROP = 'Lxbox·全屏透明';
-/* 「全屏透明」只表示本面板愿意变玻璃，真正有没有壁纸可透取决于宿主。
-   宿主（Eole 布局）关掉全屏壁纸后 on_paint 只填一层纯色，这边要是仍按
-   玻璃模式整帧不铺底（drawBackdrop 直接 return），滚动时旧行就一直压在
-   新行上，表现为文字重影 / 黑底花屏。所以这里再读一次宿主的共享开关文件，
-   宿主没开壁纸就当玻璃模式没开、照常铺底。600ms 缓存，绘制路径读一次不心疼。 */
 var g_lxHostFw = null, g_lxHostFwAt = 0;
 function lxHostFwOn() {
   var now = (new Date()).getTime();
@@ -3250,7 +3069,7 @@ function lxHostFwOn() {
       v = (nm.substring(nm.lastIndexOf('_') + 1) === '1');
     }
   } catch (e) { v = null; }
-  if (typeof v !== 'boolean') v = false;   /* 读不到就按“宿主没铺壁纸”处理：宁可铺底，也不能花屏 */
+  if (typeof v !== 'boolean') v = false;
   g_lxHostFw = v;
   g_lxHostFwAt = now;
   return v;
@@ -3267,7 +3086,7 @@ function lxSetFwOn(v) {
 }
 
 function drawBackdrop(gr) {
-  if (lxFwOn()) return;   // 玻璃模式：什么都不画，交给宿主的整张壁纸
+  if (lxFwOn()) return;
   if (bgArtEnabled()) {
     ensureBackdrop();
     if (bgBackdrop) {
@@ -3285,8 +3104,6 @@ function sideW() {
   return sideCollapsed ? SIDE_RAIL_W : sideWUser;
 }
 
-/* 两栏边缘的拖拽热区。收在边界前后 4px 里，别往栏内伸太多 ——
-   内容区的滚动条就贴在边上，热区宽了会把滚动条的点击抢走。 */
 function colEdgeAt(x, y) {
   if (L.board && !sideCollapsed && L.board.w > SIDE_RAIL_W + 10) {
     var ex = L.board.x + L.board.w;
@@ -3296,7 +3113,7 @@ function colEdgeAt(x, y) {
     var ex2 = L.right.x;
     if (x >= ex2 - 1 && x <= ex2 + 3 && y >= L.right.y && y <= L.right.y + L.right.h) {
       var rt = rightToggleRect();
-      if (rt && inRect(rt, x, y)) return '';   /* 右栏折叠按钮在这条带上，先让给它 */
+      if (rt && inRect(rt, x, y)) return '';
       return 'right';
     }
   }
@@ -3308,7 +3125,6 @@ function colDragTo(x) {
   var d = Math.round(x - colDrag.x0);
 
   if (colDrag.side === 'left') {
-    /* 左栏：留 200 给内容区，再留出右栏 */
     var maxL = Math.min(420, Math.max(120, W - rightW() - 200));
     sideWUser = clamp(colDrag.w0 + d, 100, maxL);
   } else {
@@ -3331,9 +3147,6 @@ function endColDrag() {
   repaint();
 }
 
-/* 右侧播放列表栏：宽度 0 表示不显示（窗口太窄） */
-/* 鼠标中键的四种去向。'off' 是彻底不参与：连坐标都不转换、直接 return false，
-   让事件留给别的面板（jsplaylist 那套列表也注册了中键）。 */
 function mbtnMode() {
   var v = String(getP('lx.mbtn', 'left'));
   return (v === 'right' || v === 'none' || v === 'off') ? v : 'left';
@@ -3353,7 +3166,6 @@ function rightW() {
 
 function rightToggleRect() {
   if (!L.right || L.right.w <= 0) return null;
-  /* 贴右边界，按钮放左边缘，和左栏的右边缘按钮对称 */
   return { x: L.right.x + 4, y: L.right.y + 3, w: 18, h: 18 };
 }
 
@@ -3369,7 +3181,6 @@ function toggleRight() {
   repaint();
 }
 
-/* 在 computeLayout 末尾调用：把内容区右侧让出来 */
 function applyRightPanel() {
   var rw = rightW();
   if (rw <= 0) { L.right = null; return 0; }
@@ -3460,17 +3271,13 @@ function computeLayout() {
     }
   }
 
-  /* 右侧播放列表栏：先算它，内容区再让位 */
   var rw = 0;
   try { rw = applyRightPanel(); } catch (eRP) { rw = 0; }
 
-  // 内容区：左侧栏右边那一整块（底部状态栏不归它管）
   var cx0 = (L.board ? L.board.x + L.board.w : 0);
   var cy0 = (tab === 0) ? L.bodyTop : L.bodyTop + L.search.h;
   L.content = { x: cx0, y: cy0, w: Math.max(0, W - cx0 - rw), h: Math.max(0, L.bodyBottom - cy0) };
 
-  /* 内容区标题行右端的「播放全部」按钮（缓存音乐同款配色）：榜单、歌单、播客、
-     歌手页有，搜索页（含热门试听）没有。放在右栏让位之后算，位置才贴得住标题行右端 */
   L.hbtnPlay = null;
   if (tab !== 1 && L.trackHeaderY != null && L.track) {
     var hpad = sideCollapsed ? PAD : 0;
@@ -3479,8 +3286,6 @@ function computeLayout() {
     L.hbtnPlay = { x: hright - 86, y: hby, w: 86, h: 24 };
   }
 
-  /* 搜索页没有标题行：把「播放全部」放在搜索框右端、「搜索」文字的右边。
-     搜索框让出按钮的宽度，点击区域也跟着缩短，避免点按钮时弹出搜索框。 */
   L.hbtnSearch = null;
   if (tab === 1 && L.search) {
     var sbw = 86, sgap = 8;
@@ -3492,7 +3297,6 @@ function computeLayout() {
   }
 
 
-  /* 三个浮层统一占「左栏 + 搜索栏 + 内容区」：标题栏、右栏、状态栏露出来 */
   var ovRight = (L.right && L.right.w > 0) ? L.right.x : W;
   L.overlay = { x: 0, y: L.bodyTop, w: Math.max(80, Math.min(W, ovRight)), h: Math.max(0, L.bodyBottom - L.bodyTop) };
 }
@@ -4279,11 +4083,6 @@ var CACHE_ROOT = '';
 var CACHE_DIR = '';
 var CACHE_INDEX = null;
 
-/* 播放方式三选一（lx.playMode）：
-     stream = 在线流播：只播直链，不落盘、不写标签
-     hybrid = 边下边播：立刻播直链（foobar 自己边缓冲边放），后台再落一份缓存并补标签
-     cache  = 下完再播：先缓存到本地、写完标签再播（原来的行为）
-   旧属性 lx.download（1 / 0）仍然认：1 → cache，0 → stream。 */
 var PLAY_MODES = ['stream', 'hybrid', 'cache'];
 
 function playMode() {
@@ -4298,7 +4097,6 @@ function playModeName(v) {
   return v === 'stream' ? '在线流播' : (v === 'hybrid' ? '边下边播' : '下完再播');
 }
 
-/* 会落盘（缓存 + 写标签）的模式：取链失败回退本地缓存、清缓存等处按它判断 */
 function downloadEnabled() {
   return playMode() !== 'stream';
 }
@@ -4399,7 +4197,6 @@ function cacheSubDir(name) {
   return p;
 }
 
-/* 把艺术家缓存目录告诉 Eole 等其它面板（支持自定义 lx.cacheDir）。 */
 function publishCacheDir() {
   var dir = '';
   try { dir = cacheSubDir('artist'); } catch (e) { dir = ''; }
@@ -4435,8 +4232,6 @@ function baseName(p) {
   return String(p == null ? '' : p).replace(/^.*[\\\/]/, '');
 }
 
-/* 无损档：flac / flac24bit / hires / master 都是 flac 容器，缓存都落在 flac 目录；
-   atmos / atmos_plus 是有损的 m4a，跟 mp3 一起放 */
 function losslessQuality(q) {
   var s = String(q || '');
   return s === 'flac' || s === 'flac24bit' || s === 'hires' || s === 'master';
@@ -4578,7 +4373,6 @@ function cachePathFor(track, q, url) {
     return reuseCacheFile(track, q, same);
   }
 
-  // 关掉「检测扩展名」时，同目录下同名的别的扩展名也拿来用
   if (!checkExtOn()) {
     var any = sameNameInDir(dir, base, ext);
     if (any) {
@@ -4940,7 +4734,6 @@ function cachedFileFor(track, q) {
   return null;
 }
 
-// 本地已有检测是否连扩展名一起比。默认开（老行为），关掉后同名文件不管扩展名都算命中。
 function checkExtOn() {
   return propStr('lx.checkExt', '1') !== '0';
 }
@@ -4948,7 +4741,6 @@ function checkExtOn() {
 var SAME_NAME_EXTS = ['.mp3', '.flac', '.m4a', '.aac', '.ogg', '.wav', '.ape',
                       '.mp4', '.oga', '.opus', '.wv', '.aiff', '.aif', '.wma'];
 
-// 在 dir 里找 base + 任意音频扩展名的文件；preferExt 先试，命中就返回绝对路径
 function sameNameInDir(dir, base, preferExt) {
   if (!dir || !base) return '';
   var first = String(preferExt || '').toLowerCase();
@@ -4974,10 +4766,8 @@ function cachedByName(track) {
   if (!base) return null;
 
   var preferFlac = losslessQuality(quality);
-  /* 当前档位该下的扩展名（flac / hires / master → .flac，atmos → .m4a），先试它 */
   var wantExt = extFor(quality, '');
 
-  // 不检测扩展名：mp3 / flac 两个目录都翻，文件名对上就播，扩展名随便
   if (!checkExtOn()) {
     var kinds = preferFlac ? ['flac', 'mp3'] : ['mp3', 'flac'];
     for (var d = 0; d < kinds.length; d++) {
@@ -5131,7 +4921,6 @@ function dateOf(track) {
   return '';
 }
 
-/* 日期归一：字符串日期 / 10 位秒戳 / 13 位毫秒戳 都收，认不出来或年份离谱就返回空 */
 function niceDate(v) {
   var s = String(v == null ? '' : v).trim();
   if (!s || s === '0' || s === 'null' || s === 'undefined') return '';
@@ -5212,7 +5001,6 @@ function appleFieldsText() {
   return names.slice(0, 3).join('、') + ' 等 ' + names.length + ' 项';
 }
 
-/* ---------------- 腾讯补日期 / 专辑名 ---------------- */
 var txMetaCache = Object.create(null);
 var txMetaInflight = Object.create(null);
 var TX_META_TTL = 7 * 24 * 3600 * 1000;
@@ -5269,7 +5057,6 @@ function txMetaOf(track) {
   return p;
 }
 
-/* ---------------- 进度与批量 ---------------- */
 var appleJob = null;
 
 function appleJobText() {
@@ -5319,7 +5106,6 @@ function playlistTagTargets(onlySelected) {
   for (i = 0; i < n; i++) {
     sel = false;
     try { sel = !!plman.IsPlaylistItemSelected(idx, i); } catch (e) { sel = false; }
-    /* 只处理选中项；但一个都没选时，批量就当成整张列表 */
     if (onlySelected && anySel && !sel) continue;
     if (onlySelected && !sel && !anySel) continue;
     list.push(i);
@@ -5331,7 +5117,6 @@ function appleTagOne(handle) {
   var tr = trackOfHandle(handle);
   if (!tr.title) return Promise.resolve({ ok: false, reason: '没有曲名' });
 
-  /* 文件里的 DATE 是空的或者明显错的（历史上的 1749-05-28 那种）→ 让腾讯先补一次 */
   var oldDate = '';
   try { oldDate = String(fb.TitleFormat('%date%').EvalWithMetadb(handle) || ''); } catch (e) { oldDate = ''; }
   if (!niceDate(oldDate)) tr._needTxDate = true;
@@ -5431,7 +5216,6 @@ function appleTagBatch(onlySelected) {
   })(0);
 }
 
-/* ---------------- 设置页：字段多选菜单 ---------------- */
 function appleFieldHint(k) {
   if (k === 'genre') return '（音源基本拿不到）';
   if (k === 'track' || k === 'disc') return '（苹果专辑页的曲序）';
@@ -5470,7 +5254,6 @@ function openAppleFieldMenu(x, y) {
   repaint();
 }
 
-/* 设置页里「苹果标签」这一组行 */
 function tagSourceRows() {
   if (!APPLE) {
     return [{ kind: 'note', text: '没找到 apple-tags.js：把它和 main.js 放在同一个目录就能用苹果标签源。' }];
@@ -5511,7 +5294,6 @@ function tagSourceRows() {
   ];
 }
 
-/* ---------------- 合并：腾讯 → 苹果 ---------------- */
 var appleCacheReady = false;
 
 function appleEnsureCache() {
@@ -5531,13 +5313,11 @@ function appleMetaOf(track, useApple) {
   var out = { fields: {}, cover: '', source: '', reason: '', match: null };
   var want = useApple ? appleFields() : [];
   var wantCover = useApple && appleCoverOn();
-  /* 网易来源，或者批量补标签时发现文件里的日期是坏的（_needTxDate）→ 去腾讯问 */
   var needTx = !!(track && (track.source === 'wy' || track._needTxDate));
 
   var p0 = needTx ? txMetaOf(track) : Promise.resolve(null);
   return p0.then(function (tx) {
     if (tx) {
-      /* 只补音源没有的：专辑名音源有就保留音源名，别被腾讯的写法顶掉 */
       if (tx.DATE && !dateOf(track)) out.fields.DATE = tx.DATE;
       if (tx.ALBUM && !String((track && track.album) || '').trim()) out.fields.ALBUM = tx.ALBUM;
       if (out.fields.DATE || out.fields.ALBUM) out.source = 'tx';
@@ -5545,14 +5325,13 @@ function appleMetaOf(track, useApple) {
     if (!useApple || (!want.length && !wantCover)) return out;
     if (typeof APPLE.lookup !== 'function') { out.reason = 'apple-tags.js 没加载'; return out; }
 
-    /* 只勾了 1200px封面时，fields 传空会让模块把全部字段都吐出来，这里兜一下 */
     var ask = want.length ? want.slice() : ['cover'];
     return APPLE.lookup(track, { fields: ask }).then(function (r) {
       if (!r || !r.ok) { out.reason = (r && r.reason) || 'Apple 没找到'; return out; }
       var got = r.fields || {};
       Object.keys(got).forEach(function (k) {
         if (got[k] == null || got[k] === '') return;
-        if (out.fields[k]) return;              /* 腾讯已经给了（DATE / ALBUM） */
+        if (out.fields[k]) return;
         out.fields[k] = String(got[k]);
       });
       if (wantCover && r.cover) out.cover = r.cover;
@@ -5586,7 +5365,6 @@ function ensureCoverFile(track) {
   });
 }
 
-/* 给「播放后自动补」用：超时就先不写，别把首播卡住；模块那边会继续跑完并进缓存 */
 function softTimeout(pr, ms) {
   return new Promise(function (resolve) {
     var done = false;
@@ -5617,13 +5395,10 @@ function prepareTagData(track) {
   lyr = lyr.then(null, function () { return ''; });
   cov = cov.then(null, function () { return ''; });
 
-  /* 网易来源要补日期；勾了苹果且开了「播放后自动补」时顺带问苹果 */
   var useApple = appleOn() && appleAuto();
   var wantF = useApple ? appleFields() : [];
   var needMeta = !!(track && track.source === 'wy') ||
                  (useApple && (wantF.length > 0 || appleCoverOn()));
-  /* 勾了古典要多问一次古典站，一次跳转也要时间，预算放宽到 6.5s；
-     超时只是这次不写，模块会继续跑完并把结果进缓存，下次播放就快了。 */
   var budget = (wantF.indexOf('classical') >= 0) ? 6500 : 4500;
   var metaP = needMeta ? softTimeout(appleMetaOf(track, useApple), budget) : Promise.resolve(null);
 
@@ -5633,7 +5408,6 @@ function prepareTagData(track) {
     var cover = String(a[1] || '');
     var fields = (m && m.fields) || {};
     if (!m || !m.cover) return { lyric: lyric, cover: cover, fields: fields };
-    /* 勾了 1200px封面：换成苹果图，下载失败就退回原封面 */
     return coverDownload(m.cover, 1200).then(function (f) {
       return { lyric: lyric, cover: String(f || cover || ''), fields: fields };
     }, function () {
@@ -5725,8 +5499,6 @@ var TAG_VERSION = 4;
 
 function fbHandleListOf(handle) {
   var hl = null;
-  /* JSplitter 里 FbMetadbHandleList(handle) 不一定把 handle 装进去；
-     先建空列表再显式 Add，AttachImage / UpdateFileInfo 才不会作用在空列表上。 */
   try { hl = new FbMetadbHandleList(); } catch (e) { hl = null; }
   if (hl && handle) {
     var added = false;
@@ -5749,7 +5521,6 @@ function fbTagName(k) {
   return k;
 }
 
-/* 标签字段：写文件（内置写入器）和写 metadb 两边共用，避免两处对不上 */
 function buildTagFields(track, data) {
   var fields = {};
   var title = String((track && track.title) || '').trim();
@@ -5765,9 +5536,6 @@ function buildTagFields(track, data) {
   if (genre) fields.GENRE = genre;
   if (lyric) fields.LYRICS = lyric;
 
-  /* 苹果 / 腾讯补出来的字段覆盖在上面（勾了哪个就只来哪个）。
-     foobar 认的是 TRACKNUMBER / TOTALTRACKS / TOTALDISCS，不是 Mp3tag 那套
-     TRACK / TRACKTOTAL，这里转一道，免得多出一堆自定义字段。 */
   var extra = (data && data.fields) || null;
   if (extra) {
     Object.keys(extra).forEach(function (k) {
@@ -5877,14 +5645,6 @@ function attachImageAsync(handle, coverFile, why) {
   });
 }
 
-/* 播放列表项数。各家宿主签名不一样，这里依次试：
-     Spider Monkey Panel : plman.PlaylistItemCount(playlistIndex)  方法
-     JScript Panel       : plman.PlaylistItemCount                 属性（当前列表）
-                           plman.GetPlaylistItemCount(playlistIndex) 方法
-   原来直接写 plman.PlaylistItemCount(idx)，属性型的宿主会在这一步抛异常，
-   被外面的 try/catch 吞掉后一律返回 -1 —— 于是「查找已有项」永远查不到，
-   每次播放都当成新的一项加进列表，这就是同名项越堆越多的根因。
-   返回 -1 表示拿不到（调用方按 0 处理）。 */
 function lxItemCount(idx) {
   var n = null;
   try { n = plman.GetPlaylistItemCount(idx); } catch (e1) { n = null; }
@@ -5896,11 +5656,6 @@ function lxItemCount(idx) {
   return -1;
 }
 
-/* 一次取出这个播放列表里所有项的路径。
-   GetPlaylistItems 返回的不是 JS 数组，而是 FbMetadbHandleList 这类容器对象
-   （有 Count / Item(i)，有的还提供 Convert() 转成数组）—— 直接取 .length
-   永远拿不到东西，这就是之前「项数读得到、路径全是空」的原因。
-   所以依次试：Convert() → Count/Item → 逐个 GetPlaylistItemHandle。 */
 
 function lxPathOfHandle(h) {
   var p = '';
@@ -5917,7 +5672,6 @@ function lxPlaylistPaths(idx) {
   try { list = plman.GetPlaylistItems(idx); } catch (eL) { list = null; }
 
   if (list) {
-    /* ① Convert() → JS 数组 */
     try {
       var arr = (typeof list.Convert === 'function') ? list.Convert() : null;
       if (arr && typeof arr.length === 'number' && arr.length > 0) {
@@ -5945,7 +5699,6 @@ function lxPlaylistPaths(idx) {
     } catch (e6) { }
   }
 
-  /* ③ 逐个取 */
   var n = lxItemCount(idx);
   if (n < 0) n = 0;
   out = [];
@@ -5967,19 +5720,15 @@ function playlistIndexOfPath(idx, path) {
   return -1;
 }
 
-/* 从路径里取文件名并去掉扩展名。缓存文件名就是 docBase(track)，所以
-   同名 = 同一首歌，这条对应关系不依赖 index.json，最可靠。 */
 function lxBaseOfPath(p) {
   var s = String(p || '');
   if (!s) return '';
-  s = s.replace(/[?#].*$/, '');          /* URL 的查询串 / 锚点不该算进文件名 */
+  s = s.replace(/[?#].*$/, '');
   var i = Math.max(s.lastIndexOf('\\'), s.lastIndexOf('/'));
   var name = i >= 0 ? s.slice(i + 1) : s;
   return name.replace(/\.[A-Za-z0-9]{1,5}$/, '');
 }
 
-/* 按文件名找列表项。路径字符串比较会因为编码、分隔符、尾部差异整条走空，
-   那时每次播放都当成新的一项加进去 —— 这就是同名项越堆越多的直接原因。 */
 function playlistIndexOfBase(idx, base) {
   var b = String(base || '').toLowerCase();
   if (!b) return -1;
@@ -5993,10 +5742,6 @@ function playlistIndexOfBase(idx, base) {
   return -1;
 }
 
-/* ===== 直链 -> 曲目 映射 =====
-   播放列表里存的是带签名的直链，签名过期后再点就是 403，URL 本身救不回来。
-   唯一能做的是「换一条新链播同一首歌」，前提是能反查出这是哪首。
-   写进播放列表的那一刻 URL 和 track 都在手上，顺手记一条就够了。 */
 var LX_URL_MAP = null;
 var LX_URL_MAP_BASE = null;
 
@@ -6019,8 +5764,6 @@ function lxUrlMapLoad() {
   return LX_URL_MAP;
 }
 
-/* 路径里去掉查询串后的文件名。只给媒体扩展名建索引，避免 tx.php 这类
-   同名接口把不同歌曲串到一条记录上。 */
 function lxUrlFileKey(u) {
   var s = String(u || '');
   if (!s) return '';
@@ -6044,8 +5787,6 @@ function lxUrlMapBaseIndex() {
   return out;
 }
 
-/* 同一张直链可能因为编码 / 大小写 / 查询串写法不同对不上。
-   先按原串、大小写、解码/编码变体找；静态媒体再按文件名兜底。 */
 function lxUrlMapLookup(url) {
   var m = lxUrlMapLoad();
   var p = String(url || '');
@@ -6083,7 +5824,6 @@ function lxUrlMapSave() {
   } catch (e) { }
 }
 
-/* 只留取链用得到的字段：raw 里是平台原始 JSON，不能丢 */
 function lxSlimTrack(t) {
   var o = {};
   ['source', 'songmid', 'songId', 'mediaMid', 'albumId', 'id', 'hash', 'rid', 'types',
@@ -6093,9 +5833,6 @@ function lxSlimTrack(t) {
   return o;
 }
 
-/* 把一条直链的曲目信息写进 nowplaying/info.json。
-   以前只有桥推的 m3u8 会批量写这张表，单曲试听只进 urlmap；
-   右栏 / Eole 的 lxInfoOf 按 info.json 的 items 找歌手歌名，单曲试听因此查不到。 */
 function nowInfoRemember(url, track) {
   var u = String(url || '');
   if (!u || !/^https?:\/\//i.test(u) || !track) return;
@@ -6120,10 +5857,6 @@ function nowInfoRemember(url, track) {
   try { nowInfoWrite(db); } catch (e1) { }
 }
 
-/* 入队时记一份「地址 -> 曲目」。
-   入队的歌不是「刚点的那首」，LAST_PLAY_URL 不会指向它；等队列轮到它时，
-   广播判定和封面挂载都靠 LAST_PLAY_URL 比对，一律判不过，于是就出现
-   「能播、但没歌手歌名也没封面」。这里按地址反查，切歌时把它认回来。 */
 var LX_QUEUED = {};
 var LX_QUEUED_MAX = 300;
 
@@ -6154,18 +5887,10 @@ function lxUrlMapPut(url, track) {
   lxUrlMapSave();
 }
 
-/* 直链有效期：各平台短则 20 分钟、长不过两三小时。留着过期的项，
-   点它就是 403，所以超过 30 分钟就当成可能失效，直接从播放列表摘掉。 */
 var LX_URL_TTL = 30 * 60 * 1000;
 var LX_URL_MAP_MAX = 100;
 var lxSweepAt = 0;
 
-/* ===== 选中状态保护 =====
-   「洛雪音源」这个列表的几处清理（过期直链 / 只留最近 N 条 / 失效缓存）
-   都是 ClearPlaylistSelection + RemovePlaylistSelection 干的，顺手就把用户
-   在这个列表里点选的项整体抹掉了 —— 而且这几处都在切歌后被触发，
-   所以表现是「刚点中，切首歌就全没了」，看上去就像项目点不上。
-   做法：清理前记住被选中的路径，删完按路径找回新索引重新选上。 */
 function lxSnapshotSelection(idx) {
   var snap = { idx: idx, paths: [], focusPath: '' };
   if (idx == null || idx < 0) return snap;
@@ -6216,15 +5941,13 @@ function lxRestoreSelection(snap) {
 
 function lxSweepStaleUrls(force) {
   var now = Date.now();
-  if (!force && now - lxSweepAt < 60 * 1000) return;   /* 一分钟内不重复扫 */
+  if (!force && now - lxSweepAt < 60 * 1000) return;
   lxSweepAt = now;
 
   var m = lxUrlMapLoad();
   var keys = Object.keys(m);
   if (!keys.length) return;
 
-  /* 试听列表里的 URL 即便过了 30 分钟也不删它的曲目映射：
-    点它时还要靠这份记录重新取链（见 playTryPath） */
   var keepTry = {};
   try {
     var tidx = playlistIndexByName(PLAYLIST_TRY, false);
@@ -6240,7 +5963,6 @@ function lxSweepStaleUrls(force) {
   var idx = -1;
   try { idx = plman.FindPlaylist(PLAYLIST_NAME); } catch (e0) { idx = -1; }
 
-  /* 正在播的那一项永远留着：单曲循环超过 30 分钟时把它删掉会打乱列表状态 */
   var playingPath = '';
   if (idx >= 0) {
     try {
@@ -6258,7 +5980,6 @@ function lxSweepStaleUrls(force) {
     if (now - (Number(it.t) || 0) > LX_URL_TTL) dead[k] = 1;
   });
 
-  /* 超出上限的按时间从旧到新补刀 */
   var alive = [];
   keys.forEach(function (k) { if (!dead[k]) alive.push(k); });
   if (alive.length > LX_URL_MAP_MAX) {
@@ -6266,7 +5987,7 @@ function lxSweepStaleUrls(force) {
     var over = alive.length - LX_URL_MAP_MAX;
     for (var oi = 0; oi < over; oi++) {
       if (alive[oi] === playingPath) continue;
-      if (keepTry[String(alive[oi]).toLowerCase()]) continue;   /* 试听项要留着映射 */
+      if (keepTry[String(alive[oi]).toLowerCase()]) continue;
       dead[alive[oi]] = 1;
     }
   }
@@ -6274,7 +5995,6 @@ function lxSweepStaleUrls(force) {
   var deadKeys = Object.keys(dead);
   if (!deadKeys.length) return;
 
-  /* 从「洛雪音源」播放列表里摘掉 */
   var removed = 0;
   if (idx >= 0) {
     var n = 0;
@@ -6316,35 +6036,24 @@ function lxSweepStaleUrls(force) {
   }
 }
 
-/* 播放列表里「我们自己写的项」只保留最近 N 条。
-   本地文件（下完再播 / 边下边播第二次）没有过期时间，听一张专辑就堆十几条，
-   而 TTL 那条只认 http 直链，管不到它们 —— 所以这里改成按条数裁：
-   本地项 + 直链项一起算，超出上限的从最老的开始删。 */
 var LX_LIST_KEEP = 30;
 var lxTrimBusy = false;
 
-/* 这一项是不是面板自己加进去的：直链查 urlmap，本地文件查缓存索引。
-   都不是（用户自己拖进来的）就一律不动。 */
 function lxItemIsOurs(path, um, paths) {
   var pth = String(path || '');
   if (!pth) return false;
 
-  /* 这个列表是面板专用的（PLAYLIST_NAME，面板自己 FindOrCreate 出来的），
-     里面的直链项一律算我们的 —— urlmap 只记录升级之后播过的，
-     更早的项查不到，不这样兜一层就永远清不掉。 */
   if (/^https?:\/\//i.test(pth)) return true;
 
   var low = pth.toLowerCase();
   if (paths[low]) return true;
 
-  /* 索引里没有也别放过：老版本下的文件、索引被清过的文件都查不到 key，
-     但它们的路径就在缓存目录下面，那必然是面板放的。 */
   var dirs = [];
   try { dirs.push(String(cacheDir() || '')); } catch (e1) { }
   try { dirs.push(String(cacheRoot() || '')); } catch (e2) { }
   for (var i = 0; i < dirs.length; i++) {
     var d = dirs[i].replace(/[\\\/]+$/, '').toLowerCase();
-    if (d.length < 4) continue;                 /* 光秃秃的盘符不当依据 */
+    if (d.length < 4) continue;
     if (low.indexOf(d + '\\') === 0 || low.indexOf(d + '/') === 0) return true;
   }
   return false;
@@ -6361,7 +6070,6 @@ function lxTrimPlaylist(idx) {
   try { um = lxUrlMapLoad(); } catch (eU) { um = {}; }
   try { paths = lxPathKeyMap(); } catch (eP) { paths = {}; }
 
-  /* 正在播的那一项永远不删：删掉它会让列表状态错乱 */
   var playingItem = -1;
   try {
     if (plman.PlayingPlaylist === idx) playingItem = plman.PlayingItemIndex;
@@ -6377,7 +6085,6 @@ function lxTrimPlaylist(idx) {
   var over = ours.length - LX_LIST_KEEP;
   if (over <= 0) return 0;
 
-  /* ours 是按列表顺序升序的，也就是从老到新 —— 从前面拿就是要删的 */
   var bad = [];
   for (var k = 0; k < ours.length && bad.length < over; k++) {
     if (ours[k] === playingItem) continue;
@@ -6397,7 +6104,6 @@ function lxTrimPlaylist(idx) {
       try { plman.SetPlaylistSelectionSingle(idx, bad[b], true); } catch (e3) { }
     }
     plman.RemovePlaylistSelection(idx, false);
-    /* 回读确认：删完不数一遍，删失败也会当成成功，下次又加一条，越堆越多 */
     var cntAfter = cntBefore;
     try { cntAfter = lxItemCount(idx); } catch (eA) { cntAfter = cntBefore; }
     removed = cntBefore - cntAfter;
@@ -6423,13 +6129,8 @@ function lxUrlMapGet(url) {
   return (tr.songmid || tr.id || tr.hash || tr.rid) ? tr : null;
 }
 
-/* ===== 同一首歌在列表里只留一条 =====
-   本地项原来只按「完整路径」去重，可同一首曲目可能落下好几个文件：
-   换过音质、扩展名被修正过、或者旧直链和本地各一条 —— 路径不同就匹配不上，
-   于是列表里堆一串同名项。这里改成按曲目身份（source + songmid）去重。 */
 var lxPathKeyCache = null, lxPathKeyAt = 0;
 
-/* 本地路径(小写) -> "source|songmid|quality"，来源是缓存索引 */
 function lxPathKeyMap() {
   var now = Date.now();
   if (lxPathKeyCache && now - lxPathKeyAt < 30000) return lxPathKeyCache;
@@ -6455,7 +6156,6 @@ function lxTrackIdOf(t) {
   return id ? (String(t.source || '') + '|' + id) : '';
 }
 
-/* 删掉列表里「同一首歌、但不是 keepPath 那一条」的项，正在播的永远跳过 */
 function lxDedupeTrack(idx, track, keepPath) {
   var id = lxTrackIdOf(track);
   if (!id) return 0;
@@ -6466,7 +6166,6 @@ function lxDedupeTrack(idx, track, keepPath) {
   var um = lxUrlMapLoad();
   var paths = lxPathKeyMap();
   var keepLow = String(keepPath || '').toLowerCase();
-  /* 本地文件名就是 docBase(track)，所以这个比对不依赖缓存索引 */
   var baseWanted = '';
   try { baseWanted = docBase(track).toLowerCase(); } catch (eBW) { baseWanted = ''; }
 
@@ -6476,10 +6175,8 @@ function lxDedupeTrack(idx, track, keepPath) {
   } catch (e0) { }
 
   var bad = [];
-  var keepIdx = -1;            /* 同路径的第一条要留着，其余同路径的才删 */
+  var keepIdx = -1;
 
-  /* 正在播的那条如果就是 keepPath，它本身就是「要留的那条」，
-     别再另外保一条，否则同路径会剩两条 */
   if (playingItem >= 0 && keepLow) {
     var ppth = allPaths[playingItem] || '';
     if (ppth && ppth.toLowerCase() === keepLow) keepIdx = playingItem;
@@ -6492,7 +6189,7 @@ function lxDedupeTrack(idx, track, keepPath) {
 
     if (pth.toLowerCase() === keepLow) {
       if (keepIdx < 0) { keepIdx = i; continue; }
-      bad.push(i);             /* 同一条路径被加了好几遍 */
+      bad.push(i);
       continue;
     }
 
@@ -6506,8 +6203,6 @@ function lxDedupeTrack(idx, track, keepPath) {
         var seg = String(ck).split('|');
         other = seg[0] + '|' + seg[1];
       } else if (baseWanted && lxBaseOfPath(pth).toLowerCase() === baseWanted) {
-        /* 索引里没有这个文件（老版本下的、索引被清过）也要认得出来：
-           缓存文件名就是 docBase(track)，一样就是同一首 */
         other = id;
       }
     }
@@ -6526,8 +6221,6 @@ function lxDedupeTrack(idx, track, keepPath) {
       try { plman.SetPlaylistSelectionSingle(idx, bad[b], true); } catch (e2) { }
     }
     plman.RemovePlaylistSelection(idx, false);
-    /* 回读确认：原来直接 removed = bad.length 是「以为删了」，
-       删失败时日志照样报成功，而下一次又会 AddLocations 一条，越堆越多 */
     var cntAfter = cntBefore;
     try { cntAfter = lxItemCount(idx); } catch (eA) { cntAfter = cntBefore; }
     removed = cntBefore - cntAfter;
@@ -6539,8 +6232,6 @@ function lxDedupeTrack(idx, track, keepPath) {
   return removed;
 }
 
-/* 本次新增的那一段整体挪到列表头（后加入的排前面）。
-   from = 加之前的条数；返回新增项的新索引（挪成功就是 0，失败退回原位置）。 */
 function playlistNewestFirst(idx, from) {
   try {
     var cnt = lxItemCount(idx);
@@ -6558,7 +6249,6 @@ function playlistNewestFirst(idx, from) {
   }
 }
 
-/* 列表超过上限就从尾部（最旧）删掉多余的；正在播的那一项跳过 */
 function playlistTrimOver(idx, max) {
   try {
     var cnt = lxItemCount(idx);
@@ -6579,7 +6269,6 @@ function playlistTrimOver(idx, max) {
 
 var OLD_MIGRATED = false;
 
-/* 启动迁移：老的「洛雪音源」直接改名成「洛雪缓存音乐」 */
 function migrateOldPlaylist() {
   if (OLD_MIGRATED) return;
   OLD_MIGRATED = true;
@@ -6595,7 +6284,6 @@ function migrateOldPlaylist() {
 
 function addToFoobar(url, enqueue, track, q, local, opts) {
   opts = opts || {};
-  /* 显式指定的推送列表优先；否则按播放目标分：本地文件进缓存列表，直链进试听列表 */
   var pname = opts.playlistName || (local ? PLAYLIST_NAME : PLAYLIST_TRY);
   var idx;
   try {
@@ -6606,7 +6294,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
     return;
   }
 
-  /* 缓存列表去重（同名/扩展名感知）；试听列表按要求只追加、不去重 */
   if (pname === PLAYLIST_NAME) {
     try {
       var dd = lxDedupeTrack(idx, track, url);
@@ -6619,8 +6306,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
 
   if (local) {
     var at = playlistIndexOfPath(idx, url);
-    /* 完整路径没对上时再按文件名找一次：同一个缓存文件不该因为路径写法有差异
-       就被反复当成新的一项加进去 */
     if (at < 0) {
       try { at = playlistIndexOfBase(idx, docBase(track)); } catch (eFB) { at = -1; }
     }
@@ -6648,14 +6333,7 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
   var before = 0;
   try { before = lxItemCount(idx); } catch (e) {}
 
-  /* 要加进列表的地址。入队和播放用的是同一个值，区别只在 LAST_PLAY_URL
-     要不要记 —— 那是「我刚点的是哪首」的标记，纯入队不该改它。
-     原来这里写成先判断再取 LAST_PLAY_URL 去 AddLocations，入队时
-     LAST_PLAY_URL 还是上一首的值，于是队列里加进去的是上一首的地址，
-     点它自然播不了（直链还会过期）。 */
   var addUrl = local ? String(url) : safeUrl(url);
-  /* 记映射和广播曲目信息都用真正写进列表的 addUrl：
-     播放器回读的 Path 是它，不是编码前的原串。 */
   if (!local) {
     try { lxUrlMapPut(addUrl, track); } catch (eUM) { }
     try { nowInfoRemember(addUrl, track); } catch (eNI) { }
@@ -6678,18 +6356,14 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
 
   if (enqueue) {
     if (!opts.silentStatus) setStatus('已加入「' + pname + '」：' + track.title);
-    /* 记下来，轮到它播时才能认出是哪首歌（见 lxQueueRemember 注释） */
     try {
       lxQueueRemember(url, track);
       if (addUrl !== url) lxQueueRemember(addUrl, track);
     } catch (eQR) { }
-    /* 顺手把封面挂到刚加的那一项上：队列轮播时没有「刚点」这个时机，
-       等它开播再挂就慢了半拍，别的面板早取过图了。 */
     setTimeout(function () {
       try {
         var cnt = lxItemCount(idx);
         if (cnt > before) {
-          /* 入队的也要排到最前面，索引跟着变 */
           var top = playlistNewestFirst(idx, before);
           var hq = plman.GetPlaylistItemHandle(idx, top);
           if (hq) preAttachCover(track, hq);
@@ -6705,8 +6379,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
     return;
   }
 
-  /* 加完项再排一次裁剪。放在 3 秒后是因为此刻 item 索引还在用，
-     这会儿删前面的项会让 afterAdded 里的 handle 取错 */
   setTimeout(function () {
     try {
       if (pname === PLAYLIST_TRY) {
@@ -6725,7 +6397,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
     var count = 0;
     try { count = lxItemCount(idx); } catch (e) {}
     if (count > before) {
-      /* 后加入的排最前面 */
       var top = playlistNewestFirst(idx, before);
       try { rightInvalidate(); } catch (eRI2) { }
       afterAdded(idx, top);
@@ -6760,9 +6431,6 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
       finishOnce(opts, true);
     }
 
-    /* 抢跑：列表项已就位、fb.Play() 还没发出去，先把封面挂上。
-       别的面板是在 on_playback_new_track 里同步取图的，晚一步就赶不上；
-       这里提前挂好，它那一问就有图。 */
     try { preAttachCover(track, handle); } catch (ePA) {}
 
     if (!opts.prep) { playNow(); return; }
@@ -6829,7 +6497,7 @@ function addToFoobar(url, enqueue, track, q, local, opts) {
 
 function playCachedFile(track, dest, quality, enqueue, token, onDone, extra) {
   extra = extra || {};
-  if (!enqueue) pushStreamCover(null);   /* 真的在播本地文件才撤掉流播那张封面 */
+  if (!enqueue) pushStreamCover(null);
   var key = cacheKeyOf(track, quality);
   var hit = indexGet(key);
   var rel = relCachePath(dest);
@@ -6938,7 +6606,6 @@ function playTrack(track, enqueue, opts) {
     return true;
   }
 
-  /* 在线流播不查缓存（直链最快）；边下边播 / 下完再播优先播本地同名文件 */
   var pre0 = (playMode() === 'stream') ? null : cachedByName(track);
   if (pre0) {
     var q0 = quality;
@@ -7007,11 +6674,7 @@ function playTrack(track, enqueue, opts) {
     }
 
     if (playMode() === 'hybrid') {
-      /* 边下边播：直链先丢进列表立刻响（foobar 对 http 源本来就是边缓冲边放），
-         后台再落一份缓存 + 补标签，下次播这首就走本地文件。
-         本次播放不受后台下载失败影响。 */
       NM.lx.pushLog('info', '边下边播，后台缓存：' + (track.title || ''));
-      /* 边下边播算缓存音乐，进「洛雪缓存音乐」而不是试听列表 */
       addToFoobar(res.url, enqueue, track, res.quality, false,
                   { token: token, onDone: opts.onDone, playlistName: opts.playlistName || PLAYLIST_NAME });
       if (!enqueue) pushStreamCover(track);
@@ -7028,7 +6691,6 @@ function playTrack(track, enqueue, opts) {
       if (!ok) {
         NM.lx.pushLog('warn', '缓存文件改名失败，改为直接播放');
         try { utils.RemovePath(part); } catch (e2) {}
-        /* 这次本来就是「下完再播」，即便降级成直链，也留在缓存列表里 */
         addToFoobar(res.url, enqueue, track, res.quality, false,
                     { token: token, onDone: opts.onDone, playlistName: opts.playlistName || PLAYLIST_NAME });
         return;
@@ -7058,7 +6720,6 @@ function playTrack(track, enqueue, opts) {
         finishOnce(opts, false, emsg);
         return;
       }
-      /* 缓存模式下下载失败、降级播直链：仍归缓存列表 */
       addToFoobar(res.url, enqueue, track, res.quality, false,
                   { token: token, onDone: opts.onDone, playlistName: opts.playlistName || PLAYLIST_NAME });
     });
@@ -7085,11 +6746,6 @@ function playTrack(track, enqueue, opts) {
   });
 }
 
-/* ===========================================================================
- * 后台缓存（边下边播用）
- * 播的是直链，下载器不支持进度/取消，所以这里只做「下完 → 校验 → 入索引 → 补标签」，
- * 不参与本次播放。同时最多两个任务，切歌再快也不会把带宽和硬盘拖死。
- * =========================================================================== */
 var BG_CACHE_MAX = 2;
 var bgActive = 0;
 var bgQueue = [];
@@ -7098,7 +6754,7 @@ var bgInflight = {};
 function bgCacheTrack(track, url, dest, quality, cb) {
   if (!track || !url || !dest) return false;
   var k = String(dest).toLowerCase();
-  if (bgInflight[k]) return false;    /* 同一首连点两次，排一个就够了 */
+  if (bgInflight[k]) return false;
   bgInflight[k] = 1;
   bgQueue.push({ track: track, url: url, dest: dest, quality: quality, cb: cb });
   bgPump();
@@ -7109,7 +6765,6 @@ function bgPump() {
   while (bgActive < BG_CACHE_MAX && bgQueue.length) {
     bgActive++;
     (function (job) {
-      // 成功、失败、甚至同步抛错都要把名额还回去，否则队列会卡死
       function release() {
         bgActive--;
         try { delete bgInflight[String(job.dest).toLowerCase()]; } catch (e) {}
@@ -7148,13 +6803,12 @@ function bgRun(job) {
 
     var path = ensureAudioExt(track, dest, sn.kind, job.quality);
     var rel = relCachePath(path);
-    indexPut(key, rel, 0, 0);          // 先登记「文件在」，标签随后补
+    indexPut(key, rel, 0, 0);
     NM.lx.pushLog('ok', '已缓存：' + baseName(path));
     setStatus('已缓存：' + (track.title || '') + '（下次直接播本地）');
     bgTagFile(track, path, key, rel, job.cb);
   }, function (e) {
     var msg = (e && e.message) || String(e);
-    /* 别人正在下同一条时别去删它的临时文件，否则那边改名必然失败 */
     if (msg.indexOf('正在下载') < 0) {
       try { utils.RemovePath(part); } catch (e2) {}
     }
@@ -7163,8 +6817,6 @@ function bgRun(job) {
   });
 }
 
-/* 播的是直链，手上没有 metadb handle，所以走内置写入器直接改文件；
-   内置写入器不认的格式（m4a 等）就留 tagged=0，下次播这首时用原来的链路补。 */
 function bgTagFile(track, path, key, rel, cb) {
   function fin() { if (cb) { var f = cb; cb = null; f(true); } }
   if (!EMBED_COVER && !PUSH_COVER) { fin(); return; }
@@ -7189,14 +6841,6 @@ function bgTagFile(track, path, key, rel, cb) {
   }, function () { fin(); });
 }
 
-/* ===========================================================================
- * 右键 / 行内「下载」：把曲目存进缓存目录并补标签，不播放；
- * 下载完成（或本来就在缓存）后计入「洛雪缓存音乐」，方便统一管理。
- * 和边下边播的后台缓存共用一条流水线（排队 / 最多两路 / 同名去重），
- * 区别只是不需要先把直链丢进播放列表。
- * =========================================================================== */
-/* 右键「下载」之前先挑一档音质：只影响这一次下载，不动全局音质设置；
-   上次挑的那档会记住（lx.dlQuality），下次默认勾在它上面。 */
 function pickDownloadQuality(x, y, cb) {
   var last = propStr('lx.dlQuality', '');
   if (QUALITIES.indexOf(last) < 0) last = '';
@@ -7221,9 +6865,6 @@ function pickDownloadQuality(x, y, cb) {
   return true;
 }
 
-/* 下载进缓存的曲目顺手记进「洛雪缓存音乐」：只加入、不播放。
-   走 addToFoobar(local=true, enqueue=true)：它自带同名去重 / 置顶 / 封面挂载，
-   开静默状态，避免刷屏。 */
 function addCachedFileToPlaylist(path, track, q) {
   path = String(path || '');
   if (!path || !track) return false;
@@ -7236,7 +6877,6 @@ function addCachedFileToPlaylist(path, track, q) {
   }
 }
 
-/* 下载完成后按曲目反查落盘路径再入列表；knownPath 有就直接用 */
 function addCachedTrackToList(track, q, knownPath) {
   if (!track) return false;
   var path = String(knownPath || '');
@@ -7271,7 +6911,6 @@ function downloadTracks(list, wantQ) {
   });
   var skipped = skippedItems.length;
 
-  /* 已经在缓存里的也要保证在「洛雪缓存音乐」里有一项 */
   skippedItems.forEach(function (it) {
     try { addCachedFileToPlaylist(it.path, it.t, it.q); } catch (eS) { }
   });
@@ -7305,12 +6944,9 @@ function downloadTracks(list, wantQ) {
     function once(ok) {
       if (fired) return;
       fired = true;
-      /* 下载成功（含已在下载队列里被跳过的）→ 记进缓存列表，不自动播放 */
       if (ok) { try { addCachedTrackToList(t, q0); } catch (eAdd) { } }
       finishOne(ok);
     }
-    /* 进队列之前就失败的（取链 / 试听 / 加密 / 没目录）在这里记一笔；
-       真正下载失败的日志由后台缓存那边写，别重复 */
     function fail(why) {
       NM.lx.pushLog('warn', '下载失败（' + why + '）：' + (t.title || ''));
       once(false);
@@ -7322,7 +6958,6 @@ function downloadTracks(list, wantQ) {
       if (!dest) { fail('缓存目录没定'); next(); return; }
       try { ensureFolder(dirOfFile(dest)); } catch (e2) {}
       if (!bgCacheTrack(t, url, dest, q, once)) {
-        /* 这首正好已经在下载队列里了，不用再排一次 */
         NM.lx.pushLog('info', '这首正在下载，跳过：' + (t.title || ''));
         once(true);
       }
@@ -7348,9 +6983,6 @@ function downloadTracks(list, wantQ) {
   next();
 }
 
-/* 行内「下载」按钮：一曲一按，直接开下。
-   音质优先用右键下载时记住的那一档，没记过就跟全局音质；
-   想临时换档仍走右键「下载到缓存」那条（会先弹音质菜单）。 */
 function downloadOne(t) {
   if (!t || !t.title) { setStatus('这首没有歌名，下不了', true); return; }
   var q = propStr('lx.dlQuality', '');
@@ -7706,7 +7338,6 @@ function artistPicFresh(picFile) {
   var txt = '';
   try { txt = String(utils.ReadTextFile(meta, 65001) || ''); } catch (e) { }
   if (!txt) {
-    /* 旧图没有时间戳：从现在开始计时，避免一次性全部重下 */
     try { utils.WriteTextFile(meta, String(Date.now())); } catch (e2) { }
     return true;
   }
@@ -7715,7 +7346,6 @@ function artistPicFresh(picFile) {
   return (Date.now() - t) < BIO_TTL;
 }
 
-/* 后台给当前播放的歌手补简介文本和头像；不打开 F4 浮层也会写缓存。 */
 function prefetchArtistBioNow(handle) {
   if (!bioAutoOn()) return;
   var name = '';
@@ -7848,8 +7478,6 @@ function sameTrackAs(a, b) {
 
 function targetTrack() {
   var h = nowPlayingHandle();
-  /* 流播项的 %title% 往往只是 URL 末段，不能拿它当歌名；
-     当前项确认是 Lxbox 点的，直接返回带歌手 / 歌名 / 封面的原曲目。 */
   if (h && lastTrack && isStreamHandle(h) && lxCurrentIsOurs(h)) return lastTrack;
   if (h && isStreamHandle(h)) {
     var hp = '';
@@ -7886,7 +7514,7 @@ function targetTrack() {
 function openOverlay(kind, name, subject) {
   if (editKind) endEdit();
   if (overlay === 'probe' && kind !== 'probe' && probeBusy) probeCancel();
-  setOpen = false;                 /* 浮层与设置互斥：开浮层先关设置 */
+  setOpen = false;
   if (kind !== 'comments') overlayCommentsKey = '';
   if (kind !== 'bio') overlayBioName = '';
   overlay = kind;
@@ -7902,7 +7530,6 @@ function openOverlay(kind, name, subject) {
   overlayLoading = true;
   overlayHot = '';
   resetBioState();
-  /* 浮层打开时再对齐一次背景，避免封面在切歌后才到位、背景还停在旧帧 */
   try { refreshBackground(false); } catch (eBG0) { }
   repaint();
 }
@@ -7956,12 +7583,7 @@ function openDiagnostics() {
 }
 
 var PROBE_SRC = ['tx', 'wy', 'kw', 'kg', 'mg'];
-/* 检测四档，跟播放音质同名：128k / 320k / flac / hires。
-   判定照 LX-M 的「音源音质检测」：脚本给出 http 直链即算这一档可用（✓）；
-   文件头探测只当备注，不再因为探测被拒就判死。但反向严格：
-   要无损却给有损、Hi-Res 只给 16bit、只给试听、加密格式，一律判 ✗。 */
 var PROBE_Q = ['128k', '320k', 'flac', 'hires'];
-/* 列头两套写法：宽裕时用长的（128Kbps / Hi-Res），列窄了换短的，免得被省略号吃掉 */
 var PROBE_Q_LABEL = { '128k': '128Kbps', '320k': '320Kbps', flac: 'FLAC',
                       hires: 'Hi-Res' };
 var PROBE_Q_SHORT = { '128k': '128K', '320k': '320K', flac: 'FLAC',
@@ -7973,7 +7595,7 @@ var PROBE_TIMEOUT = 15000;
 var probeRun = 0;
 var probeBusy = false;
 var probeAt = 0;
-var probeFromSaved = false;      /* 现在表格里的是「上次」存下来的结果 */
+var probeFromSaved = false;
 var probeRes = {};
 var probeSampleCache = {};
 var probeMsg = '还没检测过';
@@ -7982,10 +7604,6 @@ var probeHot = false;
 var probePickHot = false;
 var probeStopHot = false;
 
-/* ---- 勾选：测哪几档、测哪几个平台 ----------------------------------------
-   存在 lx.probeQ / lx.probeSrc 里，值形如 "128k,flac" / "tx,wy"；
-   属性为空 = 全勾（老配置和第一次用都是这个状态）。
-   一个都不勾也允许，只是「开始检测」会提示没东西可测。            */
 function probeSel(key, list) {
   var raw = propStr(key, '').trim();
   if (!raw) return list.slice();
@@ -8042,9 +7660,6 @@ function probeToggleP(p) {
   repaint();
 }
 
-/* ---- 上次检测结果落盘 ----------------------------------------------------
-   面板重载 / 切分类回来还能看到上次那张表。一个「检测音源」一个文件，
-   装在 cache\probe\<脚本 id | all>.json。                                */
 function probeSavedFile() {
   var dir = cacheSubDir('probe');
   if (!dir) return '';
@@ -8079,8 +7694,6 @@ function probeLoadSaved() {
 
   var j = readCacheJson(probeSavedFile(), 0);
   if (!j || !j.at || !j.cells || !j.cells.length) return false;
-  /* 档位定义换过（例如 FLAC 24bit 改成 Hi-Res）就不再拿旧表当结果，
-     否则旧数据里的格会被当成新档位的结论，看着像测过。 */
   if (String(j.qs || '') !== PROBE_Q.join(',')) return false;
 
   probeAt = Number(j.at) || 0;
@@ -8091,7 +7704,7 @@ function probeLoadSaved() {
     var p = a[0], q = a[1];
     if (!probeRes[p] || !probeRes[p][q]) return;
     var st = a[2] || 'na';
-    if (st === 'addr') st = 'ok';     /* 旧版本存的是「仅地址」，现在按 LX-M 算可用 */
+    if (st === 'addr') st = 'ok';
     probeRes[p][q] = { st: st, ms: Number(a[3]) || 0,
                        why: '', via: a[4] || '', url: '' };
   });
@@ -8149,7 +7762,6 @@ function setProbeScript(id) {
   setProp('lx.probeScript', id || '');
   probeRun++;
   probeBusy = false;
-  /* 范围变了就换成那个范围上次存下来的结果（没有就回到「还没检测过」） */
   probeLoadSaved();
   setStatus('音质检测范围：' + probeScriptLabel() + (probeAt ? '（下面显示上次结果）' : '') +
             '，点「开始检测」开始');
@@ -8207,7 +7819,6 @@ function probeSamplesOf(p) {
   });
 }
 
-/* 这首歌的搜索结果里声明支持哪一档；Hi-Res 认 hires / flac24bit / master 三种写法 */
 function probeTypeHas(t, q) {
   var ty = t && t.types;
   if (!ty) return false;
@@ -8216,7 +7827,6 @@ function probeTypeHas(t, q) {
   return false;
 }
 
-/* 曲目搜索结果里到底带没带档位信息（types 全空就是没带，不能拿它当"不支持"） */
 function probeTyped(t) {
   var ty = t && t.types;
   if (!ty) return false;
@@ -8224,15 +7834,12 @@ function probeTyped(t) {
   return false;
 }
 
-/* 脚本声明的档位列表里有没有这一档（Hi-Res 认 flac24bit / master） */
 function probeQMatch(ql, q) {
   if (ql.indexOf(q) >= 0) return true;
   if (q === 'hires') return ql.indexOf('flac24bit') >= 0 || ql.indexOf('master') >= 0;
   return false;
 }
 
-/* 这个平台这一档，当前检测范围（全部脚本 / 指定脚本）里有没有脚本声明支持。
-   没声明就别硬测 —— 显示「—」，跟 LX-M 的 unavailable 一致。 */
 function probeDeclaredQ(p, q) {
   var only = probeScriptId();
   var list = scriptRuntimes();
@@ -8245,19 +7852,15 @@ function probeDeclaredQ(p, q) {
     if ((s.actions || ['musicUrl']).indexOf('musicUrl') < 0) continue;
     any = true;
     var ql = (s.qualitys || []).slice();
-    if (!ql.length) return true;          /* 脚本没写档位 = 不限制，交给实测 */
+    if (!ql.length) return true;
     sawList = true;
     if (probeQMatch(ql, q)) return true;
   }
-  if (!any) return false;                 /* 没有脚本声明支持这个平台 */
-  if (!sawList) return true;              /* 脚本都不写档位 → 实测 */
+  if (!any) return false;
+  if (!sawList) return true;
   return false;
 }
 
-/* 按档位挑样本（照 LX-M）：优先挑搜索结果里自己声明支持这一档的曲子，最多 2 首。
-   - 有声明的 → 用声明的；
-   - 样本都带 types 但没有一首声明这一档 → 这一档标「—」，不去硬测；
-   - 样本压根不带 types（平台没给档位信息）→ 退回"实测前 2 首"。 */
 function probeSamplesFor(p, q) {
   var all = probeSampleCache[p] || [];
   var typed = [], marked = [];
@@ -8289,22 +7892,18 @@ function probeResolveOnce(p, track, q) {
   }, byScript);
 }
 
-/* 无损档：flac / flac24bit / hires / master 拿到手的都应该是 flac 容器 */
 function probeLosslessQ(q) {
   return q === 'flac' || q === 'flac24bit' || q === 'hires' || q === 'master';
 }
 
-/* 最近一次探测读到的 FLAC 头 / 探测到的 HTTP 状态码，只用来写提示文案 */
 var probeLastFlac = null;
 var probeLastHttp = 0;
 
-/* FLAC 的 STREAMINFO 紧跟 fLaC 标记，34 字节里带着采样率 / 位深 / 声道数。
-   探测只抓前 64 字节，正好够读；读不出来就返回 null，让上层当「没验证」。 */
 function flacInfoOf(b) {
   if (!b || b.length < 42) return null;
   if ((b[0] & 0xFF) !== 0x66 || (b[1] & 0xFF) !== 0x4C ||
       (b[2] & 0xFF) !== 0x61 || (b[3] & 0xFF) !== 0x43) return null;
-  if ((b[4] & 0x7F) !== 0) return null;          /* 第一块不是 STREAMINFO，不认 */
+  if ((b[4] & 0x7F) !== 0) return null;
   var d = 8;
   var rate = ((b[d + 10] & 0xFF) << 12) | ((b[d + 11] & 0xFF) << 4) |
              ((b[d + 12] & 0xFF) >> 4);
@@ -8314,14 +7913,6 @@ function flacInfoOf(b) {
   return { rate: rate, bits: bits, ch: ch };
 }
 
-/* 返回码：
-   ok    = 直链 + 文件头与这一档相符
-   low   = 要无损却给了有损（严格判否）
-   low16 = Hi-Res 只给 16bit/48kHz（严格判否）
-   trial = 只给试听（严格判否）
-   enc   = 加密格式，播不了（严格判否）
-   probe = 有直链，但探测没证实（HTTP 4xx/5xx、空包、不是音频）
-           —— 照 LX-M：脚本给了地址就算可用，探测结果只当备注 */
 function probeVerify(url, q) {
   probeLastFlac = null;
   probeLastHttp = 0;
@@ -8339,7 +7930,6 @@ function probeVerify(url, q) {
     var kind = audioKindOf(body);
     if (!kind) return 'probe';
     if (probeLosslessQ(q) && kind !== 'flac') return 'low';
-    /* Hi-Res：光有 flac 容器不算，得看头里的位深和采样率 */
     if (q === 'hires') {
       probeLastFlac = flacInfoOf(body);
       if (!probeLastFlac) return 'probe';
@@ -8357,7 +7947,6 @@ function probeOneCell(p, q, run) {
   cell.url = '';
   repaint();
 
-  /* 先看脚本声明：没声明这一档就摆「—」，不硬测 */
   if (!probeDeclaredQ(p, q)) {
     cell.st = 'undecl';
     cell.why = '脚本没声明这一档（显示 —）';
@@ -8375,8 +7964,8 @@ function probeOneCell(p, q, run) {
   }
 
   var t0 = Date.now();
-  var lastAddr = null;   /* 有地址但探测没证实 */
-  var lastLow = null;    /* 地址与档位不符 / 试听 / 加密 */
+  var lastAddr = null;
+  var lastLow = null;
   var lastErr = '';
 
   function say(why) {
@@ -8389,7 +7978,6 @@ function probeOneCell(p, q, run) {
     if (i >= list.length) {
       cell.ms = Date.now() - t0;
       if (lastAddr) {
-        /* 照 LX-M：脚本给了 http 地址就算这一档可用；探测没证实只写进备注 */
         cell.st = 'ok';
         cell.why = lastAddr.why;
         cell.via = lastAddr.via;
@@ -8542,7 +8130,6 @@ function probeStart() {
 
     return probeSamplesOf(p).then(function () {
       if (run !== probeRun) return;
-      /* 先把脚本没声明 / 样本没声明支持的那些档摆成「—」，剩下的才真正去测 */
       var queue = [];
       PROBE_Q.forEach(function (q) {
         var c = (probeRes[p] || {})[q];
@@ -8590,7 +8177,6 @@ function probeStart() {
   });
 }
 
-// 浮层版检测：设置里的「检测」已改为右栏内嵌，这里保留一个独立入口备用
 function openProbeScriptMenu(x, y) {
   var list = scriptRuntimes();
   var cur = probeScriptId();
@@ -8634,10 +8220,10 @@ function openProbeScriptMenu(x, y) {
 var PROBE_LEGEND_H = 16;
 var PROBE_PICK_H = 28;
 var PROBE_PICK_GAP = 8;
-var PROBE_BTN_W = 96;          /* 开始 / 停止按钮宽 */
-var PROBE_BTN_GAP = 8;         /* 两个按钮之间 */
-var PROBE_PICK_MIN = 168;      /* 「检测音源」并到按钮右边，至少要留这么宽；窄面板还是单独一行 */
-var PROBE_CHECK = 13;          /* 勾选框边长 */
+var PROBE_BTN_W = 96;
+var PROBE_BTN_GAP = 8;
+var PROBE_PICK_MIN = 168;
+var PROBE_CHECK = 13;
 var PROBE_CHECK_GAP = 6;
 
 function probeLegendLines() {
@@ -8661,7 +8247,6 @@ function probeNoteLines(width) {
   return out;
 }
 
-// 检测页最下面那段状态说明
 function probeWhen(ts) {
   var d = new Date(ts || Date.now());
   var now = new Date();
@@ -8690,10 +8275,9 @@ function probeInfoLines(width) {
 
 var PROBE_COL_MIN = 44;
 var PROBE_COL_MAX = 190;
-var PROBE_HEAD_H1 = 24;        /* 列头一行：勾选框 + 档位名并排 */
-var PROBE_HEAD_H2 = 38;        /* 列头两行：勾选框在上、档位名在下（列窄时用） */
+var PROBE_HEAD_H1 = 24;
+var PROBE_HEAD_H2 = 38;
 
-/* 列宽够不够把「勾选框 + Hi-Res」并排放一行 */
 function probeHeadWide(colW) {
   var room = colW - PROBE_CHECK - PROBE_CHECK_GAP - 6;
   return room >= btnTextNeed(PROBE_Q_LABEL[PROBE_Q[PROBE_Q.length - 1]] || 'Hi-Res');
@@ -8703,7 +8287,6 @@ function probeRowH() {
   return Math.max(22, Math.min(34, Math.round((FONT_BASE + 10) * 1.7)));
 }
 
-// stretch = 铺满给定宽度（设置右栏用）；否则按浮层的老算法收窄
 function probeBlocks(x0, w, top0, stretch) {
   var nameW = Math.max(46, Math.min(92, Math.round(w * 0.2)));
   var colW = Math.floor((w - nameW) / PROBE_Q.length);
@@ -8713,8 +8296,6 @@ function probeBlocks(x0, w, top0, stretch) {
   var headRowH = probeHeadWide(colW) ? PROBE_HEAD_H1 : PROBE_HEAD_H2;
   var rowH = probeRowH();
 
-  /* 第一行：[开始检测][停止检测] + 右边跟「检测音源」。
-     面板太窄（右边剩不下 PROBE_PICK_MIN）就把「检测音源」放回上面单独一行。 */
   var btnH = 28;
   var pairW = PROBE_BTN_W * 2 + PROBE_BTN_GAP;
   var inline = (tw - pairW - 10) >= PROBE_PICK_MIN;
@@ -8772,8 +8353,6 @@ function probePickRectOf(g) {
                w: g.pickW == null ? g.tw : g.pickW, h: g.pickH } : null;
 }
 
-/* 表头每一档的勾选框 + 文字位置；hit 是整列（点列头任何地方都能开关这一档）。
-   列窄的时候自动改成「勾选框在上、档位名在下」两行，免得档位名被省略号切掉。 */
 function probeQHeadRect(g, i) {
   var bx = g.x0 + g.nameW + i * g.colW;
   var lab = PROBE_Q_LABEL[PROBE_Q[i]] || PROBE_Q[i];
@@ -8788,7 +8367,6 @@ function probeQHeadRect(g, i) {
     twoLine: twoLine,
     box: { x: gx, y: twoLine ? (g.top + 3) : (g.top + Math.round((g.headRowH - PROBE_CHECK) / 2)),
            w: PROBE_CHECK, h: PROBE_CHECK },
-    /* 单行时文字宽度给到列右边界：估算偏小时宁可左边多留白，也不让文字被省略号切掉 */
     label: twoLine
       ? { x: bx + 1, y: g.top + 3 + PROBE_CHECK + 1,
           w: Math.max(10, g.colW - 2), h: Math.max(10, g.headRowH - PROBE_CHECK - 4) }
@@ -8797,7 +8375,6 @@ function probeQHeadRect(g, i) {
   };
 }
 
-/* 列头文字：能用长写法（128Kbps / Hi-Res）就用长的，列窄了换短的，再窄才截断 */
 function probeHeadLabel(gr, g, i) {
   var q = PROBE_Q[i];
   var long = PROBE_Q_LABEL[q] || q;
@@ -8808,7 +8385,6 @@ function probeHeadLabel(gr, g, i) {
   return probeFitText(short, room);
 }
 
-/* 每个平台名前面的勾选框；hit 覆盖左边整块名字区 */
 function probePNameRect(g, si) {
   var y = g.top + g.headRowH + si * g.rowH;
   return {
@@ -8826,8 +8402,6 @@ function probeStopRect() { return probeStopRectOf(probeGeom()); }
 
 function probePickRect() { return probePickRectOf(probeGeom()); }
 
-/* 切歌时已经打开的评论 / 简介浮层要跟到新曲目。评论按曲目身份刷新，
-   简介按歌手刷新；同一个歌手只换歌时，简介保持不动。 */
 function overlayTrackKeyOf(track) {
   if (!track) return '';
   return [
@@ -8923,7 +8497,6 @@ function showComments(src) {
   }, function (e) {
     if (cid !== commentLoadId || overlay !== 'comments') return;
     overlayLoading = false;
-    /* 强制源拉取失败：按钮弹回默认链首选，正文提示原因 */
     overlaySrc = '';
     overlayError = '取' + commentSrcName(src || 'wy') + '评论失败：' + ((e && e.message) || e);
     rebuildOverlayLines(true);
@@ -9117,7 +8690,6 @@ function showBio(src) {
   }, function (e) {
     if (bioView !== bioViewToken || overlay !== 'bio' || name !== overlayBioName) return;
     overlayLoading = false;
-    /* 强制源拉取失败：按钮弹回默认链首选，正文提示原因 */
     overlaySrc = '';
     overlayError = '取' + bioSrcName(src || 'wy') + '艺人资料失败：' + ((e && e.message) || e);
     rebuildOverlayLines(true);
@@ -9129,7 +8701,6 @@ function showBio(src) {
 function formatBio(info) {
   if (!info) return '';
   var out = [];
-  /* 歌手名 / 来源已由简介浮层顶栏（bioIconBar）承载，正文从统计行起 */
   var meta = [];
   if (info.songs) meta.push('单曲 ' + info.songs);
   if (info.albums) meta.push('专辑 ' + info.albums);
@@ -9189,12 +8760,7 @@ function applyPlatformMode() {
   repaint();
 }
 
-/* 第二排平台条的显示 / 隐藏，只此一处改状态：
-   设置页的「第二排音源平台」和双击左上角 Logo 都走这里，
-   保证属性、运行时变量、布局、音质条、状态栏提示四者不会各说各的。 */
 function platformRowStatus() {
-  /* 底栏只有一行、还可以被截断：只留「变化了什么 + 怎么切回去」，
-     隐藏后平台名和音质在顶栏上都看不见了，所以各留一句 */
   return hidePlatformRow
     ? '已隐藏第二排平台，数据来自 ' + platformName(fixedPlatform) +
       ' · 点左上角 Logo 可恢复'
@@ -9208,7 +8774,7 @@ function setPlatformRowHidden(on) {
   hidePlatformRow = on;
   syncQuality();
   applyPlatformMode();
-  applyHeadFeats();   /* 压缩模式切换会影响第二排功能是否生效 */
+  applyHeadFeats();
   setStatus(platformRowStatus());
   repaint();
 }
@@ -9218,7 +8784,6 @@ function togglePlatformRow() {
 }
 
 function qualityBarW() {
-  /* 要放得下最长的一档（音质 FLAC24）；以前写死 96，多一档就会被省略号吃掉 */
   var k = clamp((FONT_BASE || 12) / 12, 1, 1.6);
   return Math.round(120 * k);
 }
@@ -9226,7 +8791,6 @@ function qualityBarW() {
 var HB_GAP = 6;
 var SET_W = 50;
 var HEAD_BTN_W = 50;
-/* 压缩模式（隐藏第二排音源平台）下，右侧三颗按钮文字换成字符，宽度收成方块 */
 var HEAD_BTN_W_COMPACT = 32;
 
 function headCompact() { return hidePlatformRow; }
@@ -9269,26 +8833,13 @@ function bioRect() {
   return { x: x, y: 8, w: w, h: hdRow1H() };
 }
 
-/* ===========================================================================
-   顶栏空白区功能（两排各自独立，设置 → 外观 →「标题栏空白区」）
-     none  留空（什么都不画）
-     spec  播放曲目频谱（移植 WSHlyrics_title 的 FFT 方案，柱色跟随封面）
-     ctrl  播放控制（上一首 / 播放暂停 / 停止 / 下一首 / 音量，MDL2 图标）
-     dmk   评论弹幕（一排一条竖向滚动；两排都开时共享评论列表，同屏不重复）
-     seek  播放进度（整排进度条，按下 / 拖动都可直接跳转）
-   规则：
-   · 「隐藏第二排平台」压缩模式只有一排，第二排的设置自动失效；
-   · 排宽不足该功能的最小宽度时整排不画；
-   · 原来的「单击定位」已移走：双击底部状态栏（左半 → 左列表 / 右半 →
-     右侧播放列表），右栏右键菜单里也有常驻的「定位播放曲目」。
-   =========================================================================== */
 var HEAD_FEATS = ['none', 'spec', 'ctrl', 'dmk', 'seek'];
 
 function headFeatOf(row) {
   var v = '';
   try { v = String(getP(row === 1 ? 'lx.headRow1' : 'lx.headRow2', '') || ''); } catch (e0) { v = ''; }
   if (HEAD_FEATS.indexOf(v) < 0) v = 'none';
-  if (row === 2 && headCompact()) return 'none';   /* 压缩模式没有第二排 */
+  if (row === 2 && headCompact()) return 'none';
   return v;
 }
 
@@ -9308,8 +8859,6 @@ function headFeatMinW(feat) {
   return 0;
 }
 
-/* 某一排的空白矩形：页签右端 → 本排最左控件之间。
-   功能没开 / 太窄返回 null，调用方一律按「这一排没有」处理。 */
 function headRowRect(row) {
   var feat = headFeatOf(row);
   if (feat === 'none') return null;
@@ -9321,8 +8870,6 @@ function headRowRect(row) {
     if (headCompact()) cand = cand.concat([commentsRect(), settingsRect()]);
   } else {
     cand = [qualityRect(), commentsRect(), settingsRect()];
-    /* 平台 chip 与页签同网格，但音源脚本增减后个数可能不等于页签数，
-       多出来的会伸进空白区：边界让位给它们，命中区不能盖住 chip */
     var order = NM.providers.order;
     for (var p = 0; p < order.length; p++) {
       var pr = platformRect(p);
@@ -9334,8 +8881,6 @@ function headRowRect(row) {
     if (rr && rr.x > 0 && rr.x < right) right = rr.x;
   }
   var w = right - 6 - x0;
-  /* 两排末端各留出角标按钮的位置（功能条不盖住它们）。
-     压缩模式下没有第二排，轮换按钮挪到第一排末端 */
   if (row === 1 && (headGearRect() || headCycleRect())) w -= 30;
   if (row === 2 && headCycleRect()) w -= 30;
   if (w < Math.max(40, headFeatMinW(feat))) return null;
@@ -9343,8 +8888,6 @@ function headRowRect(row) {
            h: row === 1 ? hdRow1H() : hdRow2H(), row: row, feat: feat };
 }
 
-/* 第一排末端的小齿轮：直达 设置 → 外观 → 标题栏空白区（小节在底部）。
-   压缩模式下第一排本来就显设置按钮，不重复出 */
 function headGearRect() {
   if (headCompact()) return null;
   var x0 = tabsEnd() + Math.max(6, TAB_GAP);
@@ -9358,17 +8901,13 @@ function headGearRect() {
   return { x: right - 30, y: 8, w: 24, h: hdRow1H() };
 }
 
-/* 打开设置并滚到「外观」最底部（标题栏空白区小节） */
 function openHeadSettings() {
-  openSettings();                /* 自带互斥：先关掉简介 / 评论浮层 */
+  openSettings();
   setCat = 'look';
   setScroll = settingsLayout().maxScroll;
   repaint();
 }
 
-/* 第二排末端的轮换按钮：点一下换一种第二排显示内容（留空→频谱→
-   控制→弹幕→进度→留空）。压缩模式下没有第二排，按钮挪到第一排
-   末端（评论 / 设置按钮左侧），控制它左边的第一排功能，即时显示 */
 function headCycleRect() {
   var x0 = tabsEnd() + Math.max(6, TAB_GAP);
   var right = W - PAD;
@@ -9389,9 +8928,6 @@ function headCycleRect() {
 }
 
 function headCycleRow() {
-  /* 压缩模式没有第二排：轮换按钮控制它左边的第一排功能，即时显示；
-     正常模式仍控制第二排。读存的属性而不是 headFeatOf(row)，
-     压缩模式下第二排被强制留空，按存值轮换才切得出「留空」以外档位 */
   var row = headCompact() ? 1 : 2;
   var key = row === 1 ? 'lx.headRow1' : 'lx.headRow2';
   var cur = '';
@@ -9403,7 +8939,6 @@ function headCycleRow() {
   setStatus('标题栏' + (row === 1 ? '第一排' : '第二排') + '：' + headFeatName(next));
 }
 
-/* 指针落在哪个功能排里（ctrl / seek 需要手型光标） */
 function headRowHit(x, y) {
   for (var row = 1; row <= 2; row++) {
     var r = headRowRect(row);
@@ -9412,7 +8947,6 @@ function headRowHit(x, y) {
   return null;
 }
 
-/* 只刷标题栏这一条（物理坐标 = 逻辑 × UI_S），别整幅重绘 */
 function repaintHead(r) {
   try {
     if (r && window.RepaintRect) {
@@ -9425,21 +8959,19 @@ function repaintHead(r) {
   repaint();
 }
 
-/* 设置里改了功能 / 布局变了：对齐定时器和缓存 */
 function applyHeadFeats() {
   setVer++;
   setLayoutCache = null;
   dmk.rows[0] = null;
   dmk.rows[1] = null;
   if (dmkEnabled()) {
-    if (dmk.items.length) dmkSetItems(dmk.items);   /* 重新分配两排 */
+    if (dmk.items.length) dmkSetItems(dmk.items);
     else dmkLoadForNow();
   }
   hspecEnsure();
   repaint();
 }
 
-/* ===== 频谱（移植自 WSHlyrics_title，名字加 h 前缀防撞）===== */
 var HSPEC_N = 2048;
 var HSPEC_FMIN = 30, HSPEC_FMAX = 16000;
 var HSPEC_MAXBARS = 96;
@@ -9489,7 +9021,6 @@ function hMixColour(c1, c2, t) {
 function hspecDark() {
   try { return luminanceOf(C.bg) < 0.5; } catch (e) { return true; }
 }
-/* 原生取色：GetThemeColourSchemeJSON 优先（OKLab K-means），退 GetColourSchemeJSON */
 function hspecCoverScheme(img) {
   if (!img) return null;
   var size = 15;
@@ -9577,7 +9108,6 @@ function hspecBuildPalette() {
     topL = dark ? 0.76 : 0.16;
     botL = dark ? 0.36 : 0.58;
   }
-  /* 提亮：深色背景往亮推、浅色往暗压（固定 60 档） */
   var lift = (dark ? 1 : -1) * 0.6 * 0.16;
   topL += lift;
   botL += lift * 0.8;
@@ -9603,7 +9133,6 @@ function hspecBuildPalette() {
     : hMixColour(hspec.topColour, 0xff000000, 0.35);
   hspec.ramp = null;
 }
-/* 纵向渐变带：索引 0 = 底部（暗），末尾 = 顶部（亮） */
 function hspecRamp(n) {
   if (n < 2) n = 2;
   if (hspec.ramp && hspec.rampKey === n) return hspec.ramp;
@@ -9643,7 +9172,6 @@ function hspecInit() {
   hspec_cover.retry = 0;
   hspecCoverRequest(true);
 }
-/* 迭代基-2 radix-2 FFT，原地改写 re/im */
 function hspecFFT(re, im, n) {
   var i, j, k, len, half, wr, wi, cr, ci, tr, ti, ur, ui, vr, vi, bit, ang, ncr;
   for (i = 1, j = 0; i < n; i++) {
@@ -9674,7 +9202,6 @@ function hspecFFT(re, im, n) {
     }
   }
 }
-/* 对数分带；低频带比一个 bin 还窄时用几何中心插值 */
 function hspecConfigBands(count, sr) {
   if (count > HSPEC_MAXBARS) count = HSPEC_MAXBARS;
   if (count !== hspec.bands) {
@@ -9784,7 +9311,6 @@ function hspecAnalyse(dt) {
     hspec.peak[i] = pk;
   }
 }
-/* 单根柱子的纵向渐变（矮柱不至于全黑、柱顶 1px 高光） */
 function hspecFillBar(gr, px, barW, topY, baseY, bh, plotH, ramp, rampN) {
   if (bh <= 1) { gr.FillSolidRect(px, topY, barW, 1, ramp[rampN - 1]); return; }
   var segH = bh >= 30 ? 6 : (bh >= 12 ? 4 : 2);
@@ -9849,7 +9375,6 @@ function hspecTick() {
   hspec.lastTick = now;
   if (dt < 0.002) dt = 0.002; else if (dt > 0.25) dt = 0.25;
   hspec.ok = hspecGrab();
-  /* 封面拾色的低频兜底（封面可能晚于切歌就绪） */
   hspec_cover.poll++;
   if (hspec_cover.poll >= 30) { hspec_cover.poll = 0; hspecCoverRequest(false); }
   var cnt = Math.floor((r.w + 2) / 5);
@@ -9866,8 +9391,8 @@ function hspecTick() {
   if (active) {
     hspec.quiet = false;
   } else if (!hspec.quiet) {
-    hspec.quiet = true;          /* 柱子落干净后补最后一帧，然后不再刷 */
-  } else return;                 /* 静止期不刷 */
+    hspec.quiet = true;
+  } else return;
   for (var ri = 0; ri < rows.length; ri++) repaintHead(rows[ri]);
 }
 function hspecStop() {
@@ -9895,32 +9420,26 @@ function hspecEnsure() {
   } else if (hspec && hspec.timer) hspecStop();
 }
 
-/* ===== 播放控制 ===== */
 var HEAD_CTRL_IDS = ['prev', 'play', 'next', 'stop', 'loop', 'vol'];
 var HEAD_CTRL_IDS_NOLOOP = ['prev', 'play', 'next', 'stop', 'vol'];
-/* Segoe MDL2 Assets 码点：上一首(E760) / 播放(E1D2) / 暂停(ECE4) / 停止(F12A) / 下一首(E761) /
-   单曲循环开(E8ED) / 循环关·列表循环样(E8EE) / 音量(F0EE) / 无声(F0EB) / 设置(E15E) / 轮换(E8AB) */
 var HEAD_ICONS = { prev: '\uE760', play: '\uE1D2', pause: '\uECE4',
                    stop: '\uF12A', next: '\uE761', loop: '\uE8ED',
                    loopAll: '\uE8EE', vol: '\uF0EE', mute: '\uF0EB',
                    gear: '\uE15E', cycle: '\uE8AB' };
-var headBtnHot = '';       /* 悬停的按钮（id + 排号），进出时重画一次 */
-var headVolDrag = null;    /* { y0, v0 } 拖动调音量 */
-var volPrev = -10;         /* 静音前的音量，再点恢复 */
-var headLoopPrev = 0;      /* 开单曲循环前的播放模式，关掉时还原 */
+var headBtnHot = '';
+var headVolDrag = null;
+var volPrev = -10;
+var headLoopPrev = 0;
 
 function headCtrlRects(r) {
   var ids = (r.w >= 120) ? HEAD_CTRL_IDS
           : (r.w >= 110) ? HEAD_CTRL_IDS_NOLOOP
           : ['prev', 'play', 'next', 'stop'];
-  /* 排够宽（≥190）时音量滑块紧跟在音量图标右边（整组按钮+滑块居中），
-     不做右对齐；窄排维持原来的纯按钮布局（110 以下连音量钮都不出） */
   var zw = clamp(Math.floor(r.w / ids.length), 20, 32);
   var slW = 0;
   if (r.w >= 190) slW = clamp(r.w - zw * ids.length - 20, 56, 96);
   var total = zw * ids.length + (slW ? slW + 6 : 0);
   if (total > r.w) {
-    /* 空间不够：收紧按钮档位再试一次 */
     zw = clamp(Math.floor((r.w - (slW ? slW + 6 : 0)) / ids.length), 20, 32);
     total = zw * ids.length + (slW ? slW + 6 : 0);
     if (total > r.w) return null;
@@ -9959,7 +9478,6 @@ function drawHeadCtrl(gr, r) {
   if (zs.sl) drawVolSlider(gr, zs.sl);
 }
 
-/* 音量滑块几何：轨道占满整个滑块区，绘制与拖动共用一套坐标 */
 function headVolGeom(z) {
   var inset = 4;
   var tx = z.x + inset;
@@ -9967,8 +9485,6 @@ function headVolGeom(z) {
   return { tx: tx, tw: tw, cy: z.y + Math.round(z.h / 2) - 1 };
 }
 
-/* 音量滑块：细轨（竖直居中）+ accent 填充 + 小把手；
-   悬停 / 拖动时把手放大一档 */
 function drawVolSlider(gr, z) {
   var v = 0;
   try { v = Number(fb.Volume) || 0; } catch (e0) { v = 0; }
@@ -9983,7 +9499,6 @@ function drawVolSlider(gr, z) {
   gr.FillSolidRect(g.tx + fw - (hs >> 1), g.cy + 1 - (hs >> 1), hs, hs, C.accent);
 }
 
-/* 滑块上按下 / 拖动：按 x 线性映射 -100..0 dB */
 function headVolTo(z, x) {
   try {
     var g = headVolGeom(z);
@@ -10008,7 +9523,6 @@ function headCtrlAction(id) {
       fb.PlayOrPause();
       setStatus(wasPaused ? '播放' : '暂停');
     } else if (id === 'loop') {
-      /* PlaybackOrder：2 = 单曲循环（Repeat track），其余模式在关掉时还原 */
       var o = clamp(Number(plman.PlaybackOrder) || 0, 0, 7);
       if (o === 2) {
         plman.PlaybackOrder = headLoopPrev;
@@ -10058,12 +9572,6 @@ function headVolStep(step) {
   }
 }
 
-/* ===== 评论弹幕 =====
-   一排一次一条（排高只够一行）；两排都开时共享同一份评论列表、
-   错位取条 —— 同屏正好两条且永不重复。节奏：6s 停留 + 0.6s 淡出淡入。
-   全程用面板 gr 直绘，不走离屏图 —— GDI 在透明离屏图上只能灰阶
-   抗锯齿，比面板直绘的 ClearType 明显偏粗，之前弹幕字体「不像」
-   面板字体就是它。 */
 var DMK_HOLD = 6000;
 var DMK_ROLL = 600;
 var dmk = { items: [], loadId: 0, cursor: 0, timer: 0, key: '',
@@ -10097,7 +9605,6 @@ function dmkSetItems(items) {
     if (r) repaintHead(r);
   }
 }
-/* 换歌 / 首次启用时取评论：与评论浮层共用同一份 review 缓存和同一条取数管线 */
 function dmkLoadForNow() {
   if (!dmkEnabled()) return;
   var track = null;
@@ -10122,17 +9629,12 @@ function dmkLoadForNow() {
     withTimeout(NM.providers.comments(track), 25000, '弹幕取评论').then(function (items) {
       if (id !== dmk.loadId) return;
       items = (items || []).filter(function (c) { return c && String(c.text || '').trim(); });
-      if (!items.length) return;               /* 取不到就静默空着 */
+      if (!items.length) return;
       try { writeCacheJson(file, { at: Date.now(), items: items }); } catch (e3) { }
       dmkSetItems(items);
-    }, function () { /* 静默 */ });
+    }, function () { });
   } catch (e4) { }
 }
-/* 计时器改为按需排程的一次性 setTimeout 链：
-   淡换期间 33ms 逐帧、跑马灯步进 160ms 一步、停留期只在到期时醒一次、
-   无跑马灯的静止排只等换条；被设置面板 / 浮层遮住时降为 500ms 兜底轮询。
-   静止期不再 33ms 空转。每排始终存在「下一个事件」（淡换 / 步进 /
-   停留到期 / 换条），所以链条不会断；排被关掉时 dmkEnsure 顺手停表。 */
 function dmkNextDelay(now) {
   var delay = -1;
   for (var row = 1; row <= 2; row++) {
@@ -10140,17 +9642,17 @@ function dmkNextDelay(now) {
     if (!st || st.idx < 0) continue;
     var d;
     if ((now - st.t0) / DMK_ROLL < 1) {
-      d = 33;   /* 淡换逐帧 */
+      d = 33;
     } else {
-      var due = DMK_ROLL + DMK_HOLD - (now - st.t0);   /* 换条到期 */
+      var due = DMK_ROLL + DMK_HOLD - (now - st.t0);
       var mq = st.mq;
       if (mq && (mq.ph === 1 || mq.ph === 3))
-        d = Math.min(DMK_MQ_STEP - (now - mq.t), due);   /* 逐步进 */
+        d = Math.min(DMK_MQ_STEP - (now - mq.t), due);
       else if (mq && mq.ph >= 0)
-        d = Math.min(DMK_MQ_HOLD - (now - mq.t), due);   /* 起点 / 尾部停留 */
+        d = Math.min(DMK_MQ_HOLD - (now - mq.t), due);
       else
-        d = due;   /* 无跑马灯（装得下）→ 只等换条 */
-      if (d < 0) d = 0;   /* 已到期 → 下次唤醒立即处理 */
+        d = due;
+      if (d < 0) d = 0;
     }
     if (delay < 0 || d < delay) delay = d;
   }
@@ -10160,7 +9662,7 @@ function dmkNextDelay(now) {
 function dmkSchedule() {
   if (dmk.timer) return;
   if (!dmkEnabled()) return;
-  var delay = (setOpen || overlay) ? 500   /* 遮住时降频兜底，关闭后自然恢复 */
+  var delay = (setOpen || overlay) ? 500
             : dmkNextDelay(Date.now());
   if (delay < 0) return;
   dmk.timer = setTimeout(function () {
@@ -10185,26 +9687,19 @@ function dmkTick() {
     var st = dmk.rows[row - 1];
     if (!r || !st || st.idx < 0) continue;
     if (now - st.t0 > DMK_ROLL + DMK_HOLD) {
-      /* 这一条到点了：换下一条（共享游标顺序推进，两排不会拿到同一条） */
       st.prevIdx = st.idx;
       st.idx = dmkTake();
       st.t0 = now;
-      st.mq = null;   /* 新评论重置跑马灯 */
+      st.mq = null;
     }
     var p = (now - st.t0) / DMK_ROLL;
-    if (p < 1) repaintHead(r);   /* 淡换中逐帧刷，停留期不刷 */
-    else if (dmkMarquee(r, st, now)) repaintHead(r);   /* 长评论步进瞬间才刷 */
+    if (p < 1) repaintHead(r);
+    else if (dmkMarquee(r, st, now)) repaintHead(r);
   }
 }
-/* ===== 长评论跑马灯 =====
-   文字装不下时横向缓缓流动：起点停留 → 每 160ms 向左逐字 →
-   尾部完整可见后停留 → 逐字退回起点，往返循环。
-   实现是直绘「窗口子串」（GdiDrawText 自带省略号裁切），
-   不用离屏图，也不用手写裁切。 */
 var DMK_MQ_HOLD = 3500;
 var DMK_MQ_STEP = 160;
 var dmkImg = null, dmkG = null;
-/* 量宽专用的小离屏图（只量不画，无抗锯齿问题） */
 function dmkMeasureGr() {
   if (!dmkG) {
     try { dmkImg = gdi.CreateImage(8, 8); dmkG = dmkImg.GetGraphics(); }
@@ -10212,9 +9707,6 @@ function dmkMeasureGr() {
   }
   return dmkG;
 }
-/* 行内布局：user 名（灰，限排宽 35%）+ 正文区；返回正文区左缘与宽度。
-   user 名量宽结果缓存在评论对象上（_duwK/_duw）——淡换期间每帧调用，
-   同一条评论的宽度不会变，只量一次 */
 function dmkLineParts(r, item) {
   var pad = 8;
   var userX0 = r.x + pad;
@@ -10233,7 +9725,6 @@ function dmkLineParts(r, item) {
   }
   return { userX0: userX0, ux: ux, txW: Math.max(10, r.x + r.w - pad - ux) };
 }
-/* 找最小的 off 使 text.slice(off) 恰好装进区域（二分量宽，次数很少） */
 function dmkMaxOff(text, pxW) {
   var g2 = dmkMeasureGr();
   if (!g2 || pxW <= 4) return 0;
@@ -10246,8 +9737,6 @@ function dmkMaxOff(text, pxW) {
   }
   return Math.max(0, fit);
 }
-/* 推进某排的跑马灯相位机；返回是否步进（步进才需要重绘）。
-   相位：0=起点停留 1=向左逐字 2=尾部停留 3=向右逐字 -1=静止（装得下） */
 function dmkMarquee(r, st, now) {
   var item = dmk.items[st.idx];
   if (!item) return false;
@@ -10291,8 +9780,6 @@ function dmkMarquee(r, st, now) {
   return moved;
 }
 
-/* 一条评论直接画进面板（与其它文字同一条渲染路径，字体观感完全一致）。
-   off > 0 时画正文窗口子串（跑马灯）；user 名始终静止 */
 function dmkDrawTextLine(gr, r, idx, alpha, off) {
   if (idx < 0 || !(alpha > 0)) return;
   var item = dmk.items[idx];
@@ -10314,8 +9801,6 @@ function dmkDrawRow(gr, r, row) {
   var off = (st.mq && st.mq.off > 0) ? st.mq.off : 0;
   var p = (Date.now() - st.t0) / DMK_ROLL;
   if (p < 1 && st.prevIdx >= 0) {
-    /* 淡换：前半段旧评论淡出，后半段新评论淡入。
-       不做同位交叉淡化 —— 两条中文叠一起会糊成一团 */
     if (p < 0.5) dmkDrawTextLine(gr, r, st.prevIdx, Math.round(235 * (1 - p * 2)), 0);
     else dmkDrawTextLine(gr, r, st.idx, Math.round(235 * (p - 0.5) * 2), off);
   } else {
@@ -10323,9 +9808,7 @@ function dmkDrawRow(gr, r, row) {
   }
 }
 
-/* ===== 播放进度 ===== */
-var headSeekDrag = null;   /* 拖动中的那排矩形 */
-/* 状态栏：单击 = 诊断日志（延迟 240ms），双击 = 定位正在播放（双击取消单击） */
+var headSeekDrag = null;
 var footClickTimer = 0;
 var footDblAt = 0;
 
@@ -10337,9 +9820,6 @@ function headFmtTime(sec) {
   if (h > 0) return h + ':' + (mm < 10 ? '0' : '') + mm + ':' + (s2 < 10 ? '0' : '') + s2;
   return m + ':' + (s2 < 10 ? '0' : '') + s2;
 }
-/* 进度条几何：2px 单线垂直居中在排内，已播时间在线左、总时长在线右
-   （两端都是短文本，不会再被头部按钮截住）。绘制与拖动 seek 共用
-   这套坐标，落点和线对得上 */
 function headSeekGeom(r) {
   var inset = 6, wTime = 42, gap = 6;
   var tw = r.w - inset * 2 - wTime * 2 - gap * 2;
@@ -10353,14 +9833,14 @@ function headSeekGeom(r) {
 function drawSeekRow(gr, r) {
   var len = 0, cur = 0;
   try { len = Number(fb.PlaybackLength) || 0; } catch (e0) { }
-  if (!(len > 0)) return;                       /* 没时长（电台流）就不画 */
+  if (!(len > 0)) return;
   try { cur = Number(fb.PlaybackTime) || 0; } catch (e1) { }
   var g = headSeekGeom(r);
   var ratio = clamp(cur / len, 0, 1);
   gr.FillSolidRect(g.x0, g.y, g.tw, 2, A(C.text, 38));
   var fw = Math.round(g.tw * ratio);
   if (fw > 0) gr.FillSolidRect(g.x0, g.y, fw, 2, C.accent);
-  if (headSeekDrag) {                           /* 拖动时画把手，好确认落点 */
+  if (headSeekDrag) {
     gr.FillSolidRect(g.x0 + fw - 2, g.y - 2, 4, 6, C.accent);
   }
   if (g.hasTime) {
@@ -10381,9 +9861,7 @@ function headSeekTo(r, x) {
   } catch (e0) { }
 }
 
-/* ===== 绘制入口（drawHeader 末尾调用）===== */
 function drawHeadRows(gr) {
-  /* 第一排末端的小齿轮 → 直达「标题栏空白区」设置 */
   var gear = headGearRect();
   if (gear) {
     var gHot = headBtnHot === 'gear';
@@ -10391,7 +9869,6 @@ function drawHeadRows(gr) {
     gr.GdiDrawText(HEAD_ICONS.gear, F.mdl2,
                    gHot ? C.accent : C.dim, gear.x, gear.y, gear.w, gear.h, FLAG_CENTER);
   }
-  /* 第二排末端的轮换按钮 → 依次切换第二排显示内容 */
   var cyc = headCycleRect();
   if (cyc) {
     var cHot = headBtnHot === 'cyc';
@@ -10411,10 +9888,6 @@ function drawHeadRows(gr) {
   dmkEnsure();
 }
 
-/* ===== 定位（原标题栏单击定位迁移至此）===== */
-/* 左列表：正在播放的曲目滚到可见并选中。
-   流播句柄的 tag 是 URL 末段，所以 Lxbox 自己播的用 lastTrack，
-   外部播的才按实际 tag 反查。 */
 function headLocateLeft() {
   if (!tracks || !tracks.length) { setStatus('当前页面没有曲目列表', true); return; }
   if (!fb.IsPlaying) { setStatus('当前没有在播放', true); return; }
@@ -10433,7 +9906,6 @@ function headLocateLeft() {
   }
   setStatus('正在播放的曲目不在当前列表里', true);
 }
-/* 按状态栏双击的横向位置分流：右栏区域 → 右侧播放列表，左半 → 左列表 */
 function headLocateAt(x) {
   if (L.right && L.right.w > 0 && x >= L.right.x) locatePlayingInRight();
   else headLocateLeft();
@@ -10445,9 +9917,6 @@ var HEAD_BTNS = [
   { key: 'bio', label: '简介', icon: '' }
 ];
 
-/* 压缩模式（隐藏第二排音源平台）下这三颗按钮改画字符，未压缩时仍画 label 文字。
-   Segoe MDL2 Assets：设置 E713(Settings) / 评论 E8BD(Message) / 简介 E77B(Contact)。
-   注意：E15E 是标题栏空白区那颗「控制栏空白区设置」齿轮（headGearRect），别混用。 */
 var HEAD_BTN_GLYPH = { settings: '\uE713', comments: '\uE8BD', bio: '\uE77B' };
 
 function headerButtonRect(key) {
@@ -10520,10 +9989,9 @@ function trackAt(x, y) {
   return i >= 0 && i < tracks.length ? i : -1;
 }
 
-var ROWBTN_THREE_W = 210;   /* 放得下三个按钮的最小列宽 */
-var ROWBTN_TWO_W   = 154;   /* 放得下两个按钮的最小列宽 */
+var ROWBTN_THREE_W = 210;
+var ROWBTN_TWO_W   = 154;
 
-/* 压缩模式（隐藏第二排音源平台）下行内按钮的 Fluent Icons 字形 */
 var ROWBTN_GLYPH = { play: '\uE768', queue: '\uE710', download: '\uE896' };
 
 function rowButtonRects(i) {
@@ -10547,7 +10015,6 @@ function rowButtonRects(i) {
     out.queue = { x: qx, y: by, w: bw, h: bh };
     out.play = { x: qx - gap - bw, y: by, w: bw, h: bh };
   }
-  /* 再窄就一个按钮都不放，整行留给歌名 */
   return out;
 }
 
@@ -10561,7 +10028,6 @@ function buttonAt(x, y) {
   return '';
 }
 
-/* 简介浮层顶栏：分栏时占右栏首行，单列时占内容区首行；左侧歌手名/来源，右侧按钮图标 */
 function bioIconBar() {
   if (overlay !== 'bio') return null;
   var r = L.overlay;
@@ -10582,20 +10048,16 @@ function overlayCloseRect() {
   return { x: r.x + r.w - 34, y: r.y + 4, w: 24, h: 24 };
 }
 
-/* 源切换按钮（简介 / 评论浮层）：关闭按钮左侧，同规格同轴线，间隙 6px。
-   注意 bio / comments 没有全宽头部（overlayHeadH 恒 0），锚定 close 而不是 headH 条件 */
 function overlaySrcRect() {
   var r = L.overlay;
   if (!r) return null;
   if (overlay !== 'bio' && overlay !== 'comments') return null;
   var cb = overlayCloseRect();
   if (!cb) return null;
-  /* 文字按钮（网易云 / 腾讯 / 苹果），宽度要放得下最长的“网易云”三字 */
   var w = 56;
   return { x: cb.x - 6 - w, y: cb.y, w: w, h: cb.h };
 }
 
-/* 按钮文字随当前源：评论 wy⇄tx，简介 wy⇄apple；默认链首选源显示在按钮上 */
 function overlaySrcIcon() {
   var src = overlaySrc || 'wy';
   if (overlay === 'comments') return src === 'tx' ? '腾讯' : '网易云';
@@ -10605,13 +10067,11 @@ function overlaySrcIcon() {
 function commentSrcName(src) { return src === 'tx' ? 'QQ音乐' : '网易云'; }
 function bioSrcName(src) { return src === 'apple' ? 'Apple Music' : '网易云'; }
 
-/* 评论源切换：网易云 ⇄ QQ 音乐，切完立即重拉；失败在回调里弹回默认链 */
 function toggleCommentsSrc() {
   var next = (overlaySrc || 'wy') === 'tx' ? 'wy' : 'tx';
   showComments(next);
 }
 
-/* 简介源切换：网易云 ⇄ Apple Music，切完立即重拉；失败在回调里弹回默认链 */
 function toggleBioSrc() {
   var next = (overlaySrc || 'wy') === 'apple' ? 'wy' : 'apple';
   showBio(next);
@@ -10626,7 +10086,6 @@ function ensureVisible() {
   clampScroll();
 }
 
-// 全局音质：顶栏音质条与「音源」页共用，改它等于所有（非隐藏模式的）播放都跟着变
 function setQuality(q) {
   qualityAll = (QUALITIES.indexOf(q) < 0) ? 'auto' : q;
   setProp('lx.quality', qualityAll);
@@ -10634,7 +10093,6 @@ function setQuality(q) {
   setStatus('全局音质：' + qualityName(qualityAll));
 }
 
-// 隐藏第二排平台时专用的音质；选成跟全局一样就等于「跟随全局」，不单存
 function setQualityHidden(q) {
   var v = (q && q !== qualityAll && QUALITIES.indexOf(q) >= 0) ? q : '';
   qualityHidden = v;
@@ -10689,7 +10147,6 @@ function wrapInto(out, text, width, size, cls) {
   out.push({ t: line, c: cls });
 }
 
-// 设置页说明文字折行：优先在空格 / 标点 / 斜杠处断开，避免把一个路径切成 "fl/ac"
 var NOTE_BREAK_CH = ' \t，。、；：！？）】》」』,;:!?)/\\|-';
 
 function noteCharW(ch) {
@@ -11155,8 +10612,6 @@ function buildDiagnosticLines(out, width) {
   });
   if (st.error) out.push({ t: '加载错误：' + st.error, c: 'err' });
 
-  /* QQ 加密格式单独一条：撞上几次、最近一次是哪来的。日志里只会写「取链失败」，
-     看不出是哪一档、哪个脚本给的，这条能。 */
   var hits = (NM.lx && NM.lx.encHits) || [];
   if (!hits.length) {
     wrapInto(out, 'QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）',
@@ -11168,7 +10623,6 @@ function buildDiagnosticLines(out, width) {
     var who = [];
     if (el.source) who.push(platformName(el.source));
     if (el.quality) who.push(qualityName(el.quality));
-    /* 脚本名放句末括号里：窄面板折行时先断在它前面，不会把版本号切成两半 */
     wrapInto(out,
       'QQ 加密格式：已拒收 ' + hits.length + ' 次 ｜ 最近 ' + eh + ' ' +
       (who.length ? who.join(' ') + ' ' : '') + (el.where || '取链') +
@@ -11258,14 +10712,11 @@ function drawHeaderButtons(gr) {
     if (!headerButtonVisible(btn.key)) continue;
     var b = headerButtonRect(btn.key);
     var hot = hoverOn(b);
-    /* 背景透明：常态不铺底，直接用标题栏自己的底；只有悬停时补一层淡色 */
     if (hot) gr.FillSolidRect(b.x, b.y, b.w, b.h, tint(C.hover, BG_A.rowHot));
-    /* 压缩模式下只剩字符，不描那圈方框；未压缩时的文字按钮保持原样 */
     if (!headCompact()) {
       gr.DrawRect(b.x + 0.5, b.y + 0.5, b.w - 1, b.h - 1, 1, A(C.line, hot ? 235 : 190));
     }
     if (headCompact()) {
-      /* 压缩模式：三颗按钮只剩一排，画字符（设置 / 评论 / 简介） */
       gr.GdiDrawText(HEAD_BTN_GLYPH[btn.key], F.mdl2, hot ? C.accent : C.text,
                      b.x, b.y, b.w, b.h, FLAG_CENTER);
     } else if (btn.icon) {
@@ -11286,8 +10737,6 @@ var brandLogoChecked = false;
 var BRAND_DROP = 4;
 function brandRect() {
   var ir = importRect();
-  /* Logo 固定锚在第一排的位置：隐藏第二排时标题栏会变矮，
-     不能再按剩余高度居中，否则整块 Logo 会往上跑。 */
   var y = 6 + BRAND_DROP;
   return { x: ir.x, y: y, w: ir.w, h: hdRow1H() };
 }
@@ -11338,9 +10787,6 @@ function loadBrandLogo() {
   return brandLogo;
 }
 
-/* 双击 Logo 的命中区：只认画出来的那块图（左右各给 4px 容差）；
-   没放图、走文字兜底时整块品牌区都能双击。窄面板缩图时跟着实际矩形走。
-   纵向不超品牌格 —— 第二排就是版本号，多探 4px 会把「Lxbox v2.2.0」上半截算进来。 */
 function brandHitRect() {
   var r = brandRect();
   if (!r || !(r.w > 0) || !(r.h > 0)) return null;
@@ -11360,9 +10806,6 @@ function brandHitRect() {
 
 var brandHot = false;
 
-/* 单击 Logo = 切换第二排平台条。但回调节点要等 240ms：
-   双击时第二次点击落到 lbtn_up 上会清掉这次单击，只切一次（跟艺人图片同一套判定）。
-   brandClickAt 是「刚切过」的抑制窗口，防止同一次双击被算两遍。 */
 var brandClickTimer = 0;
 var brandClickAt = 0;
 
@@ -11370,7 +10813,6 @@ function drawBrand(gr) {
   var r = brandRect();
   var lg = loadBrandLogo();
 
-  /* 指上去铺一层淡底：这一下是双击开关，没有别的入口，得让人看得出来能点 */
   if (brandHot) {
     var hr = brandHitRect();
     if (hr) gr.FillSolidRect(hr.x, hr.y, hr.w, hr.h, A(C.hover, 56));
@@ -11402,9 +10844,7 @@ function drawHeader(gr) {
     var r = tabRect(i);
     var active = tab === i;
     var hot = hoverOn(r);
-    /* 标签页背景透明：当前页靠文字强调色 + 底部 2px 条区分，不铺底 */
     if (!active && hot) gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.hover, BG_A.tabHot));
-    /* 页签文字按钮不加粗（用户指定），Logo 兜底文字保持 F.hdrB */
     gr.GdiDrawText(TAB_DEFS[i].label, F.hdr, active ? C.accent : (hot ? C.text : C.dim),
                    r.x, r.y, r.w, r.h, FLAG_CENTER);
     if (active) gr.FillSolidRect(r.x, r.y + r.h - 2, r.w, 2, C.accent);
@@ -11417,7 +10857,6 @@ function drawHeader(gr) {
     if (!pr) break;
     var on = platform === p;
     var phot = hoverOn(pr);
-    /* 背景透明：选中只靠文字变强调色 */
     if (!on && phot) gr.FillSolidRect(pr.x, pr.y, pr.w, pr.h, tint(C.hover, BG_A.chip));
     var meta = NM.providers.meta[p] || { short: p };
     gr.GdiDrawText(meta.short || p, F.hdr, on ? C.accent : (phot ? C.text : C.dim),
@@ -11429,7 +10868,6 @@ function drawHeader(gr) {
 
   drawHeaderButtons(gr);
 
-  /* 两排功能区：频谱 / 播放控制 / 弹幕 / 进度，按设置绘制（末尾顺便对齐定时器） */
   drawHeadRows(gr);
 }
 
@@ -11438,7 +10876,6 @@ var sbDrag = null;
 var sbGuard = false;
 var sbHotId = '';
 
-/* 鼠标进入滚动条判定区时加宽显示；sbHotId 用于触发重绘 */
 function sbHoverAt(id, x, y, h) {
   if (sbDrag && sbDrag.id === id) return true;
   return mouseX >= x - 7 && mouseX <= x + 6 && mouseY >= y && mouseY <= y + h;
@@ -11526,7 +10963,6 @@ function drawSideToggle(gr) {
   var r = sideToggleRect();
   if (!r) return;
   var hot = sideTogHot;
-  /* 和右栏的折叠按钮同一套透明度 */
   gr.FillSolidRect(r.x, r.y, r.w, r.h,
                    hot ? solidTint(C.btnHot, 96) : solidTint(C.btn, 52));
   gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.line, hot ? 190 : 120));
@@ -11554,33 +10990,23 @@ function drawSideRail(gr, label) {
   drawSideToggle(gr);
 }
 
-/* ===== 右侧播放列表栏 =====
-   显示 foobar2000 当前活动播放列表，四列：序号 / 歌手 / 歌名 / 时长。
-   流播项没有标签，歌手歌名先问广播表（lxInfoOf），查不到再退回 %artist% / %title%。 */
 var rightHandles = null;
-var rightPaths = null;        /* 与 rightHandles 一一对应，handle 取不到时用它兜底显示 */
+var rightPaths = null;
 var rightTotal = 0;
 var rightSig = '';
-/* 右栏行内封面缩略图缓存：key=handleKey(handle)，value=缩略图对象 / null（已确认无封面）。
-   列表切换或失效时随 rightInvalidate 一起清空。 */
 var RIGHT_COVER = 40;
 var RIGHT_COVER_GLYPH = '\uE716';
-/* 正在播放行的喇叭：两帧交替，字形和 Eole 播放列表同一套 */
 var RIGHT_NP_GLYPH0 = '\uE992';
 var RIGHT_NP_GLYPH1 = '\uE993';
 var rightNpFrame = 0;
 var rightCoverCache = Object.create(null);
 var tfRArtist = null, tfRTitle = null, tfRLen = null, tfRAlbum = null;
-/* 播放列表里每一项的时长文本，按路径小写存。缓存视图直接拿来用 ——
-   同一个文件在播放列表里能显示，这里就没道理显示不出。 */
 var PL_LEN = {};
 
 function rebuildPlLen() {
   PL_LEN = {};
   if (!tfRLen) { try { tfRLen = fb.TitleFormat('%length%'); } catch (e0) { return; } }
 
-  /* 独立读一遍活动播放列表：不管右栏当前显示的是列表还是缓存，
-     这份表都要有，缓存视图直接按路径查。 */
   var pl = -1;
   try { pl = Number(plman.ActivePlaylist); } catch (e1) { pl = -1; }
   if (!(pl >= 0)) return;
@@ -11600,24 +11026,17 @@ function rebuildPlLen() {
     try { d = String(tfRLen.EvalWithMetadb(arr[i]) || ''); } catch (e4) { d = ''; }
     if (!d || d === '0:00' || d === '?') continue;
     PL_LEN[hp.toLowerCase()] = d;
-    /* 再存一份按文件名的：Glob 出来的路径和 handle.Path 偶尔写法不一样
-       （相对 / 绝对、斜杠方向），名字总是一样的。 */
     var bn2 = '';
     try { bn2 = String(baseName(hp) || '').toLowerCase(); } catch (e5) { bn2 = ''; }
     if (bn2 && !PL_LEN['n:' + bn2]) PL_LEN['n:' + bn2] = d;
   }
 }
 
-/* ===== 右侧三个专用列表 =====
-   标题右侧的按钮是切换键：缓存 → 试听 → 当前播放，循环互切。
-   'playing' 不记列表名，实时跟随 foobar 正在播放的播放列表。 */
 
-var rightMode = 'cache';           /* 'cache' = 洛雪缓存音乐，'try' = 洛雪试听音乐，'playing' = 当前播放列表 */
+var rightMode = 'cache';
 var rightCacheHot = false;
-var TRY_REFRESH = {};              /* 正在重新取链的试听项（小写 URL → 1），防连点 */
+var TRY_REFRESH = {};
 
-/* 当前播放列表号：优先“正在播放”的位置；停止时退回活动列表。
-   不能只读 ActivePlaylist：播放别的列表但没切换活动列表时，它还是旧的。 */
 function rightPlayingPlaylistIndex() {
   try {
     var loc = plman.GetPlayingItemLocation();
@@ -11661,15 +11080,12 @@ function playlistIndexByName(nm, create) {
   return (idx >= 0) ? Number(idx) : -1;
 }
 
-/* 当前视图对应的播放列表号 */
 function rightTargetPlaylist(create) {
-  /* playing 是实时跟随：列表被删/切走就显示空，不自动创建 */
   if (rightMode === 'playing') return rightPlayingPlaylistIndex();
   return playlistIndexByName(rightListName(rightMode), create);
 }
 
 function setRightMode(m) {
-  /* 兼容老参数 'pl'：以前是活动播放列表，现在统一落到缓存列表 */
   if (m !== 'try' && m !== 'playing') m = 'cache';
   if (m === 'playing' && rightPlayingPlaylistIndex() < 0) m = 'cache';
   rightMode = m;
@@ -11686,7 +11102,6 @@ function setRightMode(m) {
   repaint();
 }
 
-/* 顶栏按钮的下一站：缓存 → 试听 → 当前播放 → 缓存 */
 function rightModeCycle() {
   if (rightMode === 'cache') return 'try';
   if (rightMode === 'try') {
@@ -11704,14 +11119,10 @@ function toggleCacheView() {
   setStatus('已切到「' + nm + '」：' + rightTotal + ' 首' + extra);
 }
 
-/* 播放全部开始后，把右栏切到实时跟随的“当前播放”视图 */
 function showPlayingPlaylist() {
   setRightMode('playing');
 }
 
-/* 播放别的列表时自动跟随。
-   但正在播放的列表本身就是“洛雪缓存音乐 / 洛雪试听音乐”时不抢右栏：
-   这两种情况右栏保持用户当前选中的视图。 */
 function autoFollowPlayingPlaylist() {
   if (rightMode === 'playing') return;
   var idx = -1;
@@ -11728,14 +11139,12 @@ function autoFollowPlayingPlaylist() {
 
 function cacheBtnRect() {
   var r = L.right;
-  if (!r || r.w <= 0 || rightCollapsed) return null;   /* 收起时是 26px 窄条，放不下 */
-  if (r.w < 150) return null;                          /* 太窄就让位给标题，右键菜单里还有入口 */
-  /* 标题至少留 60，按钮最宽 84、最窄 46 */
+  if (!r || r.w <= 0 || rightCollapsed) return null;
+  if (r.w < 150) return null;
   var w = Math.max(46, Math.min(84, r.w - 32 - 60 - 12));
   return { x: r.x + r.w - 8 - w, y: r.y + 3, w: w, h: 18 };
 }
 
-/* 按钮显示的是「切过去会看到的那个列表」 */
 function rightModeLabel(m, wide) {
   if (m === 'try') return wide ? '试听音乐' : '试听';
   if (m === 'playing') return wide ? '当前播放' : '当前';
@@ -11746,12 +11155,10 @@ function cacheBtnLabel(r) {
   return rightModeLabel(rightModeCycle(), !!(r && r.w >= 72));
 }
 
-/* 单击即切到下一个播放列表视图 */
 function onCacheBtnClick() {
   toggleCacheView();
 }
 
-/* 这条路径在活动播放列表里的索引；不在就追加进去再取末位 */
 function addPathToPlaylist(path, pl) {
   path = String(path || '');
   if (!path || !(pl >= 0)) return -1;
@@ -11769,7 +11176,6 @@ function addPathToPlaylist(path, pl) {
   try { plman.AddLocations(pl, [path], false); } catch (e3) { added = false; }
   if (!added) return -1;
 
-  /* 手动补进来的也算「新加入」，同样排到最前面 */
   rightInvalidate();
   var n1 = 0;
   try { n1 = lxItemCount(pl); } catch (e4) { n1 = 0; }
@@ -11789,7 +11195,6 @@ function playRightPath(path, pl) {
   }
 
   if (idx < 0) {
-    /* 不在列表里：补进去并播；补进来的同样算新加入，排最前面 */
     var n0 = 0;
     try { n0 = lxItemCount(pl); } catch (eN) { n0 = 0; }
     var ok = true;
@@ -11810,10 +11215,6 @@ function playRightPath(path, pl) {
   repaint();
 }
 
-/* ===== 试听列表的过期直链：点击时懒重取 =====
-   试听项存的是平台原始直链，过 20 分钟~2 小时就 403。
-   点它之前先看 urlmap 里记的取链时间：过期 / 缺 vkey / 没记录 → 重新 txResolve，
-   拿到新链后按“新加入”进列表并开播，再把旧项摘掉。 */
 function tryUrlRecord(url) {
   var m = lxUrlMapLoad();
   var k = String(url || '');
@@ -11823,13 +11224,12 @@ function tryUrlRecord(url) {
 function tryUrlIsStale(url, rec) {
   var u = String(url || '');
   if (!/^https?:\/\//i.test(u)) return false;
-  if (/^http:\/\/127\.0\.0\.1:/i.test(u)) return false;   /* 桥地址播放时才取链，不会过期 */
+  if (/^http:\/\/127\.0\.0\.1:/i.test(u)) return false;
   if (urlLacksTicket(u)) return true;
-  if (!rec || !rec.t) return true;                        /* 没记过时间 = 来路不明，按过期处理 */
+  if (!rec || !rec.t) return true;
   return (Date.now() - Number(rec.t)) > LX_URL_TTL;
 }
 
-/* 新链的曲目信息同时写 urlmap（反查/重取用）和 info.json（右栏分列显示用） */
 function storeTryUrlInfo(url, track) {
   try { lxUrlMapPut(url, track); } catch (e0) { }
   try {
@@ -11846,7 +11246,6 @@ function storeTryUrlInfo(url, track) {
   } catch (e1) { }
 }
 
-/* 把列表里某条 URL 摘掉（按路径找，不依赖行号） */
 function removePlaylistUrl(pl, url) {
   var idx = playlistIndexOfPath(pl, url);
   if (idx < 0) return false;
@@ -11859,8 +11258,6 @@ function removePlaylistUrl(pl, url) {
   } catch (e) { return false; }
 }
 
-/* 试听列表按行删除。按行号而不是 URL：试听列表允许重复曲目，
-   同 URL 有多条时不能删错别的行。删除动作仍走 plman 原生选中 + 删除。 */
 function deleteTryRow(row) {
   row = Number(row);
   if (!(row >= 0) || row >= rightTotal) return false;
@@ -11897,7 +11294,6 @@ function deleteTryRow(row) {
   return ok;
 }
 
-/* 试听列表专用播放入口：新鲜链直接播，过期链先重取 */
 function playTryPath(path, pl) {
   path = String(path || '');
   if (!path || !(pl >= 0)) { setStatus('没有可播放的项', true); return; }
@@ -11910,7 +11306,7 @@ function playTryPath(path, pl) {
 
   if (!track) {
     setStatus('这一项直链已过期，且没有曲目记录，无法自动重取；请回左侧重新搜索播放', true);
-    return;   /* 不去碰必然 403 的旧链 */
+    return;
   }
 
   var key = path.toLowerCase();
@@ -11928,12 +11324,10 @@ function playTryPath(path, pl) {
       if (enc) throw new Error('新链接是加密格式 ' + enc);
 
       storeTryUrlInfo(res.url, track);
-      /* addToFoobar 会按“新加入”置顶并开播；播起来后再摘掉旧的过期项 */
       addToFoobar(res.url, false, track, res.quality || quality, false, {
         token: token,
         onDone: function (ok) {
           if (!ok) return;
-          /* 新链和旧链字符串一样时不能删，否则会把刚加进来的那条摘掉 */
           if (String(res.url).toLowerCase() !== String(path).toLowerCase()) {
             try { removePlaylistUrl(pl, path); } catch (eRM) { }
           }
@@ -11951,7 +11345,6 @@ function playTryPath(path, pl) {
   });
 }
 
-/* 把缓存目录（mp3 / flac / 根目录）顶层所有音频文件列出来 */
 function scanCachedAudioFiles() {
   var out = [], seen = {};
   var dirs = [];
@@ -11976,12 +11369,6 @@ function scanCachedAudioFiles() {
   return out;
 }
 
-/* 右键「添加已缓存音乐」：把缓存目录里的音频补进「洛雪缓存音乐」。
-   同一首歌按「歌手 - 歌名」去重：
-   - 已有本地文件 → 跳过
-   - 只有直链条目 → 摘掉直链，换成本地文件
-   - 本地文件已丢失 → 摘掉旧条目再补
-   新补进来的一批整体置顶，保持“后加入在前”的列表口径。 */
 function addCachedMusicToList() {
   var idx = playlistIndexByName(PLAYLIST_NAME, true);
   if (!(idx >= 0)) { setStatus('找不到「' + PLAYLIST_NAME + '」列表', true); return; }
@@ -11991,7 +11378,6 @@ function addCachedMusicToList() {
 
   var ps = [];
   try { ps = lxPlaylistPaths(idx); } catch (e0) { ps = []; }
-  /* 直链条目要按它登记的曲目信息算「歌手 - 歌名」，不能拿桥 URL 的尾段当文件名 */
   var um = null, infoDb = null;
   try { um = lxUrlMapLoad(); } catch (eU) { um = {}; }
   try { infoDb = nowInfoRead(); } catch (eI) { infoDb = { items: {} }; }
@@ -12045,7 +11431,6 @@ function addCachedMusicToList() {
     add.push(f);
   });
 
-  /* 先摘掉直链 / 失效项，避免同一首歌在列表里留两份 */
   if (removeIdx.length) {
     try {
       var playingIdx = -1;
@@ -12085,15 +11470,8 @@ function addCachedMusicToList() {
             (replaced ? '，替换旧直链 ' + replaced + ' 条' : ''));
 }
 
-/* foobar2000 原生菜单：SMP / JSplitter 走的是 ContextMenuManager，
-   不是 plman.ShowPlaylistItemContextMenu（那个在这个宿主里根本不存在）。
-   用法：InitContext(handleList) → BuildMenu(菜单, 起始ID, -1) → 返回的 ID 减起始 ID 交给 ExecuteByID。
-   起始 ID 取 20，我们自己的项都排在 1~8，不会撞。 */
 var CTX_BASE = 2;
 
-/* 原生菜单上下文：照 Eole 的做法 —— 先选中那一行，再用 plman.GetPlaylistSelectedItems
-   取一份真正的 FbMetadbHandleList 交给 InitContext。
-   自己 fb.CreateHandleList() + Add() 拼出来的列表在部分 JSplitter 版本上 InitContext 会失败。 */
 function nativeMenuContext(path, pl) {
   path = String(path || '');
   if (!path || !(pl >= 0)) return null;
@@ -12104,7 +11482,7 @@ function nativeMenuContext(path, pl) {
   for (var i = 0; i < ps.length; i++) {
     if (String(ps[i]).toLowerCase() === low) { idx = i; break; }
   }
-  if (idx < 0) idx = addPathToPlaylist(path, pl);   /* 不在列表就先补进去 */
+  if (idx < 0) idx = addPathToPlaylist(path, pl);
   if (idx < 0) return null;
 
   try {
@@ -12151,9 +11529,6 @@ function rightContextMenu(x, y) {
     if (rightMode === 'try') m.AppendMenuItem(MF_STRING, 803, '从试听列表删除');
     m.AppendMenuSeparator();
 
-    /* 原生那一整块接在这儿：属性、标签、转换、工具…
-       base_id 用 2，和 Eole 一样，原生项占 2~799，我们自己的项排在 800 以上。
-       上下文取的是当前视图那个列表，不是活动列表。 */
     ctx = nativeMenuContext(path, pl);
     if (ctx) {
       try { ctx.BuildMenu(m, CTX_BASE, -1); }
@@ -12170,13 +11545,11 @@ function rightContextMenu(x, y) {
   if (isCache) m.AppendMenuItem(MF_STRING, 810, '添加已缓存音乐');
   m.AppendMenuItem(MF_STRING, 805, '切换到「' + otherName + '」');
   m.AppendMenuItem(MF_STRING, 806, '刷新当前列表');
-  /* 标题栏不再有定位入口后的常驻兜底（双击状态栏也能定位） */
   m.AppendMenuItem(MF_STRING, 809, '定位播放曲目');
 
   var id = m.TrackPopupMenu(x, y);
   if (!id) return true;
 
-  /* 原生项：Eole 就是这么判断的 —— 2~799 都算原生，减 2 交给 ExecuteByID */
   if (ctx && id > 1 && id < 800) {
     try { ctx.ExecuteByID(id - CTX_BASE); } catch (e9) { }
     repaint();
@@ -12208,13 +11581,9 @@ function rightContextMenu(x, y) {
 }
 
 function rightEnsure() {
-  /* 建空列表之前先迁移老名字，否则会先建出空的「洛雪缓存音乐」，
-     迁移就以为已经存在而跳过，老的「洛雪音源」永远留在那儿 */
   try { migrateOldPlaylist(); } catch (eMG) {}
-  /* 视图内容 = 当前模式对应的那个播放列表；列表不存在就建一个空的 */
   var pl = rightTargetPlaylist(true);
 
-  /* 用「模式 + 列表号 + 项数」当签名：增删会变，切列表也会变。 */
   var sig = rightMode + '|' + ((pl < 0) ? 'none' : (pl + '|' + lxItemCount(pl)));
   if (rightHandles && sig === rightSig) return;
 
@@ -12222,7 +11591,6 @@ function rightEnsure() {
   rightHandles = [];
   rightPaths = [];
   rightTotal = 0;
-  /* 这一轮是全新的列表：路径映射和预挂去重表一起重置 */
   CVR_PATH_TR = Object.create(null);
   CVR_ATTACHED = Object.create(null);
   if (pl < 0) return;
@@ -12231,9 +11599,6 @@ function rightEnsure() {
   try { list = plman.GetPlaylistItems(pl); } catch (e1) { list = null; }
 
   if (list) {
-    /* ① Convert() → JS 数组。和 lxPlaylistPaths 走同一条路 —— 那条已经验证能用；
-       只走 Count/Item 的话，Item() 在有些宿主上返回 null，handle 就全是空的，
-       结果右栏只剩序号，歌手歌名时长一片空白。 */
     try {
       var arr = (typeof list.Convert === 'function') ? list.Convert() : null;
       if (arr && typeof arr.length === 'number' && arr.length > 0) {
@@ -12244,7 +11609,6 @@ function rightEnsure() {
       }
     } catch (e2) { }
 
-    /* ② 没有 Convert() 才退回 Count + Item */
     if (!rightHandles.length) {
       try {
         var cnt = 0;
@@ -12260,8 +11624,6 @@ function rightEnsure() {
       } catch (e7) { }
     }
 
-    /* ③ 前两条都空：路径直接问 lxPlaylistPaths（它自己会试 Convert / Item / 逐个），
-       handle 再逐个补。拿不到 handle 也不至于空白 —— 行文本会用文件名顶上。 */
     if (!rightHandles.length) {
       var ps = [];
       try { ps = lxPlaylistPaths(pl); } catch (e8) { ps = []; }
@@ -12278,11 +11640,9 @@ function rightEnsure() {
   var maxOff = Math.max(0, rightTotal - 1);
   if (rightScroll > maxOff) rightScroll = maxOff;
   rebuildPlLen();
-  /* 列表项刚到位：后台预热封面，前 20 项立刻挂，其余排队慢慢补。
-     推迟一帧再做，别让首帧绘制等文件查询 */
   try {
     setTimeout(function () {
-      if (sig !== rightSig) return;   /* 这一帧之内列表又变了，这次预热作废 */
+      if (sig !== rightSig) return;
       try { cvrWarmPlaylist(pl, 20); } catch (eW2) {}
     }, 0);
   } catch (eWarm) {}
@@ -12293,21 +11653,11 @@ function rightInvalidate() {
   rightHandles = null;
   rightPaths = null;
   rightCoverCacheClear();
-  /* 列表重建后 handle 全是新的：预挂去重表和路径映射必须一起清，
-     否则新 handle 会被当成"已经挂过"而跳过，封面永远不出现 */
   CVR_ATTACHED = Object.create(null);
   CVR_PATH_TR = Object.create(null);
-  /* 项数要一起清零：置空数组却留着旧项数，那 800ms 的进度定时器
-     可能抢在下一次 rightEnsure() 之前进来，拿着旧项数去索引 null，
-     就是 "can't access property 0, rightPaths is null"。
-     清零后定时器第一道判断（!rightTotal）就退出了。 */
   rightTotal = 0;
 }
 
-/* ===== 正在播放那一行的进度条 =====
-   样式照抄 WSHsmoothplaylist_trackinfos：整行当进度底，已播部分铺一层淡色，
-   上下各一条 1px 亮线，右端一根 1px 竖线加一点阴影，左端留一段渐变过渡。
-   颜色也照它的深浅两套。 */
 function rightPlayingRow() {
   var pl = rightTargetPlaylist(false);
 
@@ -12317,11 +11667,9 @@ function rightPlayingRow() {
     return Number(loc.PlaylistItemIndex);
   }
 
-  /* 不在这个列表里（比如刚换了视图 / 直链还在播）：按路径比 */
   var pp = '';
   try { pp = String(fb.GetNowPlaying().Path || '').toLowerCase(); } catch (e2) { pp = ''; }
   if (!pp) return -1;
-  /* 双保险：rightPaths 可能刚被 rightInvalidate() 置空，这里自己也要挡得住 */
   if (!rightPaths) return -1;
   var n = Math.min(rightTotal, rightPaths.length);
   for (var i = 0; i < n; i++) {
@@ -12340,10 +11688,10 @@ function drawRowProgress(gr, x, y, w, h) {
   if (!(ratio > 0)) return;
 
   var dark = luminanceOf(C.bg) < 0.5;
-  var pb = dark ? A(0xFFFFFF, 45) : A(0x000000, 70);      /* 上下细线 */
-  var pbOn = dark ? A(0xFFFFFF, 20) : A(0xFFFFFF, 60);    /* 已播区域 */
-  var pbOff = dark ? A(0x000000, 0) : A(0xFFFFFF, 0);     /* 渐变起点（全透） */
-  var pbSh = dark ? A(0x000000, 15) : A(0x000000, 5);     /* 阴影 */
+  var pb = dark ? A(0xFFFFFF, 45) : A(0x000000, 70);
+  var pbOn = dark ? A(0xFFFFFF, 20) : A(0xFFFFFF, 60);
+  var pbOff = dark ? A(0x000000, 0) : A(0xFFFFFF, 0);
+  var pbSh = dark ? A(0x000000, 15) : A(0x000000, 5);
 
   var gsz = Math.min(13, Math.max(5, Math.round(w * 0.05)));
   var fw = gsz + Math.round((w - gsz) * ratio);
@@ -12352,17 +11700,14 @@ function drawRowProgress(gr, x, y, w, h) {
 
   var gw = Math.min(gsz, fw);
 
-  /* 上下两条 1px：先渐变再实线 */
   gr.FillGradRect(x, y, gw, 1, 0, pbOff, pb, 1.0);
   if (fw > gsz) gr.FillSolidRect(x + gsz, y, fw - gsz, 1, pb);
   gr.FillGradRect(x, y + h - 1, gw, 1, 0, pbOff, pb, 1.0);
   if (fw > gsz) gr.FillSolidRect(x + gsz, y + h - 1, fw - gsz, 1, pb);
 
-  /* 中间那层底色 */
   gr.FillGradRect(x, y + 1, gw, h - 2, 0, pbOff, pbOn, 1.0);
   if (fw > gsz) gr.FillSolidRect(x + gsz, y + 1, fw - gsz, h - 2, pbOn);
 
-  /* 右端竖线 + 阴影，都收在行内 */
   if (fw > 2 && fw < w - 3) {
     gr.FillSolidRect(x + fw - 1, y + 1, 1, h - 2, pb);
     gr.FillSolidRect(x + fw, y + 1, 2, h - 2, pbSh);
@@ -12371,19 +11716,15 @@ function drawRowProgress(gr, x, y, w, h) {
   }
 }
 
-/* 进度条要跟着走：面板没有播放进度回调，自己开一个低频定时器，
-   只在「在播 + 右栏展开 + 那一行确实在可视区」时才重绘。 */
 var PROG_TIMER = 0;
 
-/* 定时器只在播放中存在：切歌 / 开始播放时挂上，暂停 / 停止即停表。
-   未播放时的空转（每 800ms 白查一次 IsPlaying）不再发生 */
 function ensureProgressTimer() {
   if (PROG_TIMER) return;
   PROG_TIMER = setInterval(function () {
     var playing = false;
     try { playing = !!fb.IsPlaying && !fb.IsPaused; } catch (e0) { playing = false; }
     if (!playing) { stopProgressTimer(); return; }
-    rightNpFrame ^= 1;              /* 喇叭两帧交替，跟这口心跳同拍 */
+    rightNpFrame ^= 1;
     var rc = rightPlayingRowRect();
     if (!rc) return;
     var s = UI_S;
@@ -12402,8 +11743,6 @@ function stopProgressTimer() {
 function rightRowAt(i) {
   var h = rightHandles && rightHandles[i];
   var p = (rightPaths && rightPaths[i]) || '';
-  /* rightPaths 在某些宿主上会对流项给空串；handle 自己的 Path 还能读，
-     先补回来，否则后面 urlmap / 文件名兜底全断掉。 */
   if (!p && h) {
     try { p = lxPathOfHandle(h); } catch (eP0) { p = ''; }
   }
@@ -12434,7 +11773,6 @@ function rightRowAt(i) {
   if (d === '0:00' || d === '?') d = '';
 
   if (!d) {
-    /* ① 播放列表里同一个文件的时长：列表那边能显示，这里就一定拿得到 */
     try {
       var lc0 = String(p).toLowerCase();
       d = PL_LEN[lc0] || PL_LEN['n:' + String(baseName(p) || '').toLowerCase()] || '';
@@ -12442,7 +11780,6 @@ function rightRowAt(i) {
   }
 
   if (!d) {
-    /* ② handle 自己的长度（有就会直接给秒数） */
     var hv = 0;
     try {
       var lv = h && h.Length;
@@ -12451,16 +11788,12 @@ function rightRowAt(i) {
     } catch (e4b) { hv = 0; }
     if (!d && hv > 0) d = durText(hv);
 
-    /* ② 还是没有：自己读文件头算。CreateHandle 出来的 handle 不在播放列表里，
-        fb2k 没解过它，%length% 和 Length 都会是空的。 */
     if (!d) {
       var psec = durProbe(p);
       if (psec > 0) d = durText(psec);
     }
   }
 
-  /* 试听 / 当前播放列表里的条目可能是直链，fb2k 多半读不到标签，拿 urlmap.json 里记下的曲目补上。
-     URL 末段（8cee...mp3）也会被 fb2k 当成 %title%，必须一起换掉。 */
   if (/^https?:\/\//i.test(p)) {
     try {
       var rec = lxUrlMapLookup(p);
@@ -12476,9 +11809,6 @@ function rightRowAt(i) {
     if (!t || /^https?:\/\//i.test(t)) t = (rightMode === 'playing') ? '在线曲目' : '在线直链';
   }
 
-  /* 缓存里的文件多半没标签，文件名本身就是「歌手 - 歌名」（cachePathFor 就是这么拼的），
-     拆开填进两列，跟播放列表那边的排版对齐。无标签时 fb2k 会把整串文件名当 %title%，
-     所以 t === 文件名 也要换掉。 */
   if (rightMode === 'cache' && bn) {
     var m2 = /^(.+?)\s+-\s+(.+)$/.exec(bn);
     if (m2) {
@@ -12487,14 +11817,10 @@ function rightRowAt(i) {
     }
   }
 
-  /* handle 读不出标签时（或干脆是 null）至少显示文件名，别留一行空白 */
   if (!t) t = bn || '(未知曲目)';
   return { a: a, t: t, d: d, al: al, h: h };
 }
 
-/* 右栏行内封面：按 handle 缓存 40×40 缩略图；取不到图缓存 null，画占位字符。 */
-/* 右栏缩略图的第二条来源：attach 还没落定时，直接读封面文本索引里的文件。
-   这样列表一出现就有图，不用等 AttachImage 的 700ms 刷新。 */
 function cvrFileForHandle(handle) {
   var p = '';
   try { p = String(handle && handle.Path || '').toLowerCase(); } catch (e) { p = ''; }
@@ -12531,11 +11857,6 @@ function rightCoverCacheClear() {
   rightCoverCache = Object.create(null);
 }
 
-/* ===== 本地文件时长探测 =====
-   缓存里的文件不一定在播放列表里，CreateHandle 出来的 handle 没解过，
-   %length% 和 handle.Length 都可能是空的。这里直接读文件头自己算：
-   flac 看 STREAMINFO、mp3 看首帧/Xing、m4a 看 mvhd、wav 看 byteRate、
-   ape 看 MAC 头。算不出来就返回 0，调用方留空。 */
 
 var DUR_CACHE = {};
 
@@ -12577,7 +11898,7 @@ function durRead(path, pos, n) {
 function durFlac(b) {
   if (b.length < 8 + 18) return 0;
   var type = b[4] & 0x7F;
-  if (type !== 0) return 0;                 /* 第一块应为 STREAMINFO */
+  if (type !== 0) return 0;
   var d = 8;
   var rate = (b[d + 10] << 12) | (b[d + 11] << 4) | (b[d + 12] >> 4);
   var total = (b[d + 13] & 0x0F) * 4294967296 +
@@ -12605,7 +11926,6 @@ function durWav(b) {
 }
 
 function durApe(b) {
-  /* APE_DESCRIPTOR 32 字节后才是 APE_HEADER：块大小 / 末帧 / 总帧 / 采样率 */
   if (b.length < 56) return 0;
   var blocksPerFrame = b[36] + (b[37] << 8) + (b[38] << 16) + b[39] * 16777216;
   var finalFrame = b[40] + (b[41] << 8) + (b[42] << 16) + b[43] * 16777216;
@@ -12681,7 +12001,6 @@ function durMp3(b, size) {
   }
   if (at < 0 || !rate) return 0;
 
-  /* 帧内找 Xing / Info：有总帧数就最准 */
   var lim = Math.min(at + 64, b.length - 12);
   for (var k = at + 4; k < lim; k++) {
     var isX = (b[k] === 0x58 && b[k + 1] === 0x69 && b[k + 2] === 0x6E && b[k + 3] === 0x67);
@@ -12695,13 +12014,10 @@ function durMp3(b, size) {
     return frames * spf / rate;
   }
 
-  /* CBR：按首帧码率折算 */
   if (size > at && br > 0) return (size - at) * 8 / (br * 1000);
   return 0;
 }
 
-/* 每帧预算：一次绘制最多解析这么多文件，剩下的排到下一帧，
-   免得缓存里有几百首时首帧卡住不动。 */
 var DUR_BUDGET = 0;
 var DUR_PENDING = 0;
 
@@ -12713,7 +12029,7 @@ function durProbeLater() {
 function durProbe(path) {
   var p = String(path || '');
   if (!p) return 0;
-  if (/^https?:/i.test(p)) return 0;                 /* 网络地址读不了文件头 */
+  if (/^https?:/i.test(p)) return 0;
   var key = p.toLowerCase();
   if (DUR_CACHE[key] !== undefined) return DUR_CACHE[key];
 
@@ -12724,7 +12040,6 @@ function durProbe(path) {
   try {
     var size = Number(utils.GetFileSize(p)) || 0;
 
-    /* mp3 前面可能压着很大的 ID3（内嵌封面常有几 MB），先跳过再读帧 */
     var pos = 0;
     var head = durRead(p, 0, 16);
     if (head && head.length >= 10 &&
@@ -12737,8 +12052,6 @@ function durProbe(path) {
     var base = pos;
     var b = durRead(p, pos, 128 * 1024);
 
-    /* Seek 没生效时读回来还是 ID3 头：直接把 ID3 一起读进来，
-       durMp3 内部会跳过它再找首帧（面板自己会往 ID3 里塞封面，常有几 MB）。 */
     if (b && b.length > 10 &&
         b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) {
       var tag2 = (b[6] & 0x7F) * 2097152 + (b[7] & 0x7F) * 16384 +
@@ -12755,7 +12068,6 @@ function durProbe(path) {
                b[8] === 0x57 && b[9] === 0x41 && b[10] === 0x56 && b[11] === 0x45) sec = durWav(b);
       else if (b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
         sec = durMp4(b);
-        /* m4a 的 moov 可能在文件尾部（流式下载的常见），再读一块尾巴找 */
         if (!(sec > 0) && size > 256 * 1024) {
           var tail = durRead(p, Math.max(0, size - 512 * 1024), 512 * 1024);
           if (tail) sec = durMp4(tail);
@@ -12771,9 +12083,6 @@ function durProbe(path) {
   return sec;
 }
 
-/* 右栏行号：统一三位宽。
-   1–99 补零成 001–099；第 100 条起换成字母前缀，每 100 条换一个字母：
-   A00–A99、B00–B99 …… 直到 Z99（2600 条）。超过字母容量时退回纯数字。 */
 function rightRowLabel(n) {
   if (n <= 99) {
     return (n < 10 ? '00' : '0') + n;
@@ -12785,8 +12094,6 @@ function rightRowLabel(n) {
   return String.fromCharCode(65 + gi) + (rem < 10 ? '0' : '') + rem;
 }
 
-/* 序号列宽：按 "A00" 这种三位宽实测，字号变化自动跟随。
-   取整后正好等于文字宽度，封面 x 再单独加 3px 间距。 */
 function rightNumWidth(gr) {
   var w = 0;
   try { if (gr && typeof gr.CalcTextWidth === 'function') w = gr.CalcTextWidth('A00', F.rowSub); } catch (eNW) { w = 0; }
@@ -12794,8 +12101,6 @@ function rightNumWidth(gr) {
   return Math.ceil(w);
 }
 
-/* 双行布局的横向位置：序号 + 封面 + 歌名 + 时长，第二行歌手 · 专辑。
-   第二行和歌名左对齐，序号只占第一行。 */
 function rightCols(gr) {
   var r = L.right;
   var pad = 8, gap = 3, wNum = rightNumWidth(gr), wCover = RIGHT_COVER;
@@ -12830,8 +12135,6 @@ function rightPlayingRowRect() {
   return { x: L.right.x, y: y, w: L.right.w, h: h };
 }
 
-/* 定位到正在播放那一行的闪烁：滚过去以后亮一下，不然「滚到了」和
-   「本来就在这儿」看起来一模一样 */
 var rightFlashRow = -1;
 var rightFlashAt = 0;
 var rightFlashTimer = 0;
@@ -12849,8 +12152,6 @@ function flashRightRow(row) {
   repaint();
 }
 
-/* 点顶栏中间空白：右栏滚到正在播放的曲目，竖向居中。
-   各种「没法定位」的情况都在状态栏写明，别点了没反应。 */
 function locatePlayingInRight() {
   if (!L.right || L.right.w <= 0) {
     setStatus('右侧播放列表没显示（面板宽于 ' + RIGHT_MIN_W + ' 才展开），拉宽面板再点', true);
@@ -12862,7 +12163,6 @@ function locatePlayingInRight() {
     computeLayout();
     clampScroll();
   }
-  /* 先判断正在播的那首在哪个列表里，切到对应视图再定位 */
   var want = rightMode;
   try {
     var loc0 = plman.GetPlayingItemLocation();
@@ -12892,7 +12192,6 @@ function locatePlayingInRight() {
     return;
   }
 
-  /* 竖向居中；靠近两头时夹住，别把列表滚过头 */
   rightScroll = clamp(row - Math.floor((vis - 1) / 2), 0, Math.max(0, rightTotal - vis));
   flashRightRow(row);
   var title = '';
@@ -12902,8 +12201,6 @@ function locatePlayingInRight() {
 
 function rightRowAtY(y, x) {
   if (!L.right || !L.rightListH) return -1;
-  /* 必须同时落在右栏横向范围内。只看 y 的话，左栏的折叠按钮和榜单行会被
-     右栏行抢走 —— 分类界面左栏顶部正好和右栏列表落在同一个纵向区间。 */
   if (x !== undefined && (x < L.right.x || x >= L.right.x + L.right.w)) return -1;
   if (y < L.rightListY || y >= L.rightListY + L.rightListH) return -1;
   var i = rightScroll + Math.floor((y - L.rightListY) / RIGHT_ROW_H);
@@ -12914,7 +12211,6 @@ function drawCacheBtn(gr) {
   var r = cacheBtnRect();
   if (!r) return;
   var hot = rightCacheHot;
-  /* 它现在是「切到另一个列表」的切换键，不是选中态，所以不做高亮实底 */
   var bg = solidTint(C.btn, hot ? 84 : 52);
   var bd = A(C.line, hot ? 190 : 120);
   var fg = hot ? C.text : C.dim;
@@ -12927,7 +12223,6 @@ function drawCacheBtn(gr) {
 function drawRightToggle(gr) {  var r = rightToggleRect();
   if (!r) return;
   var hot = rightTogHot;
-  /* 底色压得很淡，只留一点底感；边框跟着变淡，避免形成一块实心方块 */
   gr.FillSolidRect(r.x, r.y, r.w, r.h,
                    hot ? solidTint(C.btnHot, 96) : solidTint(C.btn, 52));
   gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1, A(C.line, hot ? 190 : 120));
@@ -12935,7 +12230,6 @@ function drawRightToggle(gr) {  var r = rightToggleRect();
   var cx = Math.round(r.x + r.w / 2);
   var cy = Math.round(r.y + r.h / 2);
   var col = hot ? C.accent : C.dim;
-  /* 收起时箭头朝左（点它会展开），展开时朝右 */
   var dir = rightCollapsed ? -1 : 1;
   gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy - 4, 1, col);
   gr.DrawLine(cx + dir * 3, cy, cx - dir * 2, cy + 4, 1, col);
@@ -12961,7 +12255,7 @@ function drawRightPanel(gr) {
 
   var r = L.right;
   rightEnsure();
-  DUR_BUDGET = 10;                 /* 本帧最多解析 10 个文件的时长 */
+  DUR_BUDGET = 10;
 
   gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.panel, surfA('right', BG_A.side)));
 
@@ -12970,7 +12264,6 @@ function drawRightPanel(gr) {
   var headW = Math.max(30, cbx ? (cbx.x - (r.x + 32) - 6) : (r.w - 20 - 26));
   var isTry = (rightMode === 'try');
   var isPlaying = (rightMode === 'playing');
-  /* 标题用列表全名；宽度不够时截短，别压到按钮上 */
   var nmv = rightListName(rightMode);
   if (headW < 96) nmv = isTry ? '试听' : (isPlaying ? '当前' : '缓存');
   gr.GdiDrawText(nmv + '（' + rightTotal + '）',
@@ -12986,12 +12279,10 @@ function drawRightPanel(gr) {
   var lineH = Math.max(14, Math.min(24, Math.round((FONT_BASE || 12) * 1.35)));
   var padY = Math.max(2, Math.round((RIGHT_ROW_H - lineH * 2) / 3));
   var metaGap = Math.max(0, Math.round(lineH * 0.2));
-  /* 列表区下沿：最后一行只画到这儿，多出的部分会压到底部状态栏上 */
   var listBottom = L.rightListY + L.rightListH;
 
   for (var i = rightScroll; i < end; i++) {
     var ry = L.rightListY + (i - rightScroll) * RIGHT_ROW_H;
-    /* 行高固定 40，放不下一整行就收手（+1 那一行半截的，别画） */
     if (ry + RIGHT_ROW_H > listBottom + 1) break;
     var on = (i === rightSel);
     var hot = (i === rightHoverRow);
@@ -12999,7 +12290,6 @@ function drawRightPanel(gr) {
     if (on) drawSelFrame(gr, r.x + 2, ry, r.w - 4, RIGHT_ROW_H, C.accent);
     else if (hot) gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, tint(C.hover, BG_A.rowHot));
 
-    /* 刚定位过来的那一行闪一下：底色 + 左端一道竖条 */
     if (i === rightFlashRow) {
       gr.FillSolidRect(r.x, ry, r.w, RIGHT_ROW_H, A(C.accent, 40));
       gr.FillSolidRect(r.x, ry, 3, RIGHT_ROW_H, A(C.accent, 215));
@@ -13013,7 +12303,6 @@ function drawRightPanel(gr) {
     var meta = row.a || '';
     if (row.al) meta += (meta ? ' · ' : '') + row.al;
 
-    /* 封面：40×40，垂直居中于行；取不到图画 E704 占位字符 */
     var cov = c.cover;
     var covSize = Math.min(RIGHT_COVER, RIGHT_ROW_H);
     var covY = ry + Math.max(0, Math.round((RIGHT_ROW_H - covSize) / 2));
@@ -13025,8 +12314,6 @@ function drawRightPanel(gr) {
                      cov.x, covY, cov.w, covSize, FLAG_CENTER);
     }
 
-    /* 第一行：序号 + 歌名 + 时长 */
-    /* 序号整行居中；正在播放那一行让到上半格，下半格放喇叭（两帧交替） */
     if (i === playRow) {
       var npHalf = Math.round(RIGHT_ROW_H / 2);
       gr.GdiDrawText(rightRowLabel(i + 1), F.rowSub, C.dim,
@@ -13041,7 +12328,6 @@ function drawRightPanel(gr) {
                    c.title.x, y1, c.title.w, lineH, FLAG_LEFT);
     gr.GdiDrawText(row.d, F.rowSub, C.dim,
                    c.dur.x, y1, c.dur.w, lineH, FLAG_RIGHT);
-    /* 第二行：歌手 · 专辑 */
     gr.GdiDrawText(meta, F.rowSub, C.dim,
                    c.meta.x, y2, c.meta.w, lineH, FLAG_LEFT);
   }
@@ -13140,8 +12426,6 @@ function drawTrackHeader(gr) {
   var hw = Math.max(40, L.track.w - (sideCollapsed ? PAD : 0));
   gr.GdiDrawText(title, F.head, C.text, hx, L.trackHeaderY, Math.max(40, hw - 210), 26, FLAG_LEFT);
 
-  /* 「播放全部」：只在有曲目且当前页有名字（trackTitle）时可点；
-     配色与右侧「缓存音乐」按钮一致 */
   var hOn = headButtonsReady();
   var pw = L.hbtnPlay;
   if (pw) {
@@ -13163,30 +12447,26 @@ function drawTrackHeader(gr) {
 function headButtonsReady() {
   var r = (tab === 1) ? L.hbtnSearch : L.hbtnPlay;
   if (!r) return false;
-  /* 搜索页有结果就能推：热门试听页也走这颗按钮 */
   return !!(tracks.length && !busy && (tab === 1 || trackTitle));
 }
 
 function headPlaylistName() {
   var name;
   if (tab === 1 && hotMode) {
-    name = '热门试听';                       /* 热门页没有搜索词 */
+    name = '热门试听';
   } else {
     name = String(trackTitle || '').replace(/[\\/:*?"<>|\[\]]/g, '').trim().slice(0, 60);
   }
   return (SET_PLAT_LABEL[platform] || '') + name;
 }
 
-/* 在线桥（系统 Node，online\bridge.js）：推送只登记 + 写 m3u8（桥地址入列，EXTINF 显示），
-   取链发生在播放那一刻（302 重定向到直链）。桥不可用时回退为面板逐首取直链的纯 m3u8 方案。 */
 var BRIDGE_INFO = null;
 var BRIDGE_CHECKED_AT = 0;
 var BRIDGE_ALIVE = false;
 var BRIDGE_START_PROMISE = null;
 
-/* ---- 桥的安装信息：一律按「当前 profile」推导，install.json 只存本 profile 的分号 ---- */
-var BRIDGE_PORT_BASE = 38518;      /* 基址，原有安装继续用这个 */
-var BRIDGE_PORT_SPAN = 100;        /* 派生范围 38518..38617，按 profile 路径哈希取一个 */
+var BRIDGE_PORT_BASE = 38518;
+var BRIDGE_PORT_SPAN = 100;
 
 function bridgeProfilePath() {
   var p = '';
@@ -13204,7 +12484,6 @@ function bridgePaths(prof) {
            install: on + 'install.json', online: on };
 }
 
-/* 路径比较：斜杠归一、忽略大小写、忽略结尾反斜杠 */
 function bridgeSamePath(a, b) {
   function n(v) {
     var s = String(v == null ? '' : v).replace(/\//g, '\\');
@@ -13224,15 +12503,10 @@ function bridgeHash32(s) {
   return h >>> 0;
 }
 
-/* 每个 profile 固定一个端口（同机器多套安装不再抢 38518） */
 function bridgePortFor(prof) {
   return BRIDGE_PORT_BASE + (bridgeHash32(String(prof).toLowerCase()) % BRIDGE_PORT_SPAN);
 }
 
-/* key 按 profile 确定性派生（FNV-1a 四段拼成 32 位 hex）。
-   原来是 Math.random()：install.json 一删就换 key，而旧桥进程还用旧 key 占着端口，
-   新实例绑不上、ping 也通不过，桥就彻底起不来（播放全部退化成逐首取直链）。
-   改成派生后 install.json 只是缓存，删掉重建结果一致。 */
 function bridgeNewKey(prof) {
   var src = String(prof || '').toLowerCase();
   var s = '';
@@ -13243,8 +12517,6 @@ function bridgeNewKey(prof) {
   return s;
 }
 
-/* 结束占用指定端口的 node 进程：配置重建后旧桥用的是旧 key，永远通不过，必须先让位。
-   只认 ProcessName = node，避免误杀同端口的其他服务。 */
 function bridgeKillPort(port) {
   try {
     var ps = "Get-NetTCPConnection -LocalPort " + port + " -State Listen -ErrorAction SilentlyContinue | " +
@@ -13259,7 +12531,6 @@ function bridgeKeyOk(k) {
   return typeof k === 'string' && /^[0-9a-f]{32}$/.test(k);
 }
 
-/* 不经过 bridgeInfo（避免递归）：install.json 记的路径 → 两个固定目录 */
 function bridgeNodeProbe(hint) {
   if (hint) { try { if (utils.FileExists(hint)) return hint; } catch (e0) { } }
   var cands = ['C:\\Program Files\\nodejs\\node.exe', 'C:\\Program Files (x86)\\nodejs\\node.exe'];
@@ -13290,28 +12561,21 @@ function bridgeInfo() {
 
   var appOk = false;
   try { appOk = !!utils.FileExists(pth.app); } catch (e0) { appOk = false; }
-  if (!appOk) return null;                       /* 本 profile 没装桥，别拿别人的凑 */
+  if (!appOk) return null;
 
   var old = null;
   try {
-    /* install-node.ps1 用 utf8BOM 写这个文件，直接 JSON.parse 会因为 BOM 失败 */
     var txt = String(utils.ReadTextFile(pth.install, 65001) || '').replace(/^\uFEFF/, '');
     old = JSON.parse(txt);
   } catch (e1) { old = null; }
 
-  /* 「own」判定：install.json 里的 app 指向本 profile 才是自己的。
-     旧包整目录拷过来的那份 app 指向别的安装 → 作废，本 profile 重新编号。
-     升级上来的老文件（app 指向自己）→ 端口 / key 原样保留，不打断在跑的桥。 */
   var own = !!(old && old.app && bridgeSamePath(old.app, pth.app));
 
-  /* 便携版整目录拷出来时往往没有 data\，桥写 songs.json 会失败，先补上 */
   try { if (!utils.IsDirectory(pth.online)) utils.CreateFolder(pth.online); } catch (eD0) { }
   try { if (!utils.IsDirectory(pth.data)) utils.CreateFolder(pth.data); } catch (eD1) { }
 
   var node = bridgeNodeProbe(old && old.node);
   if (!node) {
-    /* bridgeNodeProbe 只认 install.json 里记的路径和两个固定目录，不看面板的 lx.nodePath。
-       install.json 被删、node 又装在别处时，这里必须回退到面板指定的路径。 */
     try {
       var ovNode = nodePathOverride();
       if (ovNode && utils.FileExists(ovNode)) node = ovNode;
@@ -13328,8 +12592,8 @@ function bridgeInfo() {
     if (!(port >= 1024 && port <= 65535)) port = bridgePortFor(prof);
     key = bridgeKeyOk(old.key) ? old.key : bridgeNewKey(prof);
   } else {
-    port = bridgePortFor(prof);          /* 按 profile 派生，不再跟别人共用一个端口 */
-    key = bridgeNewKey(prof);            /* key 也按 profile 派生，不沿用别人的 */
+    port = bridgePortFor(prof);
+    key = bridgeNewKey(prof);
   }
 
   BRIDGE_INFO = { state: 'ready', owner: prof, app: pth.app, data: pth.data,
@@ -13351,16 +12615,12 @@ function bridgeInfo() {
   return BRIDGE_INFO;
 }
 
-/* ---- Node 运行时：面板里的覆盖路径 > 自动检测 ------------------------------ */
 function nodePathOverride() {
   var v = '';
   try { v = String(propStr('lx.nodePath', '') || '').trim(); } catch (e) { v = ''; }
   return v;
 }
 
-/* 自动检测：install.json 里记过的路径 → 两个固定安装目录。
-   （PATH 兜底交给 install-node.ps1，面板这边不做命令探测，免得误认临时环境里的 node）
-   结果缓存 5 秒：这个函数在设置页每帧都会被调用，不能每帧读盘。 */
 var NODE_AUTO_CACHE = { at: 0, path: '' };
 function nodeAutoPath() {
   var now = Date.now();
@@ -13381,7 +12641,6 @@ function nodeAutoPath() {
   return out;
 }
 
-/* 实际要用的 node.exe：覆盖路径优先（存在才认），否则自动检测 */
 function nodeEffectivePath() {
   var ov = nodePathOverride();
   if (ov && utils.FileExists(ov)) return ov;
@@ -13422,7 +12681,7 @@ function installNodeAction() {
         repaint();
         return;
       }
-      if (nodePollCount >= 100) {         /* 3s × 100 ≈ 5 分钟 */
+      if (nodePollCount >= 100) {
         nodePollTimer = 0;
         setStatus('装 Node 超时（5 分钟）：可能 UAC 被拒或网络太慢，装好后重跑本按钮', true);
         repaint();
@@ -13444,25 +12703,17 @@ function bridgePing(force) {
     return BRIDGE_ALIVE;
   }, function () { BRIDGE_ALIVE = false; return false; });
 }
-/* 桥没在跑就拉起来：WScript.Shell.Run fire-and-forget 脱离面板调用链，桥常驻
-   （端口占用时新实例自动退出） */
 function bridgeEnsureStarted() {
   var info = bridgeInfo();
   if (!info) return Promise.resolve(false);
   if (BRIDGE_START_PROMISE) return BRIDGE_START_PROMISE;
 
-  /* 直接 WScript.Shell.Run 隐藏启动（0=隐藏窗口，False=不等退出）：不杀进程树。
-     之前走 utils.RunCmdAsync(exe, args, '', 1, 8000)——8 秒超时会把启动的进程树
-     整个收掉，Node 预热（加载音源脚本）没跑完就被杀，桥永远起不来，
-     播放全部只能掉到逐首取链兜底 */
-  var nodeExe = nodeEffectivePath() || info.node;   /* 面板里指定的路径优先 */
+  var nodeExe = nodeEffectivePath() || info.node;
   var cmdline = '"' + nodeExe + '" "' + info.app + '" --data "' + info.data + '" --key ' +
                 info.key + ' --sources "' + info.sources + '" --port ' + info.port;
   var ok = false;
   try {
     var sh = new ActiveXObject('WScript.Shell');
-    /* 配置刚重建（install.json 被删 / 换了机器）：旧桥还用旧 key 占着端口，
-       新实例会因端口占用自行退出。先把该端口的 node 结束，再延迟拉新的。 */
     if (info.rebuilt) { bridgeKillPort(info.port); }
     var startDelay = info.rebuilt ? 900 : 0;
     if (startDelay > 0) {
@@ -13476,8 +12727,6 @@ function bridgeEnsureStarted() {
   }
   if (!ok) return Promise.resolve(false);
 
-  /* 启动后不能只等一次 ping：Node 加载音源脚本可能超过 2.5s，
-     而且失败结果有 30s 缓存，必须 force 重探，否则会误判成没桥。 */
   var deadline = Date.now() + 20000;
   var p = new Promise(function (done) {
     function check() {
@@ -13496,15 +12745,12 @@ function bridgeEnsureStarted() {
          function () { BRIDGE_START_PROMISE = null; });
   return p;
 }
-/* 桥推送：登记 → 写 m3u8（桥地址）→ AddLocations 一个文件 */
 function pushViaBridge(list, opts) {
   var info = bridgeInfo();
   if (!info || !list.length) return Promise.resolve(false);
   var name = opts.playlistName || PLAYLIST_NAME;
   var q = quality || '320k';
 
-  /* 严格按界面顺序建条目：不再按 source|id 去重（界面里有重复曲目也要保持一致）。
-     唯一跳过的是平台 id 完全缺失、桥没法播放的条目，跳过的记一笔。 */
   var entries = [], noId = 0;
   list.forEach(function (t) {
     if (!t || !t.source) return;
@@ -13529,9 +12775,6 @@ function pushViaBridge(list, opts) {
   }).then(function (r) {
     var j = JSON.parse(r.body || '{}');
     if (!j || !j.ok) throw new Error('桥登记失败');
-    /* m3u8：#EXTINF 带「歌手 - 歌名」（fb 原生列表的标题列整段显示，艺术家列
-       要等播放读到桥注入的 ID3 才分列——audio-archive 同款行为）；
-       桥地址不过期，m3u8 落盘后列表可重建 */
     var lines = ['#EXTM3U'];
     var pushTs = Date.now();
     var dbN = null;
@@ -13552,7 +12795,6 @@ function pushViaBridge(list, opts) {
       }
       if (t0) {
         try { lxUrlMapPut(u, t0); } catch (eUM) { }
-        /* 右侧自绘列表分列显示用：条目信息登记进 info.json 的 items 表 */
         try {
           dbN.items[u.toLowerCase()] = {
             artist: String(en.artist || ''), title: String(en.title || ''),
@@ -13570,14 +12812,12 @@ function pushViaBridge(list, opts) {
     } catch (eW) { return false; }
     var idx;
     try { idx = plman.FindOrCreatePlaylist(name, true); } catch (e) { return false; }
-    /* 播放全部 = 重置这个列表：先清空再按界面顺序重加，旧内容不留在前面 */
     try { plman.ClearPlaylist(idx); }
     catch (eC) { NM.lx.pushLog('warn', '清空播放列表失败，仍按原内容追加：' + name); }
     try { plman.AddLocations(idx, [m3u], true); } catch (e) { return false; }
-    /* 列表刚推完：先把前 20 张封面挂上，其余进后台队列慢慢补 */
     setTimeout(function () {
       try {
-        CVR_ATTACHED = Object.create(null);   /* 列表刚重建，handle 全是新的 */
+        CVR_ATTACHED = Object.create(null);
         cvrWarmPlaylist(idx, 20);
       } catch (eW) {}
     }, 400);
@@ -13595,7 +12835,6 @@ function pushViaBridge(list, opts) {
   }, function () { return false; });
 }
 
-/* 双模式：桥在就桥推（秒推 + 播放时取链），不在就面板逐首取直链写 m3u8 */
 function bridgeReadyThenPush(list, opts, onFallback) {
   bridgePing().then(function (alive) {
     var p = alive ? Promise.resolve(true) : bridgeEnsureStarted();
@@ -13609,13 +12848,10 @@ function bridgeReadyThenPush(list, opts, onFallback) {
   });
 }
 
-/* 无 Node 方案：面板自身逐首取直链，写成本地 m3u8（#EXTINF 带歌名/歌手/时长），
-   foobar 加载 m3u 即显示完整信息；直链有时效，过期后回面板重推即可 */
 var M3U_DIR = (function () {
   try { return fb.ProfilePath + 'Lxbox\\playlists'; } catch (e) { return ''; }
 })();
 
-/* 便携版整目录拷出来时 Lxbox\playlists 往往不存在，m3u8 写不进去就白推 */
 function ensureM3uDir() {
   if (!M3U_DIR) return false;
   try { if (!utils.IsDirectory(M3U_DIR)) utils.CreateFolder(M3U_DIR); } catch (e) { }
@@ -13648,7 +12884,7 @@ function pushViaM3u(list, opts) {
     return txResolve(t, quality).then(function (res) {
       if (!res || !res.url || !/^https?:\/\//i.test(res.url)) throw new Error('无直链');
       done++;
-      try { lxUrlMapPut(res.url, t); } catch (eUM) { }   /* 播放时反查曲目 → 封面/歌词/死链重取都靠它 */
+      try { lxUrlMapPut(res.url, t); } catch (eUM) { }
       setStatus('正在取链（' + name + '）：' + done + '/' + list.length + ' …');
       return {
         url: res.url,
@@ -13699,7 +12935,6 @@ function pushViaM3u(list, opts) {
       setStatus('创建播放列表失败：' + ((e && e.message) || e), true);
       return false;
     }
-    /* 同「播放全部」口径：先清空，再按界面顺序把这次取到链的曲目重加 */
     try { plman.ClearPlaylist(idx); } catch (eC) { }
     try {
       plman.AddLocations(idx, [m3u], true);
@@ -13707,10 +12942,9 @@ function pushViaM3u(list, opts) {
       setStatus('加入播放列表失败：' + ((e && e.message) || e), true);
       return false;
     }
-    /* 列表刚推完：先把前 20 张封面挂上，其余进后台队列慢慢补 */
     setTimeout(function () {
       try {
-        CVR_ATTACHED = Object.create(null);   /* 列表刚重建，handle 全是新的 */
+        CVR_ATTACHED = Object.create(null);
         cvrWarmPlaylist(idx, 20);
       } catch (eW) {}
     }, 400);
@@ -13742,7 +12976,6 @@ function headPlayAll() {
   });
 }
 
-/* 面板加载 1s 后预热桥（没在跑就用系统 Node 拉起）；顺手迁移老的播放列表名 */
 setTimeout(function () {
   try { migrateOldPlaylist(); } catch (eM) {}
   try {
@@ -13755,7 +12988,6 @@ setTimeout(function () {
   bridgeEnsureStarted();
 }, 1000);
 
-/* 搜索页的「播放全部」：和内容标题行那颗同款样式 */
 function drawSearchPlayAll(gr, pw) {
   var on = headButtonsReady();
   var hot = on && hoverOn(pw);
@@ -13769,7 +13001,6 @@ function drawSearchBox(gr) {
   var r = L.search;
   var hot = hoverOn(r);
   var editing = !!editKind;
-  // 静止态和标题栏同色（C.bg），中间没有线，融成一片；指上去 / 打字时才浮起一层
   gr.FillSolidRect(r.x, r.y, r.w, r.h,
                    (hot || editing) ? tint(C.panel2, surfA('search', BG_A.fieldHot))
                                     : tint(C.bg, surfA('search', BG_A.field)));
@@ -14019,14 +13250,12 @@ function drawQualityBar(gr) {
   gr.DrawLine(ax + 8, ay, ax + 4, ay + 4, 1, col);
 }
 
-/* 下拉里那一行：名字 + 一句说明（太长的说法只有菜单里有） */
 function qualityPickText(q) {
   var n = qualityName(q);
   var d = qualityHint(q);
   return d ? (n + ' · ' + d) : n;
 }
 
-/* forHidden = true 时改的是「隐藏第二排时音质」；选成跟全局同一档就等于跟随全局 */
 function openQualityMenu(x, y, forHidden) {
   var cur = forHidden ? (qualityHidden || qualityAll) : qualityAll;
   var m = window.CreatePopupMenu();
@@ -14078,7 +13307,6 @@ function drawScriptBar(gr) {
   var pin = scriptPrefId(platform);
   var hot = scriptHot || hoverOn(r);
 
-  /* 背景透明：固定（pin）与悬停都只改描边和文字色 */
   if (hot && !pin) gr.FillSolidRect(r.x, r.y, r.w, r.h, tint(C.hover, BG_A.rowHot));
 
   gr.DrawRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 1,
@@ -14154,15 +13382,10 @@ function openScriptMenu(x, y) {
 
 function paintOverlayBg(gr, r) {
   var op = bgOverlayPct() / 100;
-  /* 「不透明度」= 整个浮层的整体透明度：底图、遮罩、实色层三层都乘它。
-     0% 时浮层完全透明（透出宿主壁纸），100% 时三层全部拉满 */
   if (overlayArtOn() && blitBackdropRect(gr, r.x, r.y, r.w, r.h, Math.round(255 * op))) {
-    /* 有底图：整个浮层垫同一层遮罩，不再按标题 / 内容分开 */
     gr.FillSolidRect(r.x, r.y, r.w, r.h, overlayScrim(C.bg));
     return;
   }
-  /* 纯色（或没底图）：整个浮层一层实色，颜色跟「浮层色调」染色，
-     浓度由「浮层不透明度」统一控制 */
   gr.FillSolidRect(r.x, r.y, r.w, r.h, overlayFill(ovSolidColour(), 252));
 }
 
@@ -14249,7 +13472,6 @@ function drawBioLeft(gr, g) {
                 bioShowCount(), vis, bioSongScroll);
 }
 
-/* 列窄（四档挤在一起）时用紧凑文案，省掉「可用」两个字也读得懂 */
 function probeCellTextShort(c) {
   if (!c) return '—';
   if (c.st === 'wait') return '·';
@@ -14270,7 +13492,6 @@ function probeCellText(c) {
   return '—';
 }
 
-/* 按估算宽度把文字截到放得下，末尾补省略号 */
 function probeFitText(s, maxW) {
   s = String(s == null ? '' : s);
   if (btnTextNeed(s) <= maxW) return s;
@@ -14279,7 +13500,6 @@ function probeFitText(s, maxW) {
   return t + '…';
 }
 
-/* 检测表里的小勾选框：跟段控（seg）一个调子——淡accent底 + accent 边框 */
 function drawProbeCheck(gr, r, on, hot) {
   if (!r) return;
   gr.FillSolidRect(r.x, r.y, r.w, r.h,
@@ -14294,7 +13514,6 @@ function drawProbeCheck(gr, r, on, hot) {
   gr.DrawLine(x2, y2, x3, y3, 2, C.accent);
 }
 
-// 检测界面主体：浮层与设置右栏共用。o.clipTop / o.clipBot 限定可绘制范围。
 function drawProbeBody(gr, g, o) {
   o = o || {};
   var cTop = o.clipTop == null ? -100000 : o.clipTop;
@@ -14307,7 +13526,6 @@ function drawProbeBody(gr, g, o) {
     gr.FillSolidRect(pr.x, pr.y, pr.w, pr.h, ph ? tint(C.btnHot, 220) : tint(C.panel2, 215));
     gr.DrawRect(pr.x + 0.5, pr.y + 0.5, pr.w - 1, pr.h - 1, 1,
                 ph ? C.accent : A(C.line, 185));
-    /* 并到按钮右边以后宽度有限：先去掉「检测音源：」前缀，再不行就省略号 */
     var avail = Math.max(20, pr.w - 28);
     var plab = '检测音源：' + probeScriptLabel();
     if (btnTextNeed(plab) > avail && btnTextNeed(probeScriptLabel()) <= avail) {
@@ -14334,13 +13552,11 @@ function drawProbeBody(gr, g, o) {
       var qcol = qon ? C.dim : A(C.dim, 140);
       var qbx = g.x0 + g.nameW + qi * g.colW;
       if (hq.twoLine) {
-        /* 两行：勾选框居中在上，档位名（短写法）居中在下 */
         var qslab = PROBE_Q_SHORT[PROBE_Q[qi]] || PROBE_Q_LABEL[PROBE_Q[qi]] || PROBE_Q[qi];
         drawProbeCheck(gr, hq.box, qon, qhot);
         gr.GdiDrawText(qslab, F.small, qcol,
                        hq.label.x, hq.label.y, hq.label.w, hq.label.h, FLAG_CENTER);
       } else {
-        /* 一行：按真实字宽重新居中（估算值只用来算点击区），文字框给足不吃省略号 */
         var qlab = probeHeadLabel(gr, g, qi);
         var qtw = textWidthOf(gr, qlab, F.small);
         var qgw = PROBE_CHECK + PROBE_CHECK_GAP + qtw;
@@ -14496,7 +13712,6 @@ function drawOverlay(gr) {
   var g = overlayTextGeom();
   var bio = g.bio || null;
 
-  /* 简介浮层顶栏：首行左侧显示歌手名/来源，右侧为源切换与关闭按钮，正文从下一行起 */
   var bar = overlay === 'bio' ? bioIconBar() : null;
   if (bar) {
     gr.GdiDrawText(overlaySubject || overlayBioName || '', F.small, C.text,
@@ -14573,7 +13788,7 @@ function setProp(k, v) {
 
 function openSettings() {
   if (editKind) endEdit();
-  overlay = '';                    /* 浮层与设置互斥：开设置先关简介 / 评论 */
+  overlay = '';
   setOpen = true;
   setScroll = 0;
   setDrag = '';
@@ -14595,7 +13810,7 @@ var setDrag = '';
 var setCat = 'look';
 var setHot = '';
 
-var SET_NAV_W = 70;      /* 左侧入口栏固定宽：缩放前 70px，绘制时乘 UI_S */
+var SET_NAV_W = 70;
 var SET_HEAD_H = 46;
 var SET_SEC_H = 26;
 var SET_ROW_SEG = 38;
@@ -14605,7 +13820,6 @@ var SET_ROW_SWATCH = 46;
 var SET_ROW_BTN = 32;
 var SET_ROW_NOTE = 28;
 var SET_ROW_TEXT = 40;
-/* 设置页滚轮一格滚多远：约等于一行，滚起来跟手 */
 var SET_WHEEL_STEP = 46;
 var SET_CTL_X = 110;
 var SET_CTL_MAX = 360;
@@ -14701,7 +13915,6 @@ function openReleasePage() {
   repaint();
 }
 
-// 设置页滑杆：value 取当前值，拖动时写属性再重绘；after 用来替换重绘动作
 function setSlider(o) {
   return { kind: 'slider', inline: true, id: o.id, label: o.label,
            min: o.min === undefined ? 0 : o.min,
@@ -14711,7 +13924,6 @@ function setSlider(o) {
            onSet: function (v) { setProp(o.key, v); if (o.after) o.after(); else repaint(); } };
 }
 
-// 设置页按分类拆开写，settingsSections() 只负责按顺序拼起来（同一分类可以有多段）
 function settingsSections() {
   return [].concat(
     lookSections(),
@@ -14724,7 +13936,6 @@ function settingsSections() {
   );
 }
 
-// 外观：缩放、字号、配色、行数、第二排平台
 function lookSections() {
   var secs = [
     { cat: 'look', title: '外观', rows: [
@@ -14749,8 +13960,6 @@ function lookSections() {
         options: [['def', '默认'], ['dui', '跟随DUI'], ['custom', '自定义']],
         onPick: function (v) {
           if (v === 'custom') {
-            /* 照搬 Eole theme_settings.tsSetFontMode：utils.FontPicker 弹系统字体对话框，
-               取消时原样返回传入的 Font（引用相等），不改动当前档 */
             var fam = uiFontName();
             var def = null;
             try { def = gdi.Font(fam, fpx(FONT_BASE), 0); } catch (eFD) { def = null; }
@@ -14760,7 +13969,7 @@ function lookSections() {
               repaint();
               return;
             }
-            if (!picked || picked === def) return;   /* 取消：保持原档不动 */
+            if (!picked || picked === def) return;
             var cand = '';
             try { cand = String(picked.Name || ''); } catch (eFP2) { cand = ''; }
             if (!cand) return;
@@ -14897,7 +14106,6 @@ function lookSections() {
     ] }
   ];
 
-  // 隐藏第二排时，补一行「数据来自」放在那组开关后面
   if (hidePlatformRow) {
     var rows = secs[0].rows;
     var platRow = {
@@ -14918,7 +14126,6 @@ function lookSections() {
   return secs;
 }
 
-// 背景三段：背景效果（底图）→ 五个区块（各自蒙版）→ 浮层（设置 / 简介 / 评论）
 function bgSections() {
   var hue = bgHue();
   return [
@@ -14980,7 +14187,6 @@ function bgSections() {
   ];
 }
 
-// 浮层：设置 / 简介 / 评论三个浮层，统一占左栏 + 搜索栏 + 内容区
 function ovSections() {
   return [
     { cat: 'ov', title: '浮层（设置界面 / 简介界面 / 评论界面）', rows: [
@@ -15026,7 +14232,6 @@ function ovSections() {
   ];
 }
 
-// 标签：封面嵌入音频 / 写同名 jpg，苹果标签源单独一组
 function tagSections() {
   return [
     { cat: 'tag', title: '标签', rows: [
@@ -15051,7 +14256,6 @@ function tagSections() {
   ];
 }
 
-// 维护：一排排按钮 + 说明
 function maintSections() {
   return [
     { cat: 'maint', title: '维护', rows: [
@@ -15101,7 +14305,6 @@ function maintSections() {
   ];
 }
 
-// 音源：目录在前，播放音源 / 全局音质 / 在线网址挂在音源目录后面
 function srcSections() {
   var secs = [
     { cat: 'src', title: '音源', rows: [
@@ -15161,7 +14364,7 @@ function srcSections() {
         options: [['stream', '在线流播'], ['hybrid', '边下边播'], ['cache', '下完再播']],
         onPick: function (v) {
           setProp('lx.playMode', v);
-          setProp('lx.download', v === 'stream' ? 0 : 1);   // 旧属性跟着走，别处还在读
+          setProp('lx.download', v === 'stream' ? 0 : 1);
           setStatus('播放方式：' + playModeName(v) + '（' +
                     (v === 'stream' ? '不落盘、不写标签'
                      : (v === 'hybrid' ? '先响，后台攒缓存，下次播本地'
@@ -15238,8 +14441,6 @@ function srcSections() {
           '缓存 / 索引 / 封面 → <profile>\\Lxbox\\cache；音源目录自动探测。'
   };
 
-  // 全局音质：所有播放默认按它走，顶栏音质条改的也是它
-  // 九档没法一排铺开（控件区最宽 360，窄面板只有 60），所以用下拉，名字 + 说明都放得下
   var qualityRow = {
     kind: 'pick', id: 'quality', label: '全局音质',
     disp: function () { return qualityPickText(qualityAll); },
@@ -15255,7 +14456,6 @@ function srcSections() {
     }
   };
 
-  // 播放音源 / 全局音质 / 在线音源网址属于「音源」页，挂在音源目录后面
   var srcRows = secs[0].rows;
   if (srcRows) {
     var atSrc = srcRows.length;
@@ -15291,7 +14491,6 @@ function noteLineH() {
   return Math.max(15, Math.round(FONT_BASE) + 4);
 }
 
-// 说明文字按可用宽度折行，行数决定这一行的高度
 function noteLinesOf(row, w) {
   var t = (typeof row.text === 'function') ? row.text() : row.text;
   var raw = wrapNoteText(String(t == null ? '' : t), Math.max(60, (w || 320) - 6));
@@ -15316,7 +14515,6 @@ function linkRowGeom(x, w, y, h) {
   return { x: x, y: y, w: Math.max(40, w - 4), h: h };
 }
 
-// 按钮文字大约要多宽（中文按一个字宽算，西文按 0.55）
 function btnTextNeed(s) {
   var t = String(s == null ? '' : s);
   var em = FONT_BASE || 12;
@@ -15369,7 +14567,6 @@ function rowHits(it) {
   } else if (row.kind === 'link') {
     out.push({ k: 'link', id: row.id, url: row.url, rect: linkRowGeom(x, w, y, h) });
   } else if (row.kind === 'btn' || row.kind === 'btns') {
-    // 按钮框跟上面的控件区对齐（同样的 cx / cw）；实在放不下才铺整行，免得好几个字被切掉
     var rowBtns = (row.kind === 'btns') ? row.items : [row];
     var bgap = 8;
     var bn = rowBtns.length || 1;
@@ -15408,7 +14605,6 @@ function settingsCloseRect() {
   return { x: O.x + O.w - 8 - w, y: O.y + 10, w: w, h: 26 };
 }
 
-/* 设置浮层的卡片矩形：和简介 / 评论同一个 L.overlay（左栏 + 内容区） */
 function settingsCard() {
   return (L && L.overlay) ? L.overlay : { x: 0, y: 0, w: W, h: H };
 }
@@ -15446,7 +14642,6 @@ function settingsLayout() {
   var availW = O.w - (padX + navW) - padX;
   var wantW = Math.min(900, Math.max(700, Math.round(availW * 0.66)));
   var contentW = Math.max(150, Math.min(wantW, Math.max(160, availW - 12)));
-  /* 左对齐到左栏入口，不再在剩余宽度里居中 */
   var contentX = O.x + padX + navW + 8;
   var top = O.y + SET_HEAD_H + catBarH + 8;
   var bottom = Math.max(top + 20, O.y + O.h - 6);
@@ -15459,7 +14654,6 @@ function settingsLayout() {
       y += SET_SEC_H;
     }
     if (sec.cat === 'probe') {
-      // 检测页不再弹浮层：直接在右栏里排开检测界面
       var ph = probeBlocks(contentX, contentW, 0, true).h;
       items.push({ kind: 'probe', h: ph, rel: y });
       y += ph + 4;
@@ -15522,8 +14716,7 @@ function drawSettings(gr) {
   var O = P.card || settingsCard();
   var i;
 
-  paintOverlayBg(gr, O);                               // 和简介 / 评论浮层同一套底
-  /* 卡片内部不再单独垫色：遮罩 / 不透明度对整张卡片统一生效 */
+  paintOverlayBg(gr, O);
 
   gr.GdiDrawText('面板设置', F.head, C.accent, O.x + 16, O.y + 1, Math.max(60, O.w - 200), 24, FLAG_LEFT);
   gr.GdiDrawText('改动即时生效，并写进面板属性', F.tiny, C.dim, O.x + 17, O.y + 21, Math.max(60, O.w - 210), 24, FLAG_LEFT);
@@ -15647,7 +14840,6 @@ function drawSettingRow(gr, it) {
     gr.DrawRect(pr.x + 0.5, pr.y + 0.5, pr.w - 1, pr.h - 1, 1,
                 phot ? C.accent : A(C.line, 185));
     var pv = row.disp ? row.disp() : String(row.value || '');
-    /* 窄面板放不下「名字 · 说明」时退回只显示名字（GDI 会直接省略号，很难看） */
     if (row.short && textWidthOf(gr, pv, F.small) > Math.max(20, pr.w - 30)) {
       pv = row.short();
     }
@@ -15828,7 +15020,6 @@ function applySliderDrag(mx) {
   }
 }
 
-/* 设置页右侧那条滚动条：total > visible 时才可拖，判定区左右各放宽 8px */
 function setScrollbarRect() {
   var g = sbGeom['set'];
   if (!g || g.total <= g.visible || g.h <= 0) return null;
@@ -15928,7 +15119,7 @@ function resetSettingCat() {
     setProp('lx.rowLines', '2');
     setProp('lx.rowGap', 0);
     setProp('lx.rightRowGap', 0);
-    setQualityHidden('');            // 隐藏第二排时的音质回到「跟随全局」
+    setQualityHidden('');
     setProp('lx.headRow1', '');
     setProp('lx.headRow2', '');
     setProp('lx.specFps', 60);
@@ -15970,7 +15161,7 @@ function resetSettingCat() {
     setProp('lx.onlineScriptUrl', '');
     setProp('lx.playMode', 'stream');
     setProp('lx.download', 0);
-    setQuality('320k');              // 全局音质
+    setQuality('320k');
     if (NM.lx && typeof NM.lx.clearResolveCache === 'function') NM.lx.clearResolveCache();
   } else if (setCat === 'tag') {
     setProp('lx.embedCover', 1);
@@ -15993,7 +15184,7 @@ function resetSettingCat() {
   }
   setStatus('已恢复「' + SET_CATS[catIndexOf(setCat)].name + '」的默认值');
   applyTheme(true);
-  applyHeadFeats();          /* 标题栏功能复位后对齐定时器 / 重绘 */
+  applyHeadFeats();
   if (bg) { bgArtKey = ''; refreshBackground(true); }
   if (ui) { applyUiScale(); return; }
   buildBackdrop();
@@ -16065,10 +15256,6 @@ function runSettingsButton(id, close) {
   repaint();
 }
 
-/* 底部渐隐带：从列表往下面到面板最底，状态栏那 24px 也一起渐隐，
-   免得在状态栏上沿留一条硬边。参数与 Eole 的 WSHfilter /
-   WSHsmoothplaylistmanager / WSHlibrary_tree 一致：
-   深色 黑 70、高 50；浅色 黑 10、高 30。 */
 function drawBottomFade(gr) {
   if (!fadeBottom) return;
   var bottom = H;
@@ -16084,7 +15271,6 @@ function drawBottomFade(gr) {
 
 function drawFooter(gr) {
   var y = H - FOOT_H;
-  // 和标题栏同色：同一个表达式，拖动「标题栏透明度」时两处一起变
   gr.FillSolidRect(0, y, W, FOOT_H, tint(C.bg, surfA('head', BG_A.header)));
 
   var isErr = statusIsError;
@@ -16110,7 +15296,6 @@ var WATCH_BOOTED = false;
 function on_paint(gr) {
   if (W <= 0 || H <= 0) return;
 
-  /* 面板重载后做一次播放状态检查（只做一次） */
   if (!WATCH_BOOTED) {    WATCH_BOOTED = true;
     try { if (fb.IsPlaying && !fb.IsPaused) ensureProgressTimer(); } catch (ePT0) { }
   }
@@ -16125,14 +15310,11 @@ function on_paint(gr) {
 
   drawHeader(gr);
 
-  /* 浮层（设置 / 简介 / 评论）打开时：左栏、搜索栏、内容区不画，
-     露出干净背景给浮层垫底；标题栏、右栏、状态栏照常。 */
   var uiHidden = !!(setOpen || overlay);
 
   if (!uiHidden) paintContentVeil(gr);
 
   if (uiHidden) {
-    /* 只留标题栏 / 右栏 / 状态栏，其余区域交给浮层 */
   } else if (tab === 0) {
     drawBoardList(gr);
     drawTrackHeader(gr);
@@ -16150,10 +15332,8 @@ function on_paint(gr) {
 
   drawRightPanel(gr);
   drawFooter(gr);
-  /* 画在状态栏之后，才能把状态栏一起盖进渐变里 */
   drawBottomFade(gr);
 
-  /* 设置面板和简介 / 评论一样画在主界面之上：占左栏 + 搜索栏 + 内容区 */
   if (setOpen) { drawSettings(gr); return; }
   if (overlay) {
     rebuildOverlayLines(false);
@@ -16188,13 +15368,7 @@ function on_size() {
   repaint();
 }
 
-// 接收 Eole 宿主和其它面板广播的跨面板消息。
-// 全屏壁纸相关三条消息都要响应：宿主铺图 / 换图后重绘一次，把新像素透出来。
-// 注意 Cfg 那条不能漏 —— TitleBar 点开关时先发 Cfg、宿主随后才发 Repaint，
-// 只监听后两者的话，切歌换图那一瞬间本面板会残留上一张壁纸的像素。
 function on_notify_data(name, info) {
-  /* 别的面板点了播放列表里的洛雪直链项：反查曲目，重新取链播放。
-     Eole 的列表面板会发这条，收到就回 ack，它那边就不再让 fb2k 自己播。 */
   if (name === 'lx_play_url') {
     var uu = (info && (info.url || info.path)) || (typeof info === 'string' ? info : '');
     var tr = uu ? lxUrlMapGet(uu) : null;
@@ -16209,7 +15383,6 @@ function on_notify_data(name, info) {
     }
     return;
   }
-  /* 别的面板刚加载完，问一句「现在在放什么」——重发一遍就行 */
   if (name === 'lx_cache_dir_request') {
     var cacheNow = Date.now();
     if (cacheNow - LX_CACHE_REQ_LAST < 2000) return;
@@ -16218,7 +15391,6 @@ function on_notify_data(name, info) {
     return;
   }
   if (name === 'lx_now_request') {
-    /* 皮肤里有六七个面板都会在启动时问一次，回一次就够 */
     var lxNow = Date.now();
     if (lxNow - LX_REQ_LAST < 2000) return;
     LX_REQ_LAST = lxNow;
@@ -16295,13 +15467,6 @@ function selectTab(i) {
 
 function toLogical(v) { return (Number(v) || 0) / UI_S; }
 
-/* ---------------------------------------------------------------------------
-   三个浮层（设置 / 简介 / 评论）打开时的统一鼠标分区路由：
-   card  = 浮层卡片（左栏 + 搜索栏 + 内容区）→ 浮层自己处理
-   right = 右侧播放列表栏 → 完全正常操作，浮层不退出
-   title = 整条标题栏 → 按钮全部正常生效（相当于切换 / 开关浮层），不退出
-   out   = 其余（状态栏等）→ 点击退出浮层，不穿透
-   --------------------------------------------------------------------------- */
 function overlayZoneAt(x, y) {
   if (L.right && L.right.w > 0 && x >= L.right.x - 2 && x <= L.right.x + 3 &&
       y >= L.right.y && y <= L.right.y + L.right.h) return 'right';
@@ -16310,7 +15475,6 @@ function overlayZoneAt(x, y) {
   return 'out';
 }
 
-/* 标题栏左侧按钮（Logo / 页签）：点了先退出当前浮层，再看主界面变化 */
 function dismissOverlay() {
   if (setOpen) closeSettings();
   else if (overlay) closeOverlay();
@@ -16347,7 +15511,6 @@ function clearTitleBarHots() {
   if (dirty) repaint();
 }
 
-/* 播放列表悬停：与主界面同一套热态变量 */
 function rightRailHover(x, y) {
   if (!L.right) return;
   clearTitleBarHots();
@@ -16365,7 +15528,6 @@ function rightRailHover(x, y) {
   setCursorHand(rTogHot || rCbHot || rRow >= 0);
 }
 
-/* 标题栏悬停：Logo / 页签 / 控制排 / 齿轮 / 轮换 / 音质条 / 音源条 */
 function titleBarHover(x, y) {
   clearRightRailHots();
   var hand = false;
@@ -16416,7 +15578,6 @@ function titleBarHover(x, y) {
   if (qHot !== qBarHot) { qBarHot = qHot; repaint(); }
 }
 
-/* 播放列表单击（浮层打开时也走这套）：缓存按钮 / 收起按钮 / 选中一行 */
 function rightRailClick(x, y) {
   if (!L.right) return true;
   var cb0 = cacheBtnRect();
@@ -16438,7 +15599,6 @@ function rightRailClick(x, y) {
   return true;
 }
 
-/* 整条标题栏单击（浮层打开时也走这套）：所有按钮正常生效 */
 function titleBarClick(x, y) {
   var b;
   for (b = 0; b < HEAD_BTNS.length; b++) {
@@ -16498,7 +15658,6 @@ function titleBarClick(x, y) {
   return true;
 }
 
-/* 浮层卡片单击（简介 / 评论）：关闭按钮 / 源切换按钮 / 检测页按钮 / 简介交互 */
 function overlayCardClick(x, y) {
   var cbr = overlayCloseRect();
   if (cbr && inRect(cbr, x, y)) { closeOverlay(); return true; }
@@ -16543,7 +15702,6 @@ function on_mouse_move(x, y, mask) {
   mouseX = x;
   mouseY = y;
 
-  /* 拖栏宽：优先级最高，拖的时候别的悬停都不算 */
   if (colDrag) {
     var held = (typeof mask === 'number') ? !!(mask & 1) : true;
     if (!held) endColDrag();
@@ -16552,7 +15710,6 @@ function on_mouse_move(x, y, mask) {
 
   var drawHover = hoverPaintProp();
 
-  /* 浮层打开时统一分区：播放列表 / 标题栏解锁，其余清热态，卡片走浮层悬停 */
   if (setOpen || overlay) {
     if (sbDrag) {
       var heldO = (typeof mask === 'number') ? !!(mask & 1) : true;
@@ -16570,10 +15727,8 @@ function on_mouse_move(x, y, mask) {
     }
     if (ozv === 'right') { rightRailHover(x, y); return; }
     if (ozv === 'title') { titleBarHover(x, y); return; }
-    /* card：落到下面的设置 / 浮层悬停块 */
   }
 
-  /* 栏边缘悬停：换左右箭头光标，这一像素带不做行悬停 */
   if (!setOpen && !overlay) {
     var edgeHover = colEdgeAt(x, y);
     if (edgeHover !== colHotEdge) {
@@ -16584,7 +15739,6 @@ function on_mouse_move(x, y, mask) {
     if (edgeHover) return;
   }
 
-  /* 右侧播放列表栏的悬停：按钮 + 行 */
   if (!setOpen && !overlay && L.right) {
     var rt = rightToggleRect();
     var rTogHot = !!(rt && inRect(rt, x, y));
@@ -16697,7 +15851,6 @@ function on_mouse_move(x, y, mask) {
     return;
   }
 
-  /* 顶栏拖动中：进度条 seek / 音量滑块调音量，拖动期间不看悬停 */
   if (headSeekDrag) { headSeekTo(headSeekDrag, x); return; }
   if (headVolDrag) { headVolTo(headVolDrag, x); return; }
 
@@ -16710,7 +15863,7 @@ function on_mouse_move(x, y, mask) {
   var newBtn = newKind === 'track' ? buttonAt(x, y) : '';
 
   var hand = false;
-  var bhr = brandHitRect();   /* 左上角 Logo：双击开关第二排平台条 */
+  var bhr = brandHitRect();
   if (scrollbarHit(x, y)) hand = true;
   else if (y >= H - FOOT_H) hand = true;
   else if (newBtn) hand = true;
@@ -16734,7 +15887,6 @@ function on_mouse_move(x, y, mask) {
       if (headerButtonVisible(HEAD_BTNS[b].key) && inRect(headerButtonRect(HEAD_BTNS[b].key), x, y)) hand = true;
     }
     if (newKind === 'board' || newKind === 'coll') hand = true;
-    /* 功能排：控制按钮 / 进度条给手型；频谱 / 弹幕 / 留空保持箭头 */
     var hrz = headRowHit(x, y);
     if (hrz && (hrz.feat === 'ctrl' || hrz.feat === 'seek')) hand = true;
     var gzHand = headGearRect();
@@ -16744,11 +15896,9 @@ function on_mouse_move(x, y, mask) {
   }
   setCursorHand(hand);
 
-  /* Logo 悬停淡底：画在 drawBrand 里，这里只负责进出时重画一次 */
   var brHot = !!(bhr && inRect(bhr, x, y));
   if (brHot !== brandHot) { brandHot = brHot; repaint(); }
 
-  /* 播放控制按钮悬停态：变了才重画（按钮自己的淡底画在 drawHeadCtrl 里） */
   var hbHot = '';
   for (var row = 1; row <= 2; row++) {
     var hr2 = headRowRect(row);
@@ -16791,7 +15941,6 @@ function on_mouse_move(x, y, mask) {
 
   updateScrollbarHot(x, y);
 
-  /* 内容区标题按钮悬停淡底：进出时重画一次 */
   var hHot = headButtonsReady() &&
              ((L.hbtnPlay && inRect(L.hbtnPlay, x, y)) ||
               (L.hbtnSearch && inRect(L.hbtnSearch, x, y)));
@@ -16815,8 +15964,6 @@ function on_mouse_move(x, y, mask) {
 
 function on_mouse_leave() {
   if (colDrag) endColDrag();
-  /* 进度 / 音量拖动中指针出了面板：某些宿主 lbtn_up 可能收不到，
-     这里一并复位，防止拖动状态卡死（后续 mouse_move 会一直改进度/音量） */
   if (headSeekDrag) { var rSD = headSeekDrag; headSeekDrag = null; repaintHead(rSD); }
   if (headVolDrag) headVolDrag = null;
   if (colHotEdge) {
@@ -16849,14 +15996,13 @@ function on_mouse_leave() {
 
 function on_mouse_mbtn_up(x, y) {
   var mode = mbtnMode();
-  /* 禁用要放在最前面：不转坐标、不判断、不写状态栏，原样放过去 */
   if (mode === 'off') return false;
 
   x = toLogical(x);
   y = toLogical(y);
   if (setOpen || overlay) return false;
 
-  if (mode === 'none') return true;        /* 吞掉，但什么也不做 */
+  if (mode === 'none') return true;
 
   if (mode === 'right') {
     if (!L.right) return false;
@@ -16878,7 +16024,6 @@ function on_mouse_lbtn_down(x, y) {
     var oz = overlayZoneAt(x, y);
     if (oz === 'out') { if (setOpen) closeSettings(); else closeOverlay(); return true; }
     if (oz === 'title') {
-      /* 标题栏整条正常生效：进度条 / 音量滑块按下即拖 */
       if (y < HEAD_H) {
         var hdO = headRowHit(x, y);
         if (hdO && hdO.feat === 'seek') { headSeekDrag = hdO; headSeekTo(hdO, x); return true; }
@@ -16905,8 +16050,6 @@ function on_mouse_lbtn_down(x, y) {
     return true;
   }
 
-  /* 栏边缘优先于滚动条：内容区的滚动条就贴在栏边界上，命中区会压过来，
-     先判拖宽，否则右边有滚动条时右栏永远拖不动。 */
   var edge0 = colEdgeAt(x, y);
   if (edge0) {
     colDrag = { side: edge0, x0: x, w0: (edge0 === 'left' ? sideWUser : rightWUser) };
@@ -16914,7 +16057,6 @@ function on_mouse_lbtn_down(x, y) {
     return true;
   }
 
-  /* 顶栏功能排：进度条按下即跳转并进入拖动；音量滑块按下即调音量并进入拖动 */
   if (!overlay && y < HEAD_H) {
     var hd = headRowHit(x, y);
     if (hd && hd.feat === 'seek') {
@@ -16939,7 +16081,6 @@ function on_mouse_lbtn_up(x, y) {
   x = toLogical(x);
   y = toLogical(y);
 
-  /* 浮层打开时统一分区路由：播放列表可点、标题栏按钮全生效、其余退出 */
   if (setOpen || overlay) {
     if (colDrag) { endColDrag(); return true; }
     if (headSeekDrag) { var rSDo = headSeekDrag; headSeekDrag = null; repaintHead(rSDo); return true; }
@@ -16967,7 +16108,6 @@ function on_mouse_lbtn_up(x, y) {
     return;
   }
 
-  /* 右侧播放列表栏：缓存音乐按钮 / 收起按钮 / 选中一行 */
   if (L.right && !overlay) {
     var cb0 = cacheBtnRect();
     if (cb0 && inRect(cb0, x, y)) { onCacheBtnClick(); return true; }
@@ -16989,7 +16129,6 @@ function on_mouse_lbtn_up(x, y) {
     }
   }
 
-  /* 左上角 Logo：单击切换第二排平台条（延迟 240ms，好让双击取消这次单击） */
   var bhrU = brandHitRect();
   if (bhrU && inRect(bhrU, x, y)) {
     if (Date.now() - brandClickAt < 500) return true;
@@ -17003,8 +16142,6 @@ function on_mouse_lbtn_up(x, y) {
   }
 
   if (y >= H - FOOT_H) {
-    /* 单击延迟 240ms 再开诊断；双击会取消它并定位（见 on_mouse_lbtn_dblclk）。
-       双击的第二下 up 靠 footDblAt 抑制，否则延迟的单击还是会弹出来。 */
     if (Date.now() - footDblAt < 600) {
       footDblAt = 0;
     } else if (!footClickTimer) {
@@ -17048,22 +16185,18 @@ function on_mouse_lbtn_up(x, y) {
     }
   }
 
-  /* 第一排末端的齿轮：直达「标题栏空白区」设置 */
   var gearHit = headGearRect();
   if (gearHit && inRect(gearHit, x, y)) {
     openHeadSettings();
     return true;
   }
 
-  /* 第二排末端的轮换按钮：依次切换第二排显示内容 */
   var cycHit = headCycleRect();
   if (cycHit && inRect(cycHit, x, y)) {
     headCycleRow();
     return true;
   }
 
-  /* 顶栏功能排：播放控制按钮（频谱 / 弹幕 / 进度排的点击不在这里——
-     进度排按下即 seek，已在 lbtn_down 处理） */
   for (var row = 1; row <= 2; row++) {
     var hr = headRowRect(row);
     if (!hr || hr.feat !== 'ctrl') continue;
@@ -17113,7 +16246,6 @@ function on_mouse_lbtn_up(x, y) {
     return;
   }
 
-  /* 内容区标题行 / 搜索页的「播放全部」按钮 */
   if (!overlay && L.hbtnPlay && inRect(L.hbtnPlay, x, y)) { headPlayAll(); return; }
   if (!overlay && L.hbtnSearch && inRect(L.hbtnSearch, x, y)) { headPlayAll(); return; }
 
@@ -17183,11 +16315,9 @@ function on_mouse_lbtn_dblclk(x, y) {
   x = toLogical(x);
   y = toLogical(y);
 
-  /* 浮层打开时统一分区路由 */
   if (setOpen || overlay) {
     var ozD = overlayZoneAt(x, y);
     if (ozD === 'title') {
-      /* 双击 Logo：取消挂起的单击，立即切换第二排并退出浮层 */
       var bhrD = brandHitRect();
       if (bhrD && inRect(bhrD, x, y)) {
         if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
@@ -17215,8 +16345,6 @@ function on_mouse_lbtn_dblclk(x, y) {
     return true;
   }
 
-  /* 双击状态栏 = 定位正在播放：右半（右栏区域）→ 右侧播放列表，
-     左半 → 左侧曲目列表。同时取消挂起的「单击开诊断」。 */
   if (y >= H - FOOT_H) {
     if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
     footDblAt = Date.now();
@@ -17226,9 +16354,6 @@ function on_mouse_lbtn_dblclk(x, y) {
 
   if (scrollbarHit(x, y)) return;
 
-  /* 双击左上角 Logo = 显示 / 隐藏第二排音源平台。
-     这一块没有单击行为，所以不会先被 lbtn_up 抢走一次；
-     实现在 setPlatformRowHidden()，与设置页那一项共用。 */
   var bhrD = brandHitRect();
   if (bhrD && inRect(bhrD, x, y)) {
     if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
@@ -17237,10 +16362,9 @@ function on_mouse_lbtn_dblclk(x, y) {
     return;
   }
 
-  /* 右侧栏双击 = 播放这一行 */
   if (L.right) {
     var cbD = cacheBtnRect();
-    if (cbD && inRect(cbD, x, y)) return;     /* 单击 / 双击已在 lbtn_up 里分流 */
+    if (cbD && inRect(cbD, x, y)) return;
     var ri1 = rightRowAtY(y, x);
     if (ri1 >= 0) {
       rightSel = ri1;
@@ -17288,7 +16412,6 @@ function nudgeRowGap(delta) {
   setStatus('行间距：' + (v > 0 ? '+' : '') + v + ' px（Shift + 滚轮调节，0 = 默认）');
 }
 
-/* 右栏播放列表行间距：Shift + 滚轮悬停在右栏上时调节 */
 function applyRightRowMetrics() {
   RIGHT_ROW_H = rightRowHeight();
   rightScroll = clamp(rightScroll, 0, Math.max(0, rightTotal - rightVisRows()));
@@ -17312,20 +16435,17 @@ function on_mouse_wheel(step) {
   step = Number(step) || 0;
   if (!step) return;
 
-  /* 音量钮上滚动 = 调音量（±1 dB），浮层打开时标题栏一样生效 */
   var vz = headVolZone();
   if (vz && inRect(vz, mouseX, mouseY)) { headVolStep(step); return; }
 
   if (keyPressed(0x11)) { nudgeFontSize(step > 0 ? 1 : -1); return; }
   if (keyPressed(0x10)) {
-    /* Shift + 滚轮：悬停在右栏播放列表上 = 调右栏行间距，其余 = 调主列表行间距 */
     if (L.right && mouseX >= L.right.x && mouseY >= L.right.y &&
         mouseY <= L.right.y + L.right.h) nudgeRightRowGap(step > 0 ? 2 : -2);
     else nudgeRowGap(step > 0 ? 2 : -2);
     return;
   }
 
-  /* 浮层打开时统一分区：播放列表滚列表，卡片滚浮层，其余不动 */
   if (setOpen || overlay) {
     var ozW = overlayZoneAt(mouseX, mouseY);
     if (ozW === 'right' && L.right) {
@@ -17360,7 +16480,6 @@ function on_mouse_wheel(step) {
     return;
   }
 
-  /* 鼠标停在右侧播放列表栏上：滚它，不动内容区 */
   if (L.right && mouseX >= L.right.x &&
       mouseY >= L.right.y && mouseY <= L.right.y + L.right.h) {
     var rMax = Math.max(0, rightTotal - rightVisRows());
@@ -17405,8 +16524,6 @@ function on_key_down(vkey) {
     return;
   }
 
-  /* Delete：只作用于试听列表。优先删选中行，鼠标悬停行也能删；
-     走 plman 原生删除，播放中的项交给 foobar2000 自己处理。 */
   if (vkey === 0x2E) {
     var dr = (rightSel >= 0) ? rightSel : rightHoverRow;
     if (rightMode === 'try' && dr >= 0 && dr < rightTotal) deleteTryRow(dr);
@@ -17532,8 +16649,6 @@ function on_mouse_rbtn_up(x, y) {
   x = toLogical(x);
   y = toLogical(y);
 
-  /* 浮层打开时统一分区：播放列表右键菜单可用，标题栏走原有右键菜单，
-     其余吞掉不穿透 */
   if (setOpen || overlay) {
     var ozR = overlayZoneAt(x, y);
     if (ozR === 'right' && L.right) return rightContextMenu(x, y);
@@ -17543,7 +16658,6 @@ function on_mouse_rbtn_up(x, y) {
 
   if (y < HEAD_H) return compactContextMenu(x, y);
 
-  /* 右侧播放列表栏：整栏都归它，行内的菜单里再带 foobar2000 原生菜单 */
   if (L.right && L.right.w > 0 && x >= L.right.x) return rightContextMenu(x, y);
 
   if (inRect(L.board, x, y)) return compactContextMenu(x, y);
@@ -17662,17 +16776,12 @@ function init() {
   else if (isBrowseTab()) setTimeout(function () { loadRecommend(false); }, 60);
 
   refreshBackground(true);
-  /* 面板刚载入时不会补发 on_playback_new_track：如果正在播的是直链，
-     这里按当前 handle 认一次封面，既补背景也补挂载。 */
   setTimeout(function () { try { attachLastTrack('启动'); } catch (eA0) {} }, 0);
-  /* 标题栏功能：面板载入时若正在播放，弹幕直接取当前曲目的评论（频谱首帧自启） */
   try { if (fb.IsPlaying) dmkLoadForNow(); } catch (eI) { }
   setTimeout(function () { refreshBackground(false); }, 900);
 
   startThemeWatch();
 
-  /* 启动时向 Eole 宿主要一次当前深浅：外部面板读不到它的面板属性，
-     不问的话只能按 fb2k 配色猜，标题栏按钮切过之后就对不上了。 */
   setTimeout(function () {
     try { window.NotifyOthers('fw_theme_request', true); } catch (e) {}
   }, 900);
@@ -17705,8 +16814,6 @@ function init() {
   repaint();
 }
 
-/* ===== 播放列表变化：右栏要重建 =====
-   签名只看「列表号 + 项数」，重排和改名不会变，靠这些回调补上。 */
 function rightTouched() {
   try { rightInvalidate(); } catch (e) { }
   try { repaint(); } catch (e2) { }
@@ -17727,54 +16834,35 @@ function on_item_focus_change() {
 }
 
 function on_playback_new_track(handle) {
-  /* 每次切歌都允许重挂一次：列表项是新 handle，即使 path 和上次一样也得重挂 */
   ATTACH_KEY = '';
 
-  /* 队列轮到的歌不是刚点的那首：按地址把它认回来，顺带把 LAST_PLAY_URL
-     指到当前项 —— 广播、封面、ESLyric 三条链路都是靠它判断「这首是不是我们的」。 */
   try {
     var qp = String(handle && handle.Path || '');
     if (qp) {
       var qt = LX_QUEUED[qp.toLowerCase()];
-      /* m3u8 推送的项不在 LX_QUEUED 里：按地址在 url 映射里认回来，
-         认到后 lastTrack/LAST_PLAY_URL 就位，封面挂载、信息广播都能走通 */
       if (!qt && /^https?:\/\//i.test(qp)) {
         try { qt = lxUrlMapGet(qp); } catch (eUM2) { qt = null; }
       }
       if (qt) { lastTrack = qt; LAST_PLAY_URL = qp; }
     }
   } catch (eQP) { }
-  /* 顺手清一遍过期直链（内部有一分钟节流，不会每次都真扫） */
   setTimeout(function () {
     try { lxSweepStaleUrls(false); } catch (eSw) { }
-    /* 再裁一次条数：本地文件没有过期时间，只能按条数兜住 */
     try { lxTrimPlaylist(plman.FindPlaylist(PLAYLIST_NAME)); } catch (eTp) { }
   }, 1500);
   setTimeout(function () { refreshBackground(true); }, 0);
   try { pushCoverForHandle(handle); } catch (e) {}
-  /* 直链项：切歌当下就开始找封面，别等 700ms 的兜底；重复调用会被 pending 挡掉 */
   setTimeout(function () { try { attachLastTrack('切歌-立即'); } catch (eA0) {} }, 0);
-  /* 流播换歌时封面往往还在下载/还没落盘，隔一下再补挂一次。
-     已经挂上的会被 ATTACH_KEY 挡掉，不会重复写。 */
   setTimeout(function () { try { attachLastTrack('切歌'); } catch (e2) {} }, 700);
-  /* 流播项的 %artist% 恒空，ESLyric 自己搜不到词：换歌后把手上的歌手 / 歌名
-     直接喂给它（RequestLyric）。本地文件不走这条，它有真标签。 */
   setTimeout(function () { try { eslAutoRequest(0); } catch (e3) {} }, 800);
-  /* 同一时刻把曲目信息广播给皮肤里的其他面板（列表 / 标题栏都用得上） */
   setTimeout(function () { try { lxPublishNow(0); } catch (e4) {} }, 900);
   try { scheduleBioPrefetch(); } catch (eBP) {}
-  ensureProgressTimer();   /* 切歌 = 开始播放，挂上进度刷新表 */
-  /* 播放的是第三方 / 普通列表时，右栏自动跟到“当前播放”；
-     缓存、试听列表本身不抢右栏。 */
+  ensureProgressTimer();
   setTimeout(function () { try { autoFollowPlayingPlaylist(); } catch (eAF) {} }, 0);
-  /* 已经打开的评论 / 简介浮层跟随新曲目，避免停留在上一首的内容 */
   setTimeout(function () { try { refreshOpenOverlayForPlayback(); } catch (eOV) {} }, 0);
-  /* 下一首如果是直链，提前把封面下载好并挂到它的 handle 上；
-     300ms 先跑一次，2.5s 再兜一次（第一次还在跑时 key 会挡住重复请求）。 */
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF) {} }, 300);
   setTimeout(function () { try { prefetchNextCover(); } catch (ePF2) {} }, 2500);
   publishCacheDir();
-  /* 标题栏功能：频谱拾色换封面、弹幕换评论（各自内部有 token 防串台） */
   setTimeout(function () { try { hspecCoverRequest(true); } catch (eSp) {} }, 0);
   setTimeout(function () { try { dmkLoadForNow(); } catch (eDm) {} }, 0);
   repaint();
@@ -17787,10 +16875,9 @@ function on_playback_starting(cmd, is_paused) {
 
 function on_playback_stop(reason) {
   stopProgressTimer();
-  repaint();   /* 停止后右侧播放行的高亮 / 进度条要清掉 */
+  repaint();
 }
 
-/* 进度排：每秒只刷那一条（拖动中的重绘由 mouse_move 负责，不冲突） */
 function on_playback_time(time) {
   if (setOpen || overlay) return;
   for (var row = 1; row <= 2; row++) {
@@ -17799,7 +16886,6 @@ function on_playback_time(time) {
   }
 }
 
-/* 播放 / 暂停按钮的图标状态 */
 function on_playback_pause(state) {
   if (state) stopProgressTimer(); else ensureProgressTimer();
   if (setOpen || overlay) return;
@@ -17809,7 +16895,6 @@ function on_playback_pause(state) {
   }
 }
 
-/* 外部改音量（托盘滑块 / 媒体键等）时刷新控制排的滑块 */
 function on_volume(value) {
   if (setOpen || overlay) return;
   for (var row = 1; row <= 2; row++) {
@@ -17818,7 +16903,6 @@ function on_volume(value) {
   }
 }
 
-/* 外部改播放模式（fb2k 菜单等）时刷新循环按钮的高亮态 */
 function on_playback_order_changed(new_order) {
   if (setOpen || overlay) return;
   for (var row = 1; row <= 2; row++) {

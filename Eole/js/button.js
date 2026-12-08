@@ -1,10 +1,6 @@
 ﻿function JSButton(x, y, w, h, label, name, tooltip_text, fonDown, fonUp, fonDbleClick, N_img, H_img, btn_index, state, hover_color, hover_bar_bottom, btn_font) {
     this.state = state ? state : ButtonStates.normal;
-    /* btn_font 可以传 Font 对象，也可以传 g_font 里的名字（'normal' / 'plus1'…）。
-       传名字时按需实时解析，这样 Ctrl+滚轮 / 界面缩放重建 g_font 后
-       按钮不会还抓着旧的 Font 对象画字。 */
     this.font_spec = (typeof btn_font === 'string' && btn_font) ? btn_font : null;
-	/* 不传名字时把 Font 对象记为 font_obj，取字体时再回落到 g_font.normal（而不是构造时抓死） */
     this.font_obj = (!this.font_spec && btn_font) ? btn_font : null;
     this.getFont = function () {
         if (this.font_spec) {
@@ -39,18 +35,16 @@
     this.hover_bar_bottom = hover_bar_bottom ? hover_bar_bottom : false;
     this.display_label = true;
     this.opacity = 255;	
-	this.toUpperCase = false;
 	this.dbleClickActivated = false;
 	this.img_x_adjustement = 0;		
 	this.img_y_adjustement = 0;		
 	this.txt_x_adjustement = 0;	
 	this.txt_y_adjustement = 0;
-	/* 可选字形模式：glyph_font 为空时仍走 N/H/D_img，旧按钮不受影响 */
 	this.glyph = '';
 	this.glyph_font = null;
 	this.glyph_color = null;
 	this.glyph_hover_color = null;
-	this.glyph_inline = false;   /* true：只占原图标槽位，右侧文字标签继续画 */
+	this.glyph_inline = false;    
 	this.padding = [0,0,0,0];	
     this.containXY = function (x, y) {
 		if(this.x<0) return (window.Width+this.x <= x) && (x <= window.Width + this.x + this.w) && (this.y <= y) && (y <= this.y + this.h);
@@ -127,7 +121,6 @@
 		
         if (!this.isVisible()) return;
 
-		/* 文本/字形共用一套颜色状态，避免空标签按钮首次绘制时拿到未定义值 */
 		var text_color = colors.normal_txt;
 		var btn_opacity = 255;
 				
@@ -160,8 +153,6 @@
 		}
 		
 		if(this.name == "Foobar"){
-			/* 左上角 foobar 图标：右侧竖线、底部横线全部去掉（原来是一个 L 形框）。
-			   悬停反馈保留，宽度补上原先让给竖线的那 1px。 */
 			if(this.state==ButtonStates.hover || this.state==ButtonStates.down){
 				gr.FillSolidRect(this.x, -1, this.w, this.h, colors.settings_btn_hover_bg);
 			}	
@@ -188,12 +179,8 @@
 		else var btn_x = padding_x+this.img_x_adjustement;
 		var glyph_drawn = false;
 		if(this.glyph && this.glyph_font){
-			/* 字形按钮：默认按整个按钮矩形居中；glyph_inline 时只占原图标槽位，
-			   让“Foobar Eole”这类带文字的主菜单按钮保留右侧标签 */
 			var glyph_x = this.x, glyph_w = this.w;
 			if(this.glyph_inline){ glyph_x = btn_x; glyph_w = b_img.Width; }
-			/* 未显式指定颜色时跟按钮文字色走：标题栏主区图标才能像文字一样
-			   在选中/未选中之间变亮或变暗，而不是永远用 normal_txt */
 			var glyph_color = (this.glyph_color !== null) ? this.glyph_color : text_color;
 			if((this.state==ButtonStates.hover || this.state==ButtonStates.down) && this.glyph_hover_color !== null)
 				glyph_color = this.glyph_hover_color;

@@ -1,5 +1,4 @@
 ﻿// Restore Eole header controls hidden in the original FCL preset.
-// ---------------------------------------------------------------------------
 var HEADER_BTN_KEYS = [
     ["显示·显示明暗切换按钮", "_DISPLAY: show light switch btn"],
     ["显示·显示全屏按钮",     "_DISPLAY: show fullscreen btn"],
@@ -67,22 +66,14 @@ var properties = {
 	showPanelBtnText: window.GetProperty("显示·显示面板按钮文字", true),
 	showNowPlayingBtn: window.GetProperty("显示·显示正在播放按钮", true),
 	showFullscreenBtn: window.GetProperty("显示·显示全屏按钮", true),
-	/* 主题设置按钮：快捷进主区模式 6（设置面板）。默认显示，和其它按钮同源开关 */
 	showThemeSettingsBtn: window.GetProperty("显示·显示主题设置按钮", true),
 	LightswitchBtnGlobal: window.GetProperty("显示·全局明暗切换按钮", true),
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
-	/* 与设置页「下次启动时清空封面缓存」同一个开关。面板属性各自私有，
-	   设置页那边靠 DeleteCacheState 广播传过来（见 on_notify_data）。
-	   少了这一行，下面 if(globalProperties.deleteDiskCache) 永远是 undefined，
-	   启动清缓存其实从来没执行过。 */
 	deleteDiskCache: window.GetProperty("封面·下次启动时删除缓存", false),
 	SuperCompact_titlebar: window.GetProperty("属性·精简面板按钮", false),
-	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
+	panelFontAdjustement: 0,       
 	toUpperCase: window.GetProperty("显示·面板按钮文字大写", false),
 	alwaysShowSearch: window.GetProperty("显示·始终显示搜索框", true),
-	/* 框外那颗“显示/隐藏搜索框”按钮：勾选＝显示，不勾＝不显示。默认不显示——
-	   标题栏搜索使用率低、各子面板自带搜索栏；需要时到“设置... → 按钮...”
-	   或主题设置页「标题栏按钮」里点亮。与 alwaysShowSearch 是两件事，互不控制。 */
 	showSearchBtn: window.GetProperty("显示·搜索按钮", false),
 	mini_mainmenu_button: window.GetProperty("显示·迷你主菜单按钮", false),
 }
@@ -90,30 +81,13 @@ if(globalProperties.deleteDiskCache) {
 	delete_full_cache();
 }
 
-/* ============================================================================
-   第 4 种标题栏形态：折叠侧边栏（左侧 Sidebar 面板 + 单行标题栏）
-   ----------------------------------------------------------------------------
-   四种形态由 compacttitlebar 一个值决定：0 标准两行(64) / 1 常规紧凑(36) /
-   2 加宽紧凑(50) / 3 折叠侧边栏。第 4 种的标题栏就是「紧凑标题栏减掉主区入口
-   按钮」：同一套按钮、同一套字体与内距、同样的 36 / 4K 适配 50 高度，左侧多一个
-   折叠侧栏的箭头，主菜单按钮随之后移。实现上不另画一套，而是把 compact 的读写
-   在 rail 态虚拟成 1 或 2（见下面的 isEqual 补丁），让 pss 原有那套紧凑绘制
-   原样跑起来，再藏掉 Library / Playlists / Artist_Bio / Visualization 四个入口。
-   ============================================================================ */
 var g_railMode = false;
-var g_railPanelState = -1;  /* 布局里有没有 Sidebar 面板：-1 未知 / 0 没有 / 1 有 */
-var g_railAnswer = -1;      /* 布局对「是不是第 4 种形态」的回答：-1 还没答 / 0 不是 / 1 是 */
+var g_railPanelState = -1;   
+var g_railAnswer = -1;       
 
-/* 第 4 种形态在视觉上等同于「常规紧凑」或「加宽紧凑」：
-   把 compact_titlebar 的比较函数在 rail 态虚拟成 1 / 2，pss 那套紧凑绘制就会
-   按同一套高度、字号、内距、窗口键尺寸跑，不需要另写一份。 */
 function railWideNow() {
 	try { return (typeof railWidePref === 'function') && railWidePref() === 1; } catch (eRW) { return false; }
 }
-/* 第 4 种形态的判定：设置里选 3、不在迷你布局、且布局没有明确答复「没有 Sidebar」。
-   以前这里靠 g_railMode，而它要等布局答复，首帧必然还是 false，紧凑栏就会先把四个
-   主区入口画出来再隐藏。现在直接看设置 + 三态答复（-1 未知也按第 4 形态画），
-   标题栏从第一帧起就是最终档位，不需要"先画后擦"。 */
 function railTitleMode() {
 	try {
 		if (Number(compact_titlebar.value) !== 3) return false;
@@ -126,7 +100,6 @@ function railTitleMode() {
 		var _railEq = compact_titlebar.isEqual, _railAct = compact_titlebar.isActive;
 		compact_titlebar.isEqual = function (v) {
 			var n = Number(v);
-			/* 3 是真实档位，必须原样回答，否则 railTitleMode 自己会判不出来 */
 			if (n === 3) return (Number(this.value) === 3);
 			if (railTitleMode()) return (n === (railWideNow() ? 2 : 1));
 			return _railEq.apply(this, arguments);
@@ -142,15 +115,12 @@ function railAskState() {
 	try { window.NotifyOthers('rail_query', true); } catch (eRQ) {}
 }
 
-/* 同步问布局「有没有 Sidebar 面板」。NotifyOthers 是同步派发，发完就能读到答案；
-   布局脚本没应答（-1）时按"有"处理，让用户自己去试，别把能用的布局拦下来。 */
 function railPanelQuery() {
 	g_railPanelState = -1;
 	try { window.NotifyOthers('rail_panel_query', true); } catch (eRPQ) {}
 	return g_railPanelState;
 }
 
-/* 本机现在的侧栏标题栏高度：36（同常规紧凑）/ 50（4K 适配后同加宽紧凑） */
 function railBarH() {
 	try {
 		if (railWideNow()) return (properties.compact_titlebar_big_height || 50);
@@ -158,16 +128,12 @@ function railBarH() {
 	} catch (eBH) { return railWideNow() ? 50 : 36; }
 }
 
-/* 折叠按钮已经搬到侧栏面板顶部（见 sidebar_rail.js），标题栏只留曲目信息。
-   按钮、窗口键、右侧小开关图标全部由 pss 那套紧凑绘制负责，这里不再另画。 */
 function railPaintExtras(gr) {
 	var h = railBarH();
-	/* 搜索框展开时：曲目信息让位给输入框 */
 	var searchOpen = false;
 	try { searchOpen = !!(g_searchbox && !g_searchbox.hide); } catch (eSO0) { searchOpen = false; }
 	var txt = (colors && colors.normal_txt) ? colors.normal_txt : GetGrey(0);
 
-	/* 曲目信息：紧凑栏原来不画文字，这里补在左侧按钮组与右侧开关之间 */
 	var leftW = 0;
 	try { leftW = rail_btns.getWidth(); } catch (eLW) { leftW = 0; }
 	var rightW = 0;
@@ -176,16 +142,12 @@ function railPaintExtras(gr) {
 	var infoW = Math.max(0, ww - rightW - infoX - 12);
 	var infoFont = null;
 	try { infoFont = railWideNow() ? g_font.plus1 : g_font.normal; } catch (eIF) { infoFont = null; }
-	/* 搜索框展开时整条让给输入框：曲目信息不画，就和紧凑栏「点搜索后藏入口」同一个口径；
-	   曲目信息开关（菜单 1800）在 rail 态可点，关掉就只剩按钮 */
 	if (infoFont && infoW > 30 && properties.tracktitle_ontop && !searchOpen) {
 		gr.GdiDrawText(caption_title, infoFont, txt, infoX, 0, infoW, h,
 			DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 	}
 }
 
-/* 第一次进第 4 种形态时补一次「显示曲目信息」：之前紧凑模式把这项置灰，
-   很多人的属性是关的，切过来就整条空白。只初始化一次，之后完全听用户开关。 */
 var RAIL_PROP_INIT = '显示·折叠侧边栏·标题信息已初始化';
 function railFirstInit() {
 	try {
@@ -210,19 +172,15 @@ var g_fsize=12;
 var cSearchBox = {};
 var g_genre_cache = null;
 var main_panel_btns = null;
-var rail_btns = null;        /* 第 4 种形态自己的按钮组（不含四个主区入口） */
-/* 明暗切换按钮的连击闸门：双击事件已取消，但双击仍会产生第二次 lbtn_up。 */
+var rail_btns = null;         
 var g_lightswitchAt = 0;
 
-/* 标题栏不一定加载了 JStheme_common.js，所以壁纸深浅这套状态在这里自己写一份、
-   只靠 window.SetProperty / NotifyOthers 落地（属性名必须与 JStheme_common 里的一致）。 */
 function fwWallPropName() {
     return (typeof FW_PROP_DARK === 'string') ? FW_PROP_DARK : "显示·全屏壁纸深色(-1=跟随 0=浅 1=深)";
 }
 function fwWallRefName() {
     return (typeof FW_PROP_DARK_REF === 'string') ? FW_PROP_DARK_REF : "显示·全屏壁纸深色·fb2k基准";
 }
-/* fb2k 当前界面背景是深还是浅（同 fw_bgIsDark 的算法，独立一份以免拿不到公共库） */
 function fwWallBgDark() {
     if (typeof fw_bgIsDark === 'function') { try { return fw_bgIsDark(); } catch (e0) {} }
     var c = 0;
@@ -232,21 +190,16 @@ function fwWallBgDark() {
     var r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
     return (0.299 * r + 0.587 * g + 0.114 * b) < 0x80;
 }
-/* 写下"壁纸该用深还是浅"，再广播给宿主（壁纸由 Eole_x64_layout 画整窗背景）。 */
 function fwWriteWallDark(dark) {
     dark = !!dark;
     try { window.SetProperty(fwWallPropName(), dark ? 1 : 0); } catch (e1) {}
     try { window.SetProperty(fwWallRefName(), fwWallBgDark() ? 1 : 0); } catch (e2) {}
-    /* 写入时刻：各面板重载后会读回旧覆盖，只有带本次会话时间戳的才作数 */
     try { window.SetProperty("显示·全屏壁纸深色·写入时刻", (new Date()).getTime()); } catch (eAt) {}
     try { if (typeof fw_setThemeDark === 'function') fw_setThemeDark(dark); } catch (e3) {}
     try { window.NotifyOthers("fw_theme_dark", dark); } catch (e4) {}
     return dark;
 }
 
-/* 搜索框轮廓：占位字“搜索...”比输入文字大一号，所以框也要跟着高一点。
-   marginTop 就是框顶到标题栏顶的距离，减 4 等于把框（连同右侧那条竖线）
-   向上长高 4px；paddingTop 不动，文字在更高的框里自动垂直居中。 */
 var cSearchBoxMainLight = {
 	width:240,
 	marginRight:128,
@@ -366,8 +319,6 @@ function setScheduler(schedulerState, dontNotify) {
 
 var images = {}
 
-/* 标题栏图标已全部字形化：这里只保留布局尺寸盒，不再加载 PNG。
-   noImage 让 JSButton 在字体缺失时不尝试 DrawImage，而是留空。 */
 function tb_icon_box(w, h) {
 	var s = themeUiScale();
 	return { Width: Math.max(1, Math.round(w * s)), Height: Math.max(1, Math.round(h * s)), noImage: true };
@@ -412,7 +363,6 @@ function setDarkLayout(){
 		case (main_panel_state.isEqual(1) && properties.playlists_dark_theme && layout_state.isEqual(0)):
 		case (main_panel_state.isEqual(2) && properties.bio_dark_theme && layout_state.isEqual(0)):
 		case ((main_panel_state.isEqual(3) || main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)) && properties.visualization_dark_theme && layout_state.isEqual(0)):
-		/* 模式 4（MilkDrop）/ 模式 5（MPV 视频）/ 模式 6（主题设置）标题栏与模式 3 共用「可视效果·深色主题」，按钮可切换 */
 		case (properties.minimode_dark_theme && layout_state.isEqual(1)):
 			properties.darklayout = true;
 		break;
@@ -479,7 +429,6 @@ function get_colors(){
 		}
 	}
 	build_images();
-	/* 深浅色一换，太阳/月亮和主区图标的选中亮度都要跟着重算 */
 	try { tb_apply_glyphs(); } catch(eTBG) {}
 }
 
@@ -521,7 +470,6 @@ function Lightswitch(switch_all,new_state){
         if(!switch_all) window.Repaint();
 	}
 	if(((main_panel_state.isEqual(3) || main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)) && layout_state.isEqual(0)) || switch_all){
-		/* 模式 4/5/6 与模式 3 共用「可视效果·深色主题」一个开关 */
 		if(switch_all) properties.visualization_dark_theme=new_state;
 		else properties.visualization_dark_theme=!properties.visualization_dark_theme;
         window.NotifyOthers("visualization_dark_theme",properties.visualization_dark_theme);
@@ -532,9 +480,6 @@ function Lightswitch(switch_all,new_state){
 		get_colors();
 		g_searchbox.adapt_look_to_layout();
 		window.NotifyOthers("global_dark_theme", new_state);
-		/* 面板配色已经切完了，把全屏壁纸的深 / 浅也定下来。
-		   壁纸由 Eole_x64_layout 画整窗背景，它不听 global_dark_theme，
-		   所以这里单独写一份显式状态再发一条专属广播。 */
 		try { fwWriteWallDark(new_state); } catch(eD1){}
 		window.Repaint();
 	}
@@ -580,17 +525,14 @@ function toggleNowPlayingState(switch_all,new_state, refresh_panel){
 				else nowplayinglxbox_state.toggleValue(refresh_panel);
 			break;
 			case 4:
-				/* 模式 4（MilkDrop）：右栏开关走 MDROP 键，与其它模式同款行为 */
 				if(new_state!==false) nowplayingmdrop_state.setValue(new_state,refresh_panel);
 				else nowplayingmdrop_state.toggleValue(refresh_panel);
 			break;
 			case 5:
-				/* 模式 5（视频）：右栏开关走 MPV 键 */
 				if(new_state!==false) nowplayingmpv_state.setValue(new_state,refresh_panel);
 				else nowplayingmpv_state.toggleValue(refresh_panel);
 			break;
 			case 6:
-				/* 模式 6（主题设置）：右栏照常保留，独立一份开关 */
 				if(new_state!==false) nowplayingtheme_state.setValue(new_state,refresh_panel);
 				else nowplayingtheme_state.toggleValue(refresh_panel);
 			break;
@@ -641,17 +583,14 @@ function toggleTrackInfosState(switch_all,new_state, refresh_panel){
 				else trackinfoslxbox_state.cycleIncrement(1,refresh_panel);
 			break;
 			case 4:
-				/* 模式 4（MilkDrop）：曲目信息三态（顶部/底部/关）走 MDROP 键 */
 				if(new_state!==false) trackinfosmdrop_state.setValue(new_state,refresh_panel);
 				else trackinfosmdrop_state.cycleIncrement(1,refresh_panel);
 			break;
 			case 5:
-				/* 模式 5（视频）：曲目信息三态走 MPV 键 */
 				if(new_state!==false) trackinfosmpv_state.setValue(new_state,refresh_panel);
 				else trackinfosmpv_state.cycleIncrement(1,refresh_panel);
 			break;
 			case 6:
-				/* 模式 6（主题设置）：曲目信息三态走 THEME 键 */
 				if(new_state!==false) trackinfostheme_state.setValue(new_state,refresh_panel);
 				else trackinfostheme_state.cycleIncrement(1,refresh_panel);
 			break;
@@ -673,30 +612,27 @@ function setMaxButton(){
 	tb_apply_glyphs();
 }
 
-/* 标题栏整套图标改用 Segoe Fluent Icons 字形。
-   主菜单/主区导航/右侧功能键/窗口键全部走同一字体；
-   字体不可用时按钮仍用原 PNG，不影响旧行为。 */
 var TB_GLYPHS = {
 	menu: '\uE700',          /* GlobalNavButton */
 	library: '\uE8F1',       /* Library */
-	playlists: '\uE90B',     /* 播放列表（侧栏同款） */
-	artistBio: '\uE779',     /* ContactInfo（简介歌词，侧栏同款） */
-	visualization: '\uE8D6', /* 洛雪音源（侧栏同款） */
-	nowPlayingOff: '\uE8A0', /* 右侧栏收起：面板+左箭头 */
-	nowPlayingOn: '\uE89F',  /* 右侧栏展开：面板+右箭头 */
-	configLayout: '\uE8C0',  /* 多分栏 */
-	themeSettings: '\uE713', /* Settings（侧栏同款） */
-	rightSidebar: '\uE77B',  /* 曲目信息 */
-	lightswitchLight: '\uE706', /* Brightness：浅色太阳 */
-	lightswitchDark: '\uE708',  /* QuietHours：深色月亮 */
-	fullscreen: '\uE9E3',    /* ArrowExpand：四向展开 */
+	playlists: '\uE90B',      
+	artistBio: '\uE779',      
+	visualization: '\uE8D6',  
+	nowPlayingOff: '\uE8A0',  
+	nowPlayingOn: '\uE89F',   
+	configLayout: '\uE8C0',   
+	themeSettings: '\uE713',  
+	rightSidebar: '\uE77B',   
+	lightswitchLight: '\uE706',  
+	lightswitchDark: '\uE708',   
+	fullscreen: '\uE9E3',     
 	search: '\uE721',        /* Search */
 	minimize: '\uE921',      /* ChromeMinimize */
-	maximize: '\uE922',      /* ChromeMaximize：常规窗口 */
-	restoreMax: '\uE923',    /* ChromeRestore：最大化后 */
+	maximize: '\uE922',       
+	restoreMax: '\uE923',     
 	close: '\uE8BB',         /* ChromeClose */
-	mini: '\uE73F',          /* BackToWindow：向内斜箭头 */
-	standard: '\uE93A'       /* MiniExpand：窗口+向外箭头 */
+	mini: '\uE73F',           
+	standard: '\uE93A'        
 };
 var g_tb_glyph_checked = false;
 var g_tb_glyph_ok = false;
@@ -709,13 +645,9 @@ function tb_glyph_ready(){
 	return g_tb_glyph_ok;
 }
 function tb_glyph_px(){
-	/* 标题栏字形跟主题的“屏幕显示·适配倍率”走，而不是只看系统 DPI：
-	   100% 时 14px 比原 PNG 略大；125/150/175/200% 或 Ctrl+滚轮放大时
-	   按同一倍率放大。 */
 	var s = 1;
 	try {
 		if(g_tb_scale > 1) {
-			/* 设置页“适配倍率”广播过来的精确档位，优先于字号反推 */
 			s = g_tb_scale;
 		} else {
 			var baseF = 0;
@@ -738,15 +670,11 @@ function tb_glyph_px(){
 	} catch(eTBS) { s = 1; }
 	if(!(s > 1)) s = 1;
 	var px = Math.round(14 * s);
-	/* 主菜单图标槽位只有 27px，31px 是字形不压到右侧文字的上限 */
 	var maxPx = 31;
 	if(px > maxPx) px = maxPx;
 	if(px < 9) px = 9;
 	return px;
 }
-/* 标题栏图标按钮的横向节奏跟着字形一起缩放：
-   100% 时 27px 格子 / 9px 间隔，125% 时约 35px / 12px。
-   字形字体不可用时退回原 PNG，间距也保持原样。 */
 function tb_ui_scale(){
 	var s = 1;
 	try {
@@ -768,8 +696,6 @@ function tb_glyph_font(){
 	if(!tb_glyph_ready()) return null;
 	return buttonGlyphFont(tb_glyph_px());
 }
-/* 窗口键用单独小一号的字形：基准 12px，仍按同一 DPI 倍率放大。
-   右侧功能键保持 14px，窗口键缩一点，避免盖过主图标。 */
 function tb_glyph_font_at(px){
 	if(!tb_glyph_ready()) return null;
 	return buttonGlyphFont(px);
@@ -800,13 +726,11 @@ function tb_set_mini_glyph(isMini){
 function tb_apply_glyphs(){
 	if(!tb_glyph_ready() || !buttons) return;
 	var g = TB_GLYPHS;
-	/* 带文字的主区按钮：字形只占原图标槽位，标签继续画在右边 */
 	tb_set_glyph(buttons.Settings, g.menu, null, true);
 	tb_set_glyph(buttons.Library, g.library, null, true);
 	tb_set_glyph(buttons.Playlists, g.playlists, null, true);
 	tb_set_glyph(buttons.Artist_Bio, g.artistBio, null, true);
 	tb_set_glyph(buttons.Visualization, g.visualization, null, true);
-	/* 右侧功能键 */
 	var npGlyph = g.nowPlayingOff;
 	try { if(getNowPlayingState()==1) npGlyph = g.nowPlayingOn; } catch(eNP) {}
 	tb_set_glyph(buttons.NowPlaying, npGlyph);
@@ -816,7 +740,6 @@ function tb_apply_glyphs(){
 	tb_set_glyph(buttons.Lightswitch, properties.darklayout ? g.lightswitchDark : g.lightswitchLight);
 	tb_set_glyph(buttons.Fullscreen, g.fullscreen);
 	tb_set_glyph(buttons.ShowSearch, g.search);
-	/* 窗口键：字号单独小一号，按钮盒子也略窄 */
 	var winPx = tb_window_glyph_px();
 	tb_set_glyph(buttons.Reduce, g.minimize, null, false, winPx);
 	tb_set_glyph(buttons.Close, g.close, RGB(255,255,255), false, winPx);
@@ -857,8 +780,6 @@ function build_buttons(){
 		buttons.ConfigLayout.N_img = images.config_layout_img;
 		buttons.ConfigLayout.D_img = buttons.ConfigLayout.H_img;
 
-		/* 主题设置按钮也要跟着主题重取图标：原来这段没写，深浅切换后它一直
-		   用建按钮那一刻的图（浅色下还是白图标），看着像没变色 */
 		buttons.ThemeSettings.H_img = images.theme_settings_img;
 		buttons.ThemeSettings.N_img = images.theme_settings_img;
 		buttons.ThemeSettings.D_img = buttons.ThemeSettings.H_img;
@@ -892,8 +813,6 @@ function build_buttons(){
 		setMaxButton();
 		buttons.Max.hover_color = colors.titlebar_btn_hover_bg;
 
-		/* Mini 槽位双角色：标准模式＝进迷你（mini_icon）；迷你模式＝恢复标准（minimode_off_img）。
-		   图标与提示文字在 adapt_buttons_to_layout 里按布局再校准。 */
 		buttons.Mini.N_img = layout_state.isEqual(1) ? images.minimode_off_img : images.mini_icon;
 		buttons.Mini.H_img = buttons.Mini.N_img;
 		buttons.Mini.D_img = buttons.Mini.H_img;
@@ -934,7 +853,6 @@ function build_buttons(){
 			ConfigLayout: new JSButton(-38, btn.top_m, smallW, btn.height, "", "Configlayout", "布局配置", function () {
 				draw_layout_menu(this.x+this.w,this.y+this.h-1);
 			}, false, false,images.config_layout_img,images.config_layout_img,-1, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),
-			/* 主题设置按钮：直接落到主区模式 6；迷你布局没有主区，先切回完整布局 */
 			ThemeSettings: new JSButton(-38, btn.top_m, smallW, btn.height, "", "themesettings", "打开主题设置面板", function () {
 				openThemeSettingsPanel();
 			}, false, false,images.theme_settings_img,images.theme_settings_img,-1, false, false, true,(compact_titlebar.isEqual(2)?'plus1':'normal')),			
@@ -947,16 +865,12 @@ function build_buttons(){
 				}
 			}, false, false,images.nowplaying_off_icon,images.nowplaying_off_icon,-1, false, false, true),
 			Lightswitch: new JSButton(-38, btn.top_m, smallW, btn.height, "", "lightswitch", "深色与浅色切换按钮"+"\n"+"切换全部面板和壁纸", false, function () {
-				/* 单击：全部面板 + 全屏壁纸一起切。双击已取消，但 Windows 的双击
-				   仍然会发出第二次 lbtn_up，这里用 300ms 闸门保证一次操作只切一次。 */
 				var now = (new Date()).getTime();
 				if (now - g_lightswitchAt < 300) return;
 				g_lightswitchAt = now;
-				/* 目标状态取"壁纸当前实际的深浅"再取反：拿得到公共库就用它的判定
-				   （能反映上一次点击的结果），拿不到就退回当前页的深浅状态。 */
 				var target = !properties.darklayout;
 				try { if (typeof fw_themeDark === 'function') target = !fw_themeDark(); } catch (e0) {}
-				Lightswitch(true, target);   /* 全切分支内部会连壁纸一起写并广播 */
+				Lightswitch(true, target);    
 			}, false, images.lightswitch_img,images.lightswitch_img,-1, false, false, true),
 			Fullscreen: new JSButton(-112, btn.top_m, smallW, btn.height, "", "fullscreen", "全屏", function () {
 				g_uihacks.toggleFullscreen();
@@ -970,21 +884,14 @@ function build_buttons(){
 				draw_main_menu(0, 28);
 			}, false,false,((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),((compact_titlebar.isEqual(2) && layout_state.isEqual(0))?images.global_settings_big_img:images.global_settings_img),-1, false, false, false,'normal'),
 			Close: new JSButton(-45, 0, btn.width_window_btns, btn.height_window_btns, "", "close", "", false, function () {
-				/* 优先 jsplitter 原生关闭命令：与系统 X 同一条关闭路径，核心按「Close hides」
-				   偏好决定藏托盘还是退出；异步投递，不在面板回调里强退进程（上游 issue #365
-				   的 Win11 崩溃）。接口不存在时回退 fb.Exit，不劣于旧行为。 */
 				if (typeof fb.Window !== 'undefined' && fb.Window && typeof fb.Window.Close === 'function') fb.Window.Close();
 				else fb.Exit();
 			},false,images.nowplaying_on_hover_icon,images.nowplaying_on_hover_icon_hover,-1,false,RGB(232,17,35),true),
 			Max: new JSButton(-90, 0, btn.width_window_btns, btn.height_window_btns, "", "max", "最大化/还原", false, function () {
-				/* 最大化键永远只做窗口最大化/还原，不再兼顾恢复标准布局；
-				   迷你布局下「恢复标准播放器」由 Mini 按钮槽位单独承担。 */
 				if(g_uihacks.getMainWindowState()==WindowState.Normal)
 					g_uihacks.setMainWindowState(WindowState.Maximized);
 				else
 					g_uihacks.setMainWindowState(WindowState.Normal);
-				/* 窗口状态切换后补刷一次：只靠 on_size 时，有些路径会先收到尺寸、
-				   后更新 IsMaximized，最大化键会停在 E922 不切 E923。 */
 				setMaxButton();
 				window.Repaint();
 				window.SetTimeout(function () {
@@ -1028,9 +935,6 @@ function build_buttons(){
 		compact_btns.addButtons([buttons.Library], [0,0,0,btn.margin+5]);
 		compact_btns.addButtons([buttons.Playlists,buttons.Artist_Bio,buttons.Visualization], [0,0,0,btn.margin]);
 
-		/* 第 4 种形态自己的按钮组：和紧凑栏同一批按钮对象（悬停/点击状态不用分家），
-		   但不登记 Library / Playlists / Artist_Bio / Visualization —— 四个主区入口
-		   从结构上就不存在，不需要"先加进组里、再按 g_railMode 隐藏"。 */
 		rail_btns = new JSButtonGroup("top-left", 0, -1, 'rail_btns', true);
 		rail_btns.addButtons([buttons.Settings,buttons.NowPlaying,buttons.ConfigLayout,buttons.ThemeSettings,buttons.RightSidebar,buttons.Lightswitch,buttons.Fullscreen,buttons.ShowSearch], [0,0,0,0]);
 	}
@@ -1041,9 +945,6 @@ function toggleSearch(new_search_state){
 	if(!g_searchbox.hide) g_searchbox.inputbox.activate(0,0);
 }
 
-/* JSplitter 的 on_char 只有在窗口 DlgCode 带 DLGC_WANTCHARS(0x0080) 时才会收到 WM_CHAR；
-   没有这个标志时只有 on_key_down 进来，表现就是「能粘贴（Ctrl+V 走 key_down）、打不了字」。
-   搜索框开着时补上这个标志，关掉再恢复原值，免得抢走空格=播放/暂停这类全局快捷键。 */
 var g_dlgCodeBase = null;
 function searchDlgCodeSync() {
 	try {
@@ -1053,15 +954,11 @@ function searchDlgCodeSync() {
 		window.DlgCode = open ? (g_dlgCodeBase | 0x0080) : g_dlgCodeBase;
 	} catch (eSD) {}
 }
-// ---------------------------------------------------------------------------
 var MINI_MODE_WIDTH = 300;
 
 function setFoobarWindowWidth(newWidth) {
 	newWidth = Math.round(newWidth);
 	if (!(newWidth > 0)) return false;
-	/* JSplitter 4.4.2：改窗口尺寸走 fb.Window（FbWindow 实例）——Width 是它的可写属性。
-	   旧版的 window.FbWindow / FoobarWindowWidth / MoveFoobarWindow 在这个版本里都不生效，
-	   但它们不会报错、只会静默无效，所以每个分支都要读回校验。 */
 	function widthApplied(target) {
 		var got = 0;
 		try { got = Number(target.Width); } catch (e) { got = 0; }
@@ -1109,8 +1006,6 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 			g_uihacks.setMainWindowState(main_window_state);
 		}
 		layout_state.setValue(1);
-		/* 先在本地退出第 4 种形态：否则布局那边广播 rail_answer 会立刻触发一次重排，
-          正好落在下面 enableMaxSize 的 100ms 窗口里，把强制宽度顶掉。 */
 		if (g_railMode) {
 			g_railMode = false;
 			try { adapt_buttons_to_layout(); } catch (eRailMini) {}
@@ -1134,7 +1029,6 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 			g_uihacks.disableMaxSize();
 			setFoobarWindowWidth(miniWidth);
 		}, 100);
-		/* DUI 重排、标题栏重算都可能把刚设好的宽度顶回来：再补两拍 */
 		window.SetTimeout(function () { try { setFoobarWindowWidth(miniWidth); } catch (eMW2) {} }, 300);
 		window.SetTimeout(function () { try { setFoobarWindowWidth(miniWidth); } catch (eMW3) {} }, 600);
 		adapt_buttons_to_layout();
@@ -1175,9 +1069,6 @@ function toggleLayoutMode(new_layout_state, main_window_state){
 		set_main_btns_visibility();
 	}
 }
-/* 框外“显示/隐藏搜索框”那颗按钮的显隐判定，收在这一处：
-   搜索框展开时让位（原有行为），再叠加“搜索按钮”开关（勾选＝允许显示）。
-   两行栏常显搜索框时按钮本来就不出现，所以开关和 1801 互不影响。 */
 function syncSearchBtn(){
 	try { buttons.ShowSearch.setVisibility(!!properties.showSearchBtn && g_searchbox.hide); } catch (eSSB) {}
 }
@@ -1189,12 +1080,10 @@ function adapt_buttons_to_layout(){
 	} else {
 		btn.height = btn.height_small;			
 	}	
-	/* 右侧 7 个功能键之间的间隔也跟着字形缩放：100% 为 5px，125% 约 6px */
 	try { tb_set_group_gap(additional_btns, tb_ui_px(5)); } catch(eTBGap) {}
 	if(layout_state.isEqual(1)) {
 		main_panel_btns.hide = true;
 		buttons.Fullscreen.setVisibility(false);
-		/* 迷你模式：Mini 槽位改为「恢复标准播放器」按钮（点击仍 toggleLayoutMode 回标准） */
 		buttons.Mini.setVisibility(true);
 		buttons.Mini.w = btn.width_window_restore_mini;
 		buttons.Mini.N_img = images.minimode_off_img;
@@ -1205,7 +1094,7 @@ function adapt_buttons_to_layout(){
 		buttons.ConfigLayout.setVisibility(false);		
 		buttons.NowPlaying.setVisibility(false);
 		buttons.RightSidebar.setVisibility(false);
-		buttons.ThemeSettings.setVisibility(false);   /* 迷你布局没有主区，主题设置按钮无意义 */
+		buttons.ThemeSettings.setVisibility(false);    
 		buttons.Settings.calculate_size = true;
 
 		g_searchbox.toggleVisibility(true);
@@ -1227,8 +1116,6 @@ function adapt_buttons_to_layout(){
 		window_btns.setBtnsHeight(btn.height_window_btns_mini);
 		buttons.Max.w = buttons.Reduce.w = btn.width_window_btns_mini;
 
-		/* 迷你播放器模式：主菜单按钮固定用常规形态（图标 + Foobar Eole 文字），
-		   不再跟随「显示·迷你主菜单按钮」缩成纯图标。 */
 		buttons.Settings.w = 41+buttons.Settings.N_img.Width+btn.padding[1]/2;
 		buttons.Settings.displayLabel(true);
 	} else {
@@ -1267,7 +1154,6 @@ function adapt_buttons_to_layout(){
 			buttons.NowPlaying.setVisibility(false);
 		else buttons.NowPlaying.setVisibility(true);
 
-		/* 主题设置按钮：与「设置... → 按钮...」里的同名勾选同源 */
 		if(!properties.showThemeSettingsBtn)
 			buttons.ThemeSettings.setVisibility(false);
 		else buttons.ThemeSettings.setVisibility(true);
@@ -1286,8 +1172,6 @@ function adapt_buttons_to_layout(){
 			buttons.Settings.displayLabel(true);
 		}
 		if (railTitleMode()) {
-			/* 第 4 种形态独立档位：按钮组 rail_btns 从结构上就没有四个主区入口，
-			   内距 / 窗口键高度按侧栏那两档（36 常规、50 4K）走。 */
 			if (rail_btns) rail_btns.setBtnsHeight(btn.height+4);
 			if (railWideNow()) {
 				topleft_btns.setPadding([0,18,0,14]);
@@ -1306,7 +1190,6 @@ function adapt_buttons_to_layout(){
 				additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns_compact));
 			}
 			try { rail_btns.x = 0; } catch (eRailX) {}
-			/* 按钮实例是共用的：这四个入口在其它组里也不该亮着，统一关掉 */
 			buttons.Library.setVisibility(false);
 			buttons.Playlists.setVisibility(false);
 			buttons.Artist_Bio.setVisibility(false);
@@ -1341,9 +1224,6 @@ function adapt_buttons_to_layout(){
 			window_btns.setBtnsHeight(btn.height_window_btns);
 			additional_btns.setBtnsWidth(tb_ui_px(btn.width_small_btns));
 		}
-		/* 右边界按按钮的实际可见性算：不显示搜索按钮时不能还按“框收起”的旧口径留位，
-		   否则框右边会空出约 30px；getWidth(true) 本身已排除不可见按钮。
-		   初始化早期 buttons 可能还没建，用 try 兜一下，取不到就按 0 算 */
 		var _showSearchW = 0;
 		try { if (buttons.ShowSearch.isVisible()) _showSearchW = buttons.ShowSearch.w + 5; } catch (eSSW) {}
 		cSearchBoxMainDark.marginRight = cSearchBoxMainLight.marginRight = 18 + additional_btns.getWidth(true) - _showSearchW;
@@ -1355,15 +1235,11 @@ function adapt_buttons_to_layout(){
 		main_panel_btns.txtYAdjust(compact_titlebar.isEqual(2)?0:1);
 		if(properties.toUpperCase) main_panel_btns.toUpperCase(true);
 		if(!properties.showPanelBtnText) main_panel_btns.displayLabel(false);
-		/* 从第 4 种形态退回老三种：把为侧栏藏掉的入口按钮按宽度规则放回来 */
 		if (!railTitleMode()) { try { set_main_btns_visibility(); } catch (eSMV) {} }
 	}
 	g_searchbox.adapt_look_to_layout();
 	if(!properties.show_visualization) buttons.Visualization.setVisibility(false);
 	g_panel.on_size_changed();
-	/* 按钮组一换位置，拖拽区（伪标题栏）和 Win11 最大化按钮命中区都跟着变，
-	   这在迷你/完整、侧栏折叠、紧凑标题栏切换时都可能不伴随窗口尺寸变化，
-	   所以在这里主动重注册一次（两个函数内部都按 key 去重，重复调用无成本）。 */
 	try { SetPseudoCaption(); } catch (ePCadp) {}
 	try { syncSnapArea(); } catch (eSNAadp) {}
 	tb_apply_glyphs();
@@ -1391,10 +1267,6 @@ function oPanel(name, firstPaintCallback){
 		}
 	};
 }
-/* Win11 Snap Layouts：把自绘最大化按钮的矩形注册成原生命中区（fb.Window.SetMaximizeButtonArea，面板客户区坐标）。
-   只注册命中区，绘制/点击仍走原按钮逻辑；坐标是当前面板客户区像素。
-   必须在 window_btns.draw 之后调用：JSButton.draw 会把实际位置写回 x/y。
-   矩形没变就不重复调接口，避免每帧重绘都注册一次。 */
 var g_snapAreaKey = null;
 function syncSnapArea(){
 	try {
@@ -1414,7 +1286,6 @@ function syncSnapArea(){
 
 function drawAllButtons(gr) {
 	if (railTitleMode()) {
-		/* 第 4 形态独立绘制：窗口键 + rail_btns，四个主区入口不在这个组里 */
 		try {
 			window_btns.draw(gr);
 			if (rail_btns) rail_btns.draw(gr);
@@ -1435,7 +1306,6 @@ function drawAllButtons(gr) {
 }
 
 function set_main_btns_visibility(){
-	/* 第 4 种形态：主区入口按钮固定不画（7 个入口都在左侧侧栏里） */
 	if (railTitleMode()) {
 		buttons.Playlists.setVisibility(false);
 		buttons.Artist_Bio.setVisibility(false);
@@ -1468,12 +1338,9 @@ function set_main_btns_visibility(){
 function on_size(w, h) {
     ww = Math.max(w,globalProperties.miniMode_minwidth);
     wh = h;
-	/* 最小化/恢复途中会收到退化尺寸（如 150x36、8x36），这时算按钮位置没有意义，
-	   而且会把尺寸记进 fullMode_savedwidth 之类的属性里。等真实尺寸再算。 */
 	try {
 		if (fb.Window.IsMinimized || w < 40 || h < 40) return;
 	} catch (eDeg) {}
-	/* 第 4 种形态是独立档位：按钮组换成 rail_btns，不再右移 */
 	if (railTitleMode()) {
 		try { rail_btns.x = 0; } catch (eRailShift) {}
 	}
@@ -1483,8 +1350,6 @@ function on_size(w, h) {
 		if(!fullscreen && mainWindowState==0) properties.fullMode_savedwidth=ww;
 		set_main_btns_visibility();
 	} else {
-		/* 迷你布局允许保持最大化：不再因窗口最大化而自动弹回标准布局；
-		   「恢复标准播放器」由 Mini 槽位按钮手动触发。 */
 	}
 	setMaxButton();
 	g_panel.on_size_changed();
@@ -1559,7 +1424,6 @@ function pseudoCaptionFollow(x, y){
 function SetPseudoCaption(){
 	g_pc_key = "";
 	if (railTitleMode()) {
-		/* 第 4 种形态：拖动区让出 rail_btns 的宽度 */
 		g_pc_zone = PC_ZONE_NONE;
 		if (g_searchbox && g_searchbox.hide) {
 			var railLeftW = 0, railRightW = 0;
@@ -1604,7 +1468,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则标题栏会残留上一帧按钮和文字 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -1615,7 +1478,6 @@ function on_paint(gr) {
 	} catch (eBGOwnTB) {}
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
-	/* 第 4 种形态：走紧凑栏同一套绘制（虚拟 compact=1/2），最后叠箭头与曲目信息 */
     drawAllButtons(gr);
 	g_panel.draw();
 
@@ -1624,8 +1486,6 @@ function on_paint(gr) {
 	}
 
 	if(layout_state.isEqual(0)){
-		/* 第 4 种形态：搜索框左边让出箭头位、右边界不动——宽度已在 on_size 里减掉，
-		   这里不能再额外加偏移，否则右边界会顶到窗口键 */
 		g_searchbox.draw(gr, ww - g_searchbox.w - cSearchBox.marginRight, cSearchBox.marginTop);
 	} else {
 		g_searchbox.draw(gr, cSearchBox.marginLeft, cSearchBox.marginTop);
@@ -1634,31 +1494,17 @@ function on_paint(gr) {
 	if (railTitleMode()) { try { railPaintExtras(gr); } catch (eRPE) {} }
 
 }
-/* ===== 模式 5：视频面板自动切换 =====
-   装了 foo_ui_webview2、布局里有 caption 为 "video" 的面板、且当前曲目是视频文件 → 自动进模式 5；
-   换到音频曲目或停止 → 回到进之前的模式。
-   用户手动把模式从 5 切走以后，本曲不再被拉回（见 onPanelSettingChanged）。
-   迷你布局、MilkDrop 全屏时不动作。没有 video 面板时模式 5 只手动进入，不再退化成歌词页。
-   曲目扩展名只认 Chromium 能解的容器：mp4 / m4v / mov / webm / ogv。
-   mkv、avi、ts 这类 web 端解不了，自动切过去只会得到一块黑屏，所以不触发。 */
 var MPV_VIDEO_EXT = ['mp4','m4v','mov','webm','ogv'];
-var mpvAutoPrev = -1;           /* 自动进入前的模式号；-1 = 当前不是自动进入的 */
+var mpvAutoPrev = -1;            
 var mpvAutoTimer = 0;
-var mdFullscreenHere = false;   /* 跟随 Eole_layout 的 MilkDrop 全屏广播 */
+var mdFullscreenHere = false;    
 
 function mpvPluginOn() {
 	try { return !!utils.CheckComponent('foo_ui_webview2', true); } catch(e) { return false; }
 }
-/* 布局里有没有那个视频面板：caption 固定为 "video"，不做候选名也不遍历兜底。
-   没有就不自动切，否则会把用户从正在看的界面上拉到一块空白上。 */
 function mpvPanelPresent() {
 	try { return !!window.GetPanel('video'); } catch(e) { return false; }
 }
-/* 布局里是否已有主题设置面板。
-   先按 caption 问一次；找不到就遍历子面板，用 PanelObject.Name / Text 兜底——
-   新建的面板 DUI 标题常常还停在插件默认名（"JS 分离器"），caption 对不上，
-   但 Name 会是 DefinePanel 里那个 ThemeSettings。
-   最后还有一条硬兜底：ThemeSettings 面板启动时会广播 ts_panel_ready。 */
 var g_themeSettingsReady = false;
 function themeSettingsPanelFind() {
 	try { var p = window.GetPanel('ThemeSettings'); if (p) return p; } catch(e) {}
@@ -1675,10 +1521,6 @@ function themeSettingsPanelFind() {
 	}
 	return null;
 }
-/* 同步握手：NotifyOthers 会同步调用其它面板的 on_notify_data。
-   先发 ts_panel_query，若 theme_settings.js 已加载，其处理器会立刻
-   回 ts_panel_ready 把 g_themeSettingsReady 置真——返回时状态已新。
-   专治"面板后加载错过自报信 / GetPanel 枚举看不见面板"两种情况。 */
 function themeSettingsHandshake() {
 	try { window.NotifyOthers('ts_panel_query', 1); } catch (eHandshake) {}
 }
@@ -1686,11 +1528,6 @@ function themeSettingsPanelOn() {
 	if (!g_themeSettingsReady) themeSettingsHandshake();
 	return !!themeSettingsPanelFind() || g_themeSettingsReady;
 }
-/* 打开主题设置面板（主区模式 6）。主菜单 id 10 与标题栏那个齿轮按钮共用这一处：
-   迷你布局没有主区，先切回完整布局；toggleLayoutMode 会改窗口尺寸，
-   所以要等一拍再切模式。 */
-/* 退出主题设置面板：回到进入前的主区模式；异常或首次使用回媒体库（模式 0）。
-   设置面板右上角的「退出设置」和标题栏按钮的二次点击共用这一处。 */
 function exitThemeSettingsPanel() {
 	var prev = 0;
 	try {
@@ -1702,7 +1539,6 @@ function exitThemeSettingsPanel() {
 }
 
 function openThemeSettingsPanel() {
-	/* 二次点击同一个入口 = 退出：已经停在模式 6 就直接回上一次的界面 */
 	try {
 		var nowMode = parseInt(main_panel_state.value);
 		if (isFinite(nowMode) && nowMode === 6) {
@@ -1710,8 +1546,6 @@ function openThemeSettingsPanel() {
 			return;
 		}
 	} catch(eTM) {}
-	/* 先记住当前主区模式，设置面板点「退出设置」时原路返回；
-	   已经就在模式 6 时不覆盖，免得把记忆写成 6 之后回不去 */
 	try {
 		var curMode = parseInt(main_panel_state.value);
 		if (isFinite(curMode) && curMode >= 0 && curMode <= 5) {
@@ -1747,21 +1581,17 @@ function mpvTrackIsVideo() {
 	return false;
 }
 function mpvAutoApply() {
-	if(layout_state.isEqual(1)) return;          /* 迷你布局：没有主区 */
-	if(mdFullscreenHere) return;                 /* MilkDrop 全屏：先别动 */
-	/* 没装 foo_ui_webview2、布局里没有 caption 为 video 的面板、或当前曲目不是视频
-	   → 退出自动进入的模式 5 */
+	if(layout_state.isEqual(1)) return;           
+	if(mdFullscreenHere) return;                  
 	if(!mpvPluginOn() || !mpvPanelPresent() || !mpvTrackIsVideo()) { mpvAutoLeave(); return; }
 	var mode = parseInt(main_panel_state.value);
 	if(!isFinite(mode)) mode = 0;
-	/* 正在主题设置页时不抢：用户主动停在这里，视频让它自己播 */
 	if(mode === 6) { mpvAutoLeave(); return; }
 	if(mode === 5 || mpvAutoPrev >= 0) return;
 	mpvAutoPrev = mode;
 	main_panel_state.setValue(5);
 	try { get_colors(); g_searchbox.adapt_look_to_layout(); } catch(e2) {}
 }
-/* 只在「本次模式 5 是自动进入的」情况下回退，用户手动选的模式 5 不受影响 */
 function mpvAutoLeave() {
 	if(mpvAutoPrev < 0) return;
 	var back = mpvAutoPrev;
@@ -1780,7 +1610,6 @@ function mpvAutoCancel() {
 	mpvAutoPrev = -1;
 	if(mpvAutoTimer) { clearTimeout(mpvAutoTimer); mpvAutoTimer = 0; }
 }
-/* pss_switch.js 的 setValue 钩子：用户把模式从 5 手动改走 → 本曲不再自动拉回 */
 function onPanelSettingChanged(name, value) {
 	if(name !== "main_panel_state") return;
 	if(Number(value) === 5) return;
@@ -1796,7 +1625,6 @@ function eval_caption_title(metadb){
 	if(metadb)
 		caption_title = fb.TitleFormat(lxFillFormat(properties.tracktitle_format)).EvalWithMetadb(metadb).replace(/\r?\n/gm, ' ');
 }
-/* 广播到了以后重算一次标题；洛雪元数据推送很密，100ms 合并一次重绘 */
 var lx_refresh_timer = 0;
 function lxRefresh() {
 	try { eval_caption_title(fb.GetNowPlaying()); } catch (e) { return; }
@@ -1815,7 +1643,6 @@ function on_playback_stop(reason) {
 	case 2: // starting_another (only called on user action, i.e. click on next button)
 		break;
 	};
-	/* 停止/播完时直接回退（reason 2 是「马上开始下一首」，交给 on_playback_new_track 判断） */
 	if(reason !== 2) { try { mpvAutoLeave(); } catch(eMpv) {} }
 	window.Repaint();
 }
@@ -1892,12 +1719,8 @@ function on_mouse_rbtn_up(x, y){
 			_menu.AppendMenuItem(MF_STRING, 2, "播放列表");
 			_menu.AppendMenuItem(MF_STRING, 3, "简介歌词");
 			if(properties.show_visualization) _menu.AppendMenuItem(MF_STRING, 4, "洛雪音源");
-			/* MilkDrop 主面板（模式 4）。单选标记分开处理：1~4 是连续的主区模式，
-			   8 在主菜单 id 里被 5/6/7（全屏、迷你、切回标准）隔开，塞不进同一个 radio 区间 */
 			_menu.AppendMenuItem(MF_STRING, 8, "可视效果");
-			/* 模式 5：固定显示「视频」，面板 caption 就是 video */
 			_menu.AppendMenuItem(MF_STRING, 9, "视频面板");
-			/* 模式 6：主题设置页。布局里还没加 ThemeSettings 元素时置灰，避免点进去只看到媒体库 */
 			_menu.AppendMenuItem(themeSettingsPanelOn() ? MF_STRING : MF_GRAYED, 10, "主题设置");
 			if(!themeSettingsPanelOn()) _menu.AppendMenuItem(MF_GRAYED, 0, "   （布局里还没有 ThemeSettings 面板）");
 			var _mpIdx = parseInt(main_panel_state.value);
@@ -1906,7 +1729,6 @@ function on_mouse_rbtn_up(x, y){
 			else if(_mpIdx === 4) _menu.CheckMenuItem(8, true);
 			else if(_mpIdx === 5) _menu.CheckMenuItem(9, true);
 			else _menu.CheckMenuItem(10, true);
-			/* 折叠侧边栏布局没有「迷你播放器」形态（侧栏只属于完整布局），置灰 */
 			_menu.AppendMenuItem(railTitleMode() ? MF_GRAYED : MF_STRING, 6, "迷你播放器");
 			if(g_uihacks.getFullscreenState())
 				_menu.AppendMenuItem(MF_STRING, 5, "退出全屏");
@@ -1948,7 +1770,6 @@ function on_mouse_rbtn_up(x, y){
 				get_colors();g_searchbox.adapt_look_to_layout();
                 break;
             case (idx == 10):
-				/* 主题设置页在主区里，迷你布局没有主区：与标题栏齿轮按钮同源 */
 				openThemeSettingsPanel();
                 break;
             case (idx == 5):
@@ -1975,22 +1796,15 @@ function on_mouse_rbtn_up(x, y){
             default:
 				return true;
         }
-        /* 设置…菜单里的开关改过了：让主题设置页重查一次缓存 */
         try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR1) {}
         _menu = undefined;
         return true;
 }
-/* ===== 窗口外观控制项：原生边框与标题栏 / 原生菜单栏 / 原生状态栏 =====
-   实现已下沉到 theme_common.js（chromeRead / chromeApply），
-   主题设置页与标题栏共用同一份逻辑和同一个配置文件。 */
 function draw_settings_menu(x,y){
         var _menu = window.CreatePopupMenu();
         var _menu_button = window.CreatePopupMenu();
         var idx;
 
-		/* 四种标题栏形态：前三种是原来的 0/1/2，第四种「折叠侧边栏」= 3。
-           四种之间可以随便切，切到 3 时布局会把 Sidebar 面板摆到左侧、标题栏变 40px；
-           切回 0/1/2 时布局把 Sidebar 收起来，完全回到原来的样子。 */
 		_menu.AppendMenuItem(MF_STRING, 1811, "标准两行标题栏");
 		_menu.AppendMenuItem(MF_STRING, 1812, "常规紧凑标题栏");
 		_menu.AppendMenuItem(MF_STRING, 1813, "加宽紧凑标题栏");
@@ -2000,8 +1814,6 @@ function draw_settings_menu(x,y){
 		if (tbMode === 3) _menu.CheckMenuItem(1815, true);
 		else _menu.CheckMenuRadioItem(1811, 1813, tbMode + 1811);
 		
-		/* 侧栏形态既有入口按钮没有、又有曲目信息，所以这两项在 rail 态要能点：
-		   真·紧凑 1/2 才置灰（那两种栏本来就不画曲目信息） */
 		var tbInfoGray = compact_titlebar.isActive() && layout_state.isEqual(0) && !railTitleMode();
 		_menu.AppendMenuItem(tbInfoGray?MF_GRAYED:MF_STRING, 1800, "标题栏显示曲目信息");
 		_menu.CheckMenuItem(1800, properties.tracktitle_ontop)
@@ -2031,7 +1843,6 @@ function draw_settings_menu(x,y){
 		_menu_button.CheckMenuItem(1804, properties.showFullscreenBtn);
 		_menu_button.AppendMenuItem(MF_STRING, 1814, "主题设置");
 		_menu_button.CheckMenuItem(1814, properties.showThemeSettingsBtn);
-		/* 框外搜索按钮：与“始终显示搜索框”分开，勾选＝显示那颗放大镜按钮 */
 		_menu_button.AppendMenuItem(MF_STRING, 1816, "搜索按钮");
 		_menu_button.CheckMenuItem(1816, properties.showSearchBtn);
 		_menu_button.AppendTo(_menu,MF_STRING, "按钮...");
@@ -2059,7 +1870,6 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示明暗切换按钮", properties.showLightswitchBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT) {}
 				break;
 			case (idx == 1804):
@@ -2067,7 +1877,6 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示全屏按钮", properties.showFullscreenBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT) {}
 				break;
 			case (idx == 1805):
@@ -2083,7 +1892,6 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示正在播放按钮", properties.showNowPlayingBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT) {}
 				break;
 			case (idx == 1814):
@@ -2094,7 +1902,6 @@ function draw_settings_menu(x,y){
 				try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT2) {}
 				break;
 			case (idx == 1816):
-				/* 只压框外那颗按钮，不动“始终显示搜索框”；框的显隐照旧由 1801 管 */
 				properties.showSearchBtn = !properties.showSearchBtn;
 				window.SetProperty("显示·搜索按钮", properties.showSearchBtn);
 				adapt_buttons_to_layout();
@@ -2108,7 +1915,6 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示右侧栏按钮", properties.showRightSidebarBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT) {}
 				break;
 			case (idx == 1808):
@@ -2116,7 +1922,6 @@ function draw_settings_menu(x,y){
 				window.SetProperty("显示·显示布局配置按钮", properties.showConfigLayoutBtn);
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eNRT) {}
 				break;				
 			case (idx == 1809):
@@ -2144,8 +1949,6 @@ function draw_settings_menu(x,y){
 				get_colors();
 				adapt_buttons_to_layout();
 				window.Repaint();
-				/* 模式切换后按钮组要等下一次 paint 才重建，延迟重算伪标题栏拖动区，
-				   否则紧凑模式下会残留上一模式的拖拽条盖住按钮。 */
 				window.SetTimeout(function () { try { SetPseudoCaption(); } catch (ePC) {} }, 200);
 				break;
 			case (idx == 1812):
@@ -2165,8 +1968,6 @@ function draw_settings_menu(x,y){
 				window.SetTimeout(function () { try { SetPseudoCaption(); } catch (ePC) {} }, 200);
 				break;
 			case (idx == 1815):
-				/* 第 4 种形态：先问布局有没有 Sidebar 面板。没有就别切，
-				   否则会切成一张标题栏 40px、左侧却空一块的布局。 */
 				if (railPanelQuery() === 0) {
 					try {
 						fb.ShowPopupMessage('这套布局里还没有 Sidebar 面板，暂时切不到「折叠侧边栏」形态。\n\n' +
@@ -2204,7 +2005,6 @@ function draw_settings_menu(x,y){
 				window.Repaint();
 				break;
 			case (idx == 1823):
-				/* 以上全隐藏：三项一起关，回到主题默认的无边框无菜单无状态栏 */
 				var _cs23 = chromeRead();
 				_cs23.frame = false;
 				_cs23.menu = false;
@@ -2221,7 +2021,6 @@ function draw_settings_menu(x,y){
 				properties.show_visualization = !properties.show_visualization;
 				window.SetProperty("属性·显示可视效果标签页", properties.show_visualization);
 				if(main_panel_state.isEqual(3)) main_panel_state.setValue(0);
-				/* 侧栏里的「洛雪音源」入口跟着这条属性走：广播一次，侧栏据此增删那一项 */
 				try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLXN) {}
 				get_colors();
 				adapt_buttons_to_layout();
@@ -2231,7 +2030,6 @@ function draw_settings_menu(x,y){
 				return true;
         }
 
-        /* 设置…菜单里的开关改过了：让主题设置页重查一次缓存 */
         try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch (eTR1) {}
         _menu = undefined;
 		_menu_button = undefined;
@@ -2320,15 +2118,12 @@ function draw_layout_menu(x,y){
 		basemenu.AppendMenuItem(MF_GRAYED, 0, "洛雪音源布局");
 		nowplaying.AppendTo(basemenu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(4)){
-		/* 模式 4（MilkDrop）：右栏开关、宽度调整与其它模式同款 */
 		basemenu.AppendMenuItem(MF_GRAYED, 0, "MilkDrop 布局");
 		nowplaying.AppendTo(basemenu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(5)){
-		/* 模式 5（视频）：同上，面板 caption 是 video */
 		basemenu.AppendMenuItem(MF_GRAYED, 0, "视频布局");
 		nowplaying.AppendTo(basemenu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(6)){
-		/* 模式 6（主题设置）：右栏照常保留 */
 		basemenu.AppendMenuItem(MF_GRAYED, 0, "主题设置布局");
 		nowplaying.AppendTo(basemenu,MF_STRING, "右侧播放列表");
 	}
@@ -2393,17 +2188,14 @@ function draw_layout_menu(x,y){
 		on_notify_data("visualization_dark_theme",properties.visualization_dark_theme);
         break;
 	case (idx == 4012):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(+1);
 		on_font_changed();
 		break;
 	case (idx == 4013):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(-1);
 		on_font_changed();
 		break;
 	case (idx == 4014):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(0);
 		on_font_changed();
 		break;
@@ -2557,7 +2349,6 @@ function draw_main_menu(x,y){
 	if(fb.IsPlaying) child7.AppendTo(basemenu, MF_STRING, "正在播放");
 
 	skin_settings_menu = window.CreatePopupMenu();
-	/* 全屏壁纸置顶（子菜单内容由 fwGetMenu() 内部即时重建） */
 	fwGetMenu().AppendTo(skin_settings_menu, MF_STRING, "全屏壁纸");
 	library_menu = window.CreatePopupMenu();
 	playlists_menu = window.CreatePopupMenu();
@@ -2631,15 +2422,12 @@ function draw_main_menu(x,y){
 		visu_menu.AppendTo(skin_settings_menu,MF_STRING, "面板布局");
 		nowplaying.AppendTo(visu_menu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(4)){
-		/* 模式 4（MilkDrop）：复用可视效果面板布局，右栏开关与深色开关同模式 3 */
 		visu_menu.AppendTo(skin_settings_menu,MF_STRING, "面板布局");
 		nowplaying.AppendTo(visu_menu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(5)){
-		/* 模式 5（视频）：复用可视效果面板布局与深色开关 */
 		visu_menu.AppendTo(skin_settings_menu,MF_STRING, "面板布局");
 		nowplaying.AppendTo(visu_menu,MF_STRING, "右侧播放列表");
 	} else if(main_panel_state.isEqual(6)){
-		/* 模式 6（主题设置）：复用可视效果面板布局与深色开关 */
 		visu_menu.AppendTo(skin_settings_menu,MF_STRING, "面板布局");
 		nowplaying.AppendTo(visu_menu,MF_STRING, "右侧播放列表");
 	}
@@ -2647,8 +2435,6 @@ function draw_main_menu(x,y){
 	font_size = window.CreatePopupMenu();
 	font_size.AppendTo(skin_settings_menu,MF_STRING, "字体大小");
 
-	/* 边框开关：原「设置...」菜单里的「边框控制项开关」整体挪到这里，
-	   放在「字体大小」下面；三个隐藏开关 + 一键全隐藏。边框统一由 uie_jsplitter 控制。 */
 	var chrome_menu = window.CreatePopupMenu();
 	var _cst = chromeRead();
 	var _cok = chromeAvailable();
@@ -2830,17 +2616,14 @@ function draw_main_menu(x,y){
 		toggleLayoutMode(0);get_colors();g_searchbox.adapt_look_to_layout();
 		break;
 	case (idx == 4012):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(+1);
 		on_font_changed();
 		break;
 	case (idx == 4013):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(-1);
 		on_font_changed();
 		break;
 	case (idx == 4014):
-		/* 与设置页按钮/滚轮同源，统一走 theme_common 的实现 */
 		tsFontStepGlobal(0);
 		on_font_changed();
 		break;
@@ -2881,7 +2664,6 @@ function draw_main_menu(x,y){
 		window.Repaint();
 		break;
 	case (idx == 4065):
-		/* 以上全隐藏：三项一起关 */
 		var _cm5 = chromeRead();
 		_cm5.frame = false;
 		_cm5.menu = false;
@@ -3079,8 +2861,6 @@ function on_focus(is_focused) {
 	g_searchbox.on_focus(is_focused)
 }
 function on_notify_data(name, info) {
-	/* 状态对象同步 + 本面板的收尾动作：
-	   紧凑标题栏 / 迷你控制栏 / 模式这类状态一变，按钮组、配色、拖动区都要重算 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try {
 			btn_initialized = false;
@@ -3090,23 +2870,17 @@ function on_notify_data(name, info) {
 			window.SetTimeout(function () { try { SetPseudoCaption(); } catch (eSynPC) {} }, 200);
 		} catch (eSyncTB) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
-	/* 布局回答「有没有 Sidebar 面板」：切第 4 种形态前用得到 */
 	if (name === 'rail_panel_answer') {
 		g_railPanelState = (info === true || String(info) === '1' || Number(info) === 1) ? 1 : 0;
 		return;
 	}
-	/* 侧栏问「洛雪音源入口要不要摆」：答案就是标题栏这条 show_visualization 属性 */
 	if (name === 'rail_lxbox_query') {
 		try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLXQ) {}
 		return;
 	}
-	/* Eole_layout 回答「这套布局是不是第 4 种（折叠侧边栏）」：
-	   是就整条自己画 40px 单行栏，不是就继续走原来的三形态，一行不动。 */
 	if (name === 'rail_answer') {
 		var railOn = (info === true || String(info) === '1' || Number(info) === 1);
-		/* 三态记忆：首帧 -1 时按第 4 形态画；布局明确回答 0 才退回原来三形态 */
 		var railAnswerNow = railOn ? 1 : 0;
 		var railAnswerChanged = (railAnswerNow !== g_railAnswer);
 		g_railAnswer = railAnswerNow;
@@ -3121,19 +2895,12 @@ function on_notify_data(name, info) {
 		}
 		return;
 	}
-	/* 主题设置面板点「退出设置」时来这里：模式记忆写在标题栏自己的面板属性里，
-	   设置面板用 window.GetProperty 读不到（属性是按面板隔离的），
-	   所以只能由标题栏按记忆值把主区模式切回去。 */
 	if (name === "ts_exit_theme_settings") {
 		try { exitThemeSettingsPanel(); } catch (eXTS) {}
 		return;
 	}
     switch(name) {
 		case "fw_theme_request": {
-			/* 简介 / Lxbox 这类外部面板启动时会来问一次当前深浅（它们读不到本主题的
-			   面板属性），回一条它们认识的广播；正常由 Eole_x64_layout 应这一声，
-			   这里只是布局脚本没跟上时的兜底。取值和 fw_isDark() 一致：
-			   有明确覆盖就用覆盖，否则看 fb2k 当前的界面底色。 */
 			var dReq = false;
 			try {
 				var vReq = Number(window.GetProperty(fwWallPropName(), -1));
@@ -3148,23 +2915,15 @@ function on_notify_data(name, info) {
 			reloadPanelSafe();
 		break;
 		case "ts_panel_ready":
-			/* 主题设置面板加载完成的自报信：caption 对不上时的硬兜底 */
 			g_themeSettingsReady = true;
 		break;
 		case "ts_lightswitch":
-			/* 主题设置页的「全局深色主题」开关：走和标题栏明暗按钮完全相同的
-			   Lightswitch(true, v) 分支——一次改四份深浅状态 + 壁纸深浅 + 广播。 */
 			Lightswitch(true, !!info);
 		break;
 		case "ts_info_get":
-			/* 主题设置页读取「封面、属性」三态：直接用本面板的 getTrackInfosState()，
-			   与「布局配置 → 右侧播放列表 → 封面、属性」菜单同源，不受各面板
-			   本地状态副本是否过期影响。 */
 			try { window.NotifyOthers("ts_info_state", getTrackInfosState()); } catch(eTIG) {}
 		break;
 		case "ts_info_set":
-			/* 写入同样走菜单用的 toggleTrackInfosState(false, v)：
-			   右栏隐藏时会先打开右栏（和菜单 202/203 分支一致），再设三态。 */
 			try {
 				var iv = parseInt(info, 10);
 				if (!isNaN(iv)) {
@@ -3174,7 +2933,7 @@ function on_notify_data(name, info) {
 				}
 			} catch(eTIS) {}
 		break;
-		case "ts_titlebar_get":			/* 主题设置页读取标题栏「设置...」菜单里的全部开关（同步应答） */
+		case "ts_titlebar_get":			 
 			try {
 				window.NotifyOthers("ts_titlebar_state", {
 					titleinfo: properties.tracktitle_ontop ? 1 : 0,
@@ -3195,7 +2954,6 @@ function on_notify_data(name, info) {
 			} catch(eTBG) {}
 		break;
 		case "ts_titlebar":
-			/* 主题设置页写入：逐项等价于「设置...」菜单里的对应命令 */
 			try {
 				var tbKey = (info && info.key) ? String(info.key) : "";
 				var tbVal = info ? info.value : 0;
@@ -3229,9 +2987,6 @@ function on_notify_data(name, info) {
 					window.SetProperty("启动时恢复面板状态(可视效果页除外)", properties.Remember_previous_state);
 					window.Repaint();
 				} else if (tbKey === "hide_lxbox") {
-					/* 与菜单 1901「洛雪音源」完全一致：
-					   关掉可视效果标签页时，若当前正停在洛雪音源模式（main_panel_state=3），
-					   必须立刻切走，否则要重启才会生效 */
 					properties.show_visualization = !tbVal;
 					window.SetProperty("属性·显示可视效果标签页", properties.show_visualization);
 					if (main_panel_state.isEqual(3)) main_panel_state.setValue(0);
@@ -3263,19 +3018,15 @@ function on_notify_data(name, info) {
 					window.SetProperty("显示·显示主题设置按钮", properties.showThemeSettingsBtn);
 					tbFlush();
 				} else if (tbKey === "btn_search") {
-					/* 主题设置页「标题栏按钮」里的搜索按钮：勾选＝显示，正语义，
-					   与菜单 1816 同源；框展开时仍自动让位 */
 					properties.showSearchBtn = !!tbVal;
 					window.SetProperty("显示·搜索按钮", properties.showSearchBtn);
 					syncSearchBtn();
 					tbFlush();
 				} else if (tbKey === "duifollow") {
-					/* 等价于全屏壁纸菜单 5301「监视DUI深浅色」 */
 					properties.darklayout_follow_cui = !!tbVal;
 					window.SetProperty("显示·深色布局跟随CUI", properties.darklayout_follow_cui);
 					on_colours_changed();
 				} else if (tbKey === "mainmode") {
-					/* 主题设置页切主区模式：等价于主菜单里的模式 1/2/3/4/8/9/10 */
 					var mm = parseInt(tbVal, 10);
 					if (mm >= 0 && mm <= 6) {
 						if (mm === 6 && layout_state.isEqual(1)) {
@@ -3289,16 +3040,9 @@ function on_notify_data(name, info) {
 						}
 					}
 				} else if (tbKey === "compacttitlebar") {
-					/* 标题栏形态（标准两行 / 常规紧凑 / 加宽紧凑 / 折叠侧边栏）：与菜单
-					   1811/1812/1813/1815 那一整套动作对齐 —— 状态文件已经由设置页的
-					   setValue 移好，这里只写本地 .value（再 setValue 会二次移动文件、
-					   还会把旧文件搬错）；顺便补上菜单里那几步：重建按钮、重算配色、
-					   重排布局、重设伪标题栏拖动区。 */
 					var cm = parseInt(tbVal, 10);
 					if (isNaN(cm) || cm < 0 || cm > 3) cm = 0;
 					if (cm === 3 && railPanelQuery() === 0) {
-						/* 选第 4 种但布局里没有 Sidebar：提示并把状态改回能用的形态，
-						   否则下次启动还停在 3、标题栏却是标准两行。 */
 						try {
 							fb.ShowPopupMessage('这套布局里还没有 Sidebar 面板，切不到「折叠侧边栏」形态。\n\n' +
 								'做法：在 DUI 里加一个 JSplitter，Name 填 Sidebar，脚本照 profile\\Eole\\面板列表.txt ' +
@@ -3316,7 +3060,6 @@ function on_notify_data(name, info) {
 					if (cm === 3) railAskState();
 					window.SetTimeout(function () { try { SetPseudoCaption(); } catch (ePCx) {} }, 200);
 				} else if (tbKey === "titleformat") {
-					/* 同菜单 1809：弹输入框改「标题栏曲目信息格式」 */
 					try {
 						var newfmt = utils.InputBox(window.ID,
 							"请输入标题格式化脚本。\n此处可使用完整的 foobar2000 标题格式化语法。\n\n有关 foobar 标题格式化的信息，请参阅 http://tinyurl.com/lwhay6f",
@@ -3329,8 +3072,6 @@ function on_notify_data(name, info) {
 					} catch (eTF) {}
 					window.Repaint();
 				}
-				/* 回广播一次：把「设置...」菜单的勾选状态推回主题设置页，
-                   避免设置页图标条与菜单勾选各显各的 */
 				try { window.NotifyOthers("ts_titlebar_refresh", 1); } catch(eTBR) {}
 			} catch(eTBS) {}
 		break;
@@ -3401,7 +3142,6 @@ function on_notify_data(name, info) {
 			mini_controlbar.value = info;
 		break;
 		case "ts_dpi_preset":
-			/* 设置页「屏幕显示」的适配倍率：标题栏字形按同一档位走 */
 			try {
 				var tsc = (info && Number(info.scale) > 0) ? Number(info.scale) : 1;
 				g_tb_scale = (tsc > 1) ? tsc : 1;
@@ -3458,14 +3198,12 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 		case "layout_state":
-			layout_state = info;
+			layout_state.value = info;
 			g_searchbox.adapt_look_to_layout();
 			get_colors()
 			window.Repaint();
 		break;
 		case "eole_set_layout":
-			/* 主题设置页请求切布局：迷你/完整要改窗口尺寸，只有标题栏能做。
-			   切迷你前先回媒体库，否则设置页会停在"主区不存在"的迷你布局里。 */
 			if(Number(info) === 1) {
 				try { main_panel_state.setValue(0); } catch(eSL0) {}
 				if(!layout_state.isEqual(1)) toggleLayoutMode(1);
@@ -3531,15 +3269,12 @@ function on_notify_data(name, info) {
 			}
 		break;
 		case "main_panel_state":
-			if(main_panel_state!=info) {
-				main_panel_state.value = info;
-				if(mpvAutoPrev >= 0 && Number(info) !== 5) mpvAutoCancel();
-				get_colors()
-				window.Repaint();
-			}
+			main_panel_state.value = info;
+			if(mpvAutoPrev >= 0 && Number(info) !== 5) mpvAutoCancel();
+			get_colors()
+			window.Repaint();
 		break;
 		case "milkdrop_fullscreen":
-			/* MilkDrop 全屏期间不抢主区；退出全屏后补一次判断 */
 			mdFullscreenHere = (info === true || Number(info) === 1);
 			if(mdFullscreenHere) mpvAutoCancel(); else mpvAutoSoon();
 		break;
@@ -3619,7 +3354,6 @@ oSearch = function() {
 	this.on_size = function() {
 		if(layout_state.isEqual(0) && compact_titlebar.isActive()){
 			var btns_width = ((properties.showLightswitchBtn)?buttons.Lightswitch.w:0) + ((properties.showConfigLayoutBtn)?buttons.ConfigLayout.w:0) + ((properties.showThemeSettingsBtn)?buttons.ThemeSettings.w:0) + ((properties.showRightSidebarBtn)?buttons.RightSidebar.w:0) + ((properties.showFullscreenBtn)?buttons.Fullscreen.w:0) + ((properties.showNowPlayingBtn)?buttons.NowPlaying.w:0);
-			/* 第 4 种形态：搜索框与紧凑栏同一公式，不再让出箭头位 */
 			this.setSize(ww - window_btns.getWidth() - buttons.Settings.w - 10 - btns_width, wh-cSearchBox.marginTop-cSearchBox.marginBottom, g_fsize);
 		} else if(layout_state.isEqual(0)){
 			this.setSize(cSearchBox.width, wh-cSearchBox.marginTop-cSearchBox.marginBottom, g_fsize);
@@ -3638,8 +3372,6 @@ oSearch = function() {
 			if(!properties.alwaysShowSearch) g_cursor.setCursor(IDC_ARROW,1);
 			this.clearInputbox(true);
 		}
-		/* 框展开时按钮本就该让位，再叠加“搜索按钮”开关（勾选＝显示）：
-		   显隐只在这里统一判一次，免得两处各写一份互相打架 */
 		syncSearchBtn();
 		if(compact_titlebar.isActive())	g_panel.on_size_changed();
 		set_main_btns_visibility();
@@ -3662,8 +3394,6 @@ oSearch = function() {
 							cSearchBox.marginRight = cSearchBoxCompact.marginRightBig;
 					else
 							cSearchBox.marginRight = cSearchBoxCompact.marginRightSmall;
-						/* 紧凑栏搜索框右边界跟窗口键实际总宽走：窗口键缩窄后，
-						   固定 185/198 会让搜索框向左多伸一截，左边退出图标压到全屏等按钮。 */
 						try {
 							var winW = window_btns.getWidth(true);
 							if(winW > 0) cSearchBox.marginRight = winW + 10;
@@ -3673,11 +3403,8 @@ oSearch = function() {
 				case (main_panel_state.isEqual(1) && properties.playlists_dark_theme):
 				case (main_panel_state.isEqual(2) && properties.bio_dark_theme):
 				case (main_panel_state.isEqual(3) && properties.visualization_dark_theme):
-				/* 模式 4（MilkDrop）搜索框与模式 3 同开关，不再强制深色 */
 				case (main_panel_state.isEqual(4) && properties.visualization_dark_theme):
-				/* 模式 5（视频）同上 */
 				case (main_panel_state.isEqual(5) && properties.visualization_dark_theme):
-				/* 模式 6（主题设置）同上 */
 				case (main_panel_state.isEqual(6) && properties.visualization_dark_theme):
 					for (var c in cSearchBoxMainDark)
 						if(cSearchBoxMainDark.hasOwnProperty(c))
@@ -3833,7 +3560,6 @@ oSearch = function() {
 		}
 	};
 	this.on_init = function() {
-		/* 输入文字从 min1 上调一档到 normal（与占位字同号），占位文字仍用 normal */
 		this.inputbox = new oInputbox(this.w, this.h, "", "点击输入搜索词...", colors.search_txt , 0, 0, colors.selected_bg, g_launchSearch, "g_searchbox", undefined, "g_font.normal", "g_font.normal");
         this.inputbox.autovalidation = properties.autosearch;
 		this.adapt_look_to_layout();
@@ -3967,8 +3693,6 @@ function draw_searchHistory_menu(x, y) {
 var fw_menu = null;
 
 function fwGetMenu() {
-    /* 每次右键都重建：image 里可能刚放了新图，缓存住菜单就永远看不到。
-       重建只是一次 Glob 加几十条 AppendMenuItem，代价可以忽略。 */
     fw_menu = null;
     try { build_fw_menu(); } catch (e) { fw_menu = null; }
     if (!fw_menu) { try { fw_menu = window.CreatePopupMenu(); } catch (e2) {} }
@@ -3994,7 +3718,6 @@ function build_fw_menu() {
 	var p = fw_imagePath();
 	src_menu.AppendMenuItem(MF_STRING, FW_ID_PICK, "选择图片");
 
-	/* 预置背景：image 下的图片直接列成子菜单，点一下就换 */
 	var presets = [];
 	try { presets = fw_presetFiles(); } catch (ePR) { presets = []; }
 	fw_presetCache = presets;
@@ -4030,8 +3753,6 @@ function build_fw_menu() {
 	blur_menu.AppendTo(fw_menu, MF_STRING, "模糊强度");
 
 	var mask_menu = window.CreatePopupMenu();
-	/* 与设置面板同源：读原始属性，不用 fw_maskAlpha()——后者在没有真实
-	   壁纸图时会把值折成 1/3，用它显示/加减会和设置面板的数值对不上。 */
 	var a = fw_maskRaw();
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_INC, "加深 +10");
 	mask_menu.AppendMenuItem(MF_STRING, FW_ID_MASK_DEC, "减淡 -10");
@@ -4072,9 +3793,6 @@ function fw_handle_menu(idx) {
 		case (idx == FW_ID_SRC1): window.SetProperty(FW_PROP_SOURCE, 1); dirty = true; break;
 		case (idx == FW_ID_SRC2): window.SetProperty(FW_PROP_SOURCE, 2); dirty = true; break;
 		case (idx == FW_ID_PICK): {
-			/* SMP / JSplitter 的 utils 里没有 OpenFileDialog：原来那句一调用就抛
-			   TypeError，又被下面的 catch 吞掉，所以点了菜单完全没有反应。
-			   这里改成输入框粘贴路径（同一主题里别处也这么用，API 稳）。 */
 			var cur0 = fw_imagePath();
 			var inp = null;
 			try {
@@ -4086,10 +3804,10 @@ function fw_handle_menu(idx) {
 					"  相对 profile  Eole\\image\\wall.jpg",
 					"全屏壁纸图片", cur0 || "", true);
 			} catch (eIB) { inp = null; }
-			if (inp === null || inp === undefined) break;                  /* 取消 */
+			if (inp === null || inp === undefined) break;                   
 			var pnew = String(inp).replace(/^\s+|\s+$/g, "").replace(/^"|"$/g, "");
-			if (pnew === cur0) break;                                      /* 没改 */
-			if (!pnew) { fw_setImagePath(""); dirty = true; break; }        /* 清空 = 回默认壁纸 */
+			if (pnew === cur0) break;                                       
+			if (!pnew) { fw_setImagePath(""); dirty = true; break; }         
 			var pabs = fw_absImagePath(pnew);
 			if (!pabs) {
 				fb.ShowPopupMessage("找不到这个图片文件：\n" + pnew +
@@ -4129,7 +3847,6 @@ function fw_handle_menu(idx) {
 			break;
 
 		default: {
-			/* 预置背景：ID 是基址 + 序号，序号对应 build 时的缓存顺序 */
 			if (idx >= FW_ID_PRESET_BASE && idx < FW_ID_PRESET_BASE + FW_PRESET_MAX) {
 				var pit = fw_presetCache[idx - FW_ID_PRESET_BASE];
 				if (pit && pit.path) {
@@ -4144,16 +3861,13 @@ function fw_handle_menu(idx) {
 	if (!dirty) return false;
 
 	if (dirty) { try { fw_cfgWrite(); } catch (eW) {} }
-	try { fw_publish(); } catch (eP) {}      /* 同步给设置面板等其他面板 */
+	try { fw_publish(); } catch (eP) {}       
 	try { window.NotifyOthers("fullscreenWallpaperRefit", true); } catch (e) {}
 	fw_setOn(fw_enabled());
 	window.Repaint();
 	return true;
 }
 function on_init(){
-	/* 启动时恢复上次的主区模式：0 媒体库 / 1 播放列表 / 2 简介歌词 / 3 洛雪音源可恢复；
-	   4 MilkDrop / 5 MPV / 6 主题设置属于可视效果或临时页，一律回落到 0。
-	   洛雪音源在「隐藏可视效果标签页」时也回落，否则会停在一个看不见的标签上。 */
 	if(properties.Remember_previous_state) {
 		if(main_panel_state.isEqual(4) || main_panel_state.isEqual(5) || main_panel_state.isEqual(6)
 			|| (main_panel_state.isEqual(3) && !properties.show_visualization)) {
@@ -4178,7 +3892,6 @@ function on_init(){
 	adapt_buttons_to_layout();
 	g_genre_cache = new oGenreCache();
 	g_genre_cache.build_from_library();
-	/* 窗口外观（边框/标题栏/菜单/状态栏）由「边框控制项」决定，启动时按共享配置恢复 */
 	chromeApply(chromeRead());
 	setTimeout(function () { chromeApply(chromeRead()); }, 600);
 	g_uihacks.setAeroEffect(2);
@@ -4204,9 +3917,7 @@ function on_init(){
 		}, 200);
 	}
 	setTimeout(on_colours_changed, 100);
-	/* 侧栏要按「显示可视效果标签页」决定要不要摆「洛雪音源」入口：先答一次问，再主动广播一次 */
 	try { window.NotifyOthers('rail_lxbox_visible', properties.show_visualization ? 1 : 0); } catch (eLX0) {}
-	/* 问一次「是不是第 4 种布局」：多问几拍，等布局把 Sidebar 面板和状态键都摆好 */
 	railAskState();
 	setTimeout(function () { railAskState(); }, 400);
 	setTimeout(function () { railAskState(); }, 1500);
@@ -4215,15 +3926,11 @@ function on_init(){
 		window.NotifyOthers("playlists_dark_theme", properties.playlists_dark_theme);
 		window.NotifyOthers("bio_dark_theme", properties.bio_dark_theme);
 		window.NotifyOthers("visualization_dark_theme", properties.visualization_dark_theme);
-		/* 这四项的共享状态文件只在“切换”时落盘，首次启动可能是旧值。
-		   主题设置页（模式 6）读状态文件显示开关，这里按标题栏的真实属性对齐一次。 */
 		try { darklib_state.setValue(properties.library_dark_theme ? 1 : 0, false); } catch (eDL) {}
 		try { darkplaylist_state.setValue(properties.playlists_dark_theme ? 1 : 0, false); } catch (eDP) {}
 		try { darkbio_state.setValue(properties.bio_dark_theme ? 1 : 0, false); } catch (eDB) {}
 		try { darklxbox_state.setValue(properties.visualization_dark_theme ? 1 : 0, false); } catch (eDV) {}
 	}, 800);
-	/* 启动时若已在播视频（程序关闭前在播、或命令行直接打开文件），自动进模式 5。
-	   开头会把 3/4/5 复位成 0，所以等布局摆完再判断。 */
 	setTimeout(function () {
 		try { mpvAutoApply(); } catch(eMpv) {}
 	}, 1200);
@@ -4231,8 +3938,6 @@ function on_init(){
 on_init();
 
 function on_colours_changed() {
-	/* fb2k 的界面深浅变了：之前明暗按钮写下的壁纸覆盖到此作废，
-	   重新交回 fw_isDarkRaw() 的自动判定（也就是"跟着 fb2k 走"）。 */
 	try { if (typeof fw_themeStale === 'function' && fw_themeStale()) fw_clearThemeDark(); } catch (eS) {}
 	if (!properties.darklayout_follow_cui) return;
     var col = (window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3);
@@ -4242,8 +3947,6 @@ function on_colours_changed() {
     var cuiDark = r + g + b < 383;
     if (cuiDark !== properties.darklayout) {
         Lightswitch(true);
-        /* Lightswitch 内部会按新的深浅再写一次覆盖，这里清掉，
-           让壁纸完全走回自动跟随，不留下"看起来像手动设置"的状态。 */
         try { if (typeof fw_clearThemeDark === 'function') fw_clearThemeDark(); } catch (eC) {}
         try { if (typeof fw_isDark === 'function') fw_isDark(true); } catch (eD) {}
     }

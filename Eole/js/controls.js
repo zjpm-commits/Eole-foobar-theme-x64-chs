@@ -1,7 +1,4 @@
-﻿/* 本面板使用 Direct2D 渲染：必须放在脚本第一行、任何 gdi.Font/gdi.Image 之前，
-   否则会混入 GDI+ 对象导致绘制失效。D2D 下 gdi.* 工厂自动产出 D2D 资源；
-   文本用 gr.DrawText（DirectWrite），颜色 alpha 直接生效——字形做悬停底色依赖这一点。 */
-window.DrawMode = 1;
+﻿window.DrawMode = 1;
 
 var colors = {};
 var properties = {
@@ -35,7 +32,7 @@ var properties = {
     visualization_dark_theme: window.GetProperty("可视化·深色主题", false),
 	playandrandom: window.GetProperty("全局·播放与随机",false),
     cursor_style: window.GetProperty("显示·滑块样式", 0),	//0 circle, 1 full disk, 2 full disk on hover
-	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
+	panelFontAdjustement: -1,      
 	volumeA1waysVisible: window.GetProperty("显示·始终显示音量条", false),
 	twoLinesDetails: window.GetProperty("显示·信息显示两行", false),
 	sliderSchemeFromCover: window.GetProperty("滑块·使用封面取色", false),
@@ -174,8 +171,6 @@ var hoovervolume=false;
 var g_pos_progress = 0;
 var g_length_progress = fb.PlaybackLength;
 var hooverprogress=false;
-// PATCH(perf): on_paint 每次记录进度条+时间文本所在横条的底边（顶边恒为 0），
-// on_playback_time 的每秒重绘按此脏矩形进行；未建立前回退整幅。
 var g_progress_band_bottom = 0;
 
 var time_font = null;
@@ -196,20 +191,11 @@ function calculate_progress_ellipse_vars(hover_state){
 	else progress_vars.ellipse_diameter=progress_vars.ellipse_diameter_start;
 	progress_vars.ellipse_margin_top=-Math.ceil(progress_vars.ellipse_diameter/2);
 }
-/* ---------------------------------------------------------------- 控制栏 PNG 倍率
-   适配倍率（100/125/150/175/200，自动时按 window.DPI）只改字号，位图图标原来不跟。
-   这里按同一倍率把控制栏 PNG 统一 Resize，并让按钮框、边距、滑块一起按比例走。
-   控制栏高度固定（普通 72 / 紧凑 54 / 迷你 43-51），所以倍率还要受“当前栏高能放下
-   41px 主按钮”约束，避免图标被面板裁掉。 */
 var g_ctl_scale = 1;
 var g_ctl_scale_forced = 0;
 try { g_ctl_scale_forced = Number(window.GetProperty("屏幕显示·控制栏倍率", 0)) || 0; } catch(eF0) { g_ctl_scale_forced = 0; }
-/* 传输键字符化：只替换 上一首 / 播放暂停 / 下一首 / 停止 四个主按钮。
-   Segoe Fluent Icons 未安装或缺字时仍走原来的 PNG，避免整排空白。 */
 var g_transport_glyph_ok = false;
 try { g_transport_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eTG) { g_transport_glyph_ok = false; }
-/* 按像素号缓存：主按钮 20px、迷你上一首/下一首 14px 会在同一帧里先后用到，
-   字体对象统一走 buttonGlyphFont 共享缓存，这里只保留字体是否可用的前置标志。 */
 var TRANSPORT_GLYPHS = {
 	prev: '\uE892',
 	next: '\uE893',
@@ -222,7 +208,6 @@ function transport_glyph_font(px){
 	var s = (typeof px === 'number' && px > 0) ? px : ctl_px(20);
 	return buttonGlyphFont(s);
 }
-/* 控制栏音量：与右侧功能键同一套 Segoe Fluent Icons，按音量档位换 speaker 字形 */
 var g_volume_glyph_ok = false;
 try { g_volume_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eVG) { g_volume_glyph_ok = false; }
 var VOLUME_GLYPHS = {
@@ -241,8 +226,6 @@ function volume_glyph_for_level(v){
 	if(v <= 0.65) return VOLUME_GLYPHS.one;
 	return VOLUME_GLYPHS.two;
 }
-/* 右侧功能键字符化：更多 / 均衡器 / 设备 / 打开 / 随机 / 乱序 / 电源计划 / 循环。
-   评级、音量保持原样。 */
 var g_right_glyph_ok = false;
 try { g_right_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRG) { g_right_glyph_ok = false; }
 var RIGHT_GLYPHS = {
@@ -263,8 +246,6 @@ function right_glyph_font(){
 	if(!g_right_glyph_ok) return null;
 	return buttonGlyphFont(ctl_px(20));
 }
-/* 评级：封面/TrackInfo 用五颗星，控制栏用一颗空心星 + 星内数字。
-   字形来自 Segoe Fluent Icons：E734 空心、E735 实心。 */
 var g_rating_glyph_ok = false;
 try { g_rating_glyph_ok = !!utils.CheckFont('Segoe Fluent Icons'); } catch(eRGK) { g_rating_glyph_ok = false; }
 var g_rating_num_fonts = {};
@@ -294,7 +275,6 @@ function rating_target_track(){
 function rating_button(){
 	try { return buttons_right ? buttons_right.Rating : null; } catch(e) { return null; }
 }
-/* 点击评级星：弹出原生 0–5 菜单，当前值打勾；选择后立即写入。 */
 function openRatingPopup(){
 	if(!properties.displayRating) return false;
 	var track = rating_target_track();
@@ -313,7 +293,6 @@ function openRatingPopup(){
 	var vw = window.Width;
 	var bx = (btn.x < 0) ? vw + btn.x : btn.x;
 	var pt = { x : bx + Math.floor(btn.w / 2), y : btn.y };
-	/* 部分 SMP 版本没有 MapPointToScreen，此时 TrackPopupMenu 直接接受面板相对坐标 */
 	if (typeof window.MapPointToScreen === 'function') {
 		try { window.MapPointToScreen(pt); } catch(eMPS) {}
 	}
@@ -343,7 +322,6 @@ function applyRatingValue(n){
 	try { setRatingBtn(track, g_rating); } catch(eRC) {}
 	try { window.NotifyOthers('rating_updated', track); } catch(eRV) {}
 	window.Repaint();
-	/* 数据库评级命令有时异步返回；稍后再按真实值校准一次，避免“点了没反应”。 */
 	setTimeout(function(){
 		try { if(track) { setRatingBtn(track); window.Repaint(); } } catch(eRW) {}
 	}, 350);
@@ -353,11 +331,8 @@ function ctl_ui_scale(){
 	var s = 1;
 	try {
 		if(g_ctl_scale_forced > 0) {
-			/* 设置页「屏幕显示」广播过倍率，本面板按存档值走（手动 200% 在 96 DPI 下也生效） */
 			s = g_ctl_scale_forced;
 		} else {
-			/* 没有广播过倍率时，优先按当前字号相对基准字号的比值反推：
-			   手动 200% / Ctrl+滚轮放大都能让图标跟着走，不依赖设置页再点一次。 */
 			var baseF = 0;
 			try { baseF = g_fsize - globalProperties.fontAdjustement - properties.panelFontAdjustement; } catch(eFB) { baseF = 0; }
 			if(baseF > 8 && g_fsize > baseF) {
@@ -374,38 +349,26 @@ function ctl_ui_scale(){
 		}
 	} catch(eS) { s = 1; }
 	if(!(s > 1)) s = 1;
-	/* 主按钮 41px，栏高减去上下各 3px 的呼吸位就是上限 */
 	var h = 72;
 	try { h = Number(window.Height) || 72; } catch(eH) {}
 	var limit = (h - 6) / 41;
 	if(limit < 1) limit = 1;
 	if(s > limit) s = limit;
-	/* 横向也要留出进度条：右侧按钮组、左侧播放组、时长文本都按 s 增长，
-	   窗口不够宽时宁可少放大，也不要把进度条挤没（至少留 140px）。 */
 	var w = 1000;
 	try { w = Number(window.Width) || 1000; } catch(eW) {}
-	var rightConst = 60 + (32 + 14) * 7 + (properties.volumeA1waysVisible ? (80 + 14 + 10) : 0);   /* 右边距 + 7 个图标步进 + 音量条 */
-	var leftConst  = 28 + 53 * 2 + 41 + 10 + 60 + 15;       /* 播放组 + 左时长 + 间距 */
+	var rightConst = 60 + (32 + 14) * 7 + (properties.volumeA1waysVisible ? (80 + 14 + 10) : 0);    
+	var leftConst  = 28 + 53 * 2 + 41 + 10 + 60 + 15;        
 	var wLimit = (w - 140) / (rightConst + leftConst);
 	if(wLimit < 1) wLimit = 1;
 	if(s > wLimit) s = wLimit;
-	/* 量化到 5% 一档，拖动窗口改宽度时不会每个像素都重建 80 张图 */
 	return Math.max(1, Math.round(s * 20) / 20);
 }
 function ctl_px(n){ return Math.round(n * g_ctl_scale); }
 
-/* 悬停提示：不改字形颜色，改为在按钮上垫一个半透明圆（hover / down 两档）。
-   圆用 Segoe Fluent Icons 的 CircleFill 字形（EA3B）画：本面板已是 D2D，gr.DrawText 走
-   DirectWrite，颜色里的 alpha 直接生效，字形自带灰度抗锯齿，边缘平滑。
-   圆的大小统一以上一首/下一首按钮（ctl_px(41)）为基准，右侧按钮区不再按自身 32px 算，
-   避免那一排的圆明显偏小；迷你栏（21px 小键）仍按自身尺寸，否则圆会撑出按钮。
-   圆用 DT_CENTER|DT_VCENTER 居中在按钮中心，绘制矩形放大到能容纳字形布局盒，防止被裁。
-   透明度参考 title_bar.js 的 titlebar_btn_hover_bg（深色 255/50，浅色 0/27），按下态再加一档。
-   只对 hover/down 生效，常态什么都不画，激活态继续靠字形颜色区分。 */
-var HOVER_CIRCLE_GLYPH = '\uEA3B';          /* CircleFill（EA3B）；E9A0 在字体里不存在，会画成方框 */
-var HOVER_CIRCLE_SCALE = 0.88;              /* 圆字号 = 基准短边 × 该系数，比图标大一圈 */
-var HOVER_CIRCLE_REF = 41;                  /* 基准短边 = 上一首/下一首按钮边长（设计像素） */
-var HOVER_CIRCLE_REF_MIN = 0.75;            /* 自身短边不足基准的该比例时按自身算（迷你栏 21px） */
+var HOVER_CIRCLE_GLYPH = '\uEA3B';           
+var HOVER_CIRCLE_SCALE = 0.88;               
+var HOVER_CIRCLE_REF = 41;                   
+var HOVER_CIRCLE_REF_MIN = 0.75;             
 function hover_circle_font(px){
 	if(!g_transport_glyph_ok) return null;
 	return buttonGlyphFont(px);
@@ -413,7 +376,6 @@ function hover_circle_font(px){
 function hover_circle_px(rc_w, rc_h){
 	var ref = ctl_px(HOVER_CIRCLE_REF);
 	var own = Math.min(rc_w, rc_h);
-	/* 小键（迷你栏 21px）按自身，正常按钮一律取基准，右侧按钮区因此与传输键同大 */
 	return (own < ref * HOVER_CIRCLE_REF_MIN ? own : ref) * HOVER_CIRCLE_SCALE;
 }
 function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
@@ -425,15 +387,11 @@ function draw_hover_circle(gr, btn, rc_x, rc_y, rc_w, rc_h){
 		col = properties.darklayout ? GetGrey(255, 80) : GetGrey(0, 45);
 	else
 		col = properties.darklayout ? GetGrey(255, 50) : GetGrey(0, 27);
-	/* 矩形只负责居中；放大到容得下字形布局盒，避免圆被按钮矩形裁掉上下边 */
 	var box = Math.ceil(Math.max(px * 1.6, rc_w, rc_h));
 	var cx = rc_x + rc_w / 2, cy = rc_y + rc_h / 2;
 	gr.DrawText(HOVER_CIRCLE_GLYPH, f, col, cx - box / 2, cy - box / 2, box, box,
 		DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
 }
-/* D2D 的 DrawText 会按矩形裁剪；标题/艺术家/时长这几行原先用 10px 高的矩形
-   （GDI 时代只是给 DT_CALCRECT 当占位，并不真正绘制），落绘制后高度不够会把字脚裁掉。
-   这里按字体实测行高给高度，顶边保持不变。 */
 function title_line_height(gr, txt, font){
 	var th = 0;
 	try { th = Number(gr.CalcTextHeight(txt, font)) || 0; } catch (eTLH) {}
@@ -443,7 +401,6 @@ function title_line_height(gr, txt, font){
 }
 function build_images(){
 	g_ctl_scale = ctl_ui_scale();
-	/* 滑块圆点/轨道厚度也跟着倍率走，否则大图标配细线 */
 	progress_vars.ellipse_diameter_start = progress_vars.ellipse_diameter = ctl_px(10);
 	progress_vars.ellipse_diameter_hover = ctl_px(15);
 	progress_vars.height = progress_vars.height_start = Math.max(2, ctl_px(2));
@@ -453,7 +410,6 @@ function build_images(){
 	progress_vars.ellipse_line_width = volume_vars.ellipse_line_width = Math.max(1, 1.55 * g_ctl_scale);
 	progress_vars.ellipse_margin_top = -Math.ceil(progress_vars.ellipse_diameter / 2);
 	volume_vars.ellipse_margin_top = -Math.ceil(volume_vars.ellipse_diameter / 2);
-	/* 传输键与音量键已全部字形化：不再加载 PNG，也不保留回退图。 */
 	play_img_hover = play_img = pause_img_hover = pause_img = null;
 	prev_img_hover = prev_img = next_img_hover = next_img = null;
 	stop_img_hover = stop_img = null;
@@ -465,7 +421,6 @@ function build_images(){
 	mute_img_hover = mute_img = volume_img_mini = volume_img_hover_mini = null;
 	mute_img_hover_mini = mute_img_mini = null;
 
-	/* 右侧功能键全部字形化：旧 PNG 只保留评级，不再加载兜底图。 */
 	repeat_img_hover = repeat_img = repeat_img_active = null;
 	repeat_all_hover = repeat_all = repeat_random_hover = repeat_random = null;
 	repeat_track_hover = repeat_track = null;
@@ -515,65 +470,10 @@ function build_images(){
 	build_buttons();
 	setSchedulerText();
 }
-var colors = {};
 
-/* 控制栏滑块封面取色：与频谱顶部单色相同，独立计算不依赖它，缓存按曲目封面身份失效。 */
 var g_sliderScheme = { key: "", color: 0, loaded: false };
-function ctlMixColor(c1, c2, t) {
-	c1 = c1 >>> 0; c2 = c2 >>> 0;
-	var r = Math.round(((c1 >> 16) & 0xff) + (((c2 >> 16) & 0xff) - ((c1 >> 16) & 0xff)) * t);
-	var g = Math.round(((c1 >> 8) & 0xff) + (((c2 >> 8) & 0xff) - ((c1 >> 8) & 0xff)) * t);
-	var b = Math.round((c1 & 0xff) + ((c2 & 0xff) - (c1 & 0xff)) * t);
-	return RGB(r, g, b);
-}
 function ctlCoverSchemeTop(img, dark) {
-	if (!isImage(img)) return 0;
-	var size = 15, sc = null;
-	try {
-		if (typeof img.GetThemeColourSchemeJSON === 'function') {
-			var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
-			if (cs && typeof cs === 'object') {
-				var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				if (((hl ^ bg) & 0xffffff) === 0)
-					hl = ctlMixColor(bg, dark ? 0xffffffff : 0xff000000, 0.35);
-				sc = { hl: hl >>> 0, bg: bg >>> 0 };
-			}
-		}
-	} catch (e1) {}
-	if (!sc) {
-		try {
-			if (typeof img.GetColourSchemeJSON === 'function') {
-				var arr = JSON.parse(img.GetColourSchemeJSON(size));
-				if (arr && arr.length) {
-					var hl2 = (arr[0].col >>> 0) & 0xffffff;
-					for (var ai = 0; ai < arr.length && ai < 8; ai++) {
-						var a0 = RGB2HSL(arr[ai].col >>> 0);
-						if (a0.L > 12 && a0.L < 92 && a0.S > 12) {
-							hl2 = (arr[ai].col >>> 0) & 0xffffff;
-							break;
-						}
-					}
-					hl2 |= 0xff000000;
-					var bg2 = ctlMixColor(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
-					sc = { hl: hl2 >>> 0, bg: bg2 >>> 0 };
-				}
-			}
-		} catch (e2) {}
-	}
-	if (!sc) return 0;
-	var th = RGB2HSL(sc.hl);
-	var hh = th.H, topS = th.S, topL = th.L;
-	if (topS < 10) topS = 0;
-	else topS = Math.min(100, Math.max(45, topS));
-	if (dark) {
-		if (topL < 58) topL = 58;
-		if (topL > 95) topL = 95;
-	} else {
-		if (topL > 42) topL = 42;
-		if (topL < 8) topL = 8;
-	}
-	return HSL2RGB(hh, topS, topL);
+	return coverSchemeTop(img, dark);
 }
 function ctlSliderSchemeColor() {
 	if (!properties.sliderSchemeFromCover) return 0;
@@ -611,7 +511,6 @@ function get_colors(){
 			case 4:
 			case 5:
 			case 6:
-				/* 模式 4（MilkDrop）/ 模式 5（MPV 视频）/ 模式 6（主题设置）控制栏与模式 3 共用「可视化·深色主题」 */
 				properties.darklayout = properties.visualization_dark_theme || (globalProperties.colorsMainPanel!=0 && globalProperties.colorsMainPanel!=1 && globalProperties.colorsMainPanel!=2);
 			break;
 		}
@@ -619,7 +518,7 @@ function get_colors(){
 	get_colors_global();
 	if(properties.darklayout) {
 		colors.slidersOn=GetGrey(255);
-		colors.slidersOff=GetGrey(255,102); /* 40% 白：255 × 0.40 */
+		colors.slidersOff=GetGrey(255,102);  
 		colors.ellipse_inner=GetGrey(0,20);
 		colors.line_top_light = GetGrey(255,20);
 		colors.line_top_dark = GetGrey(200);
@@ -629,7 +528,7 @@ function get_colors(){
         colors.normal_txt_secondary = GetGrey(192);
 	} else {
 		colors.slidersOn=GetGrey(30);
-		colors.slidersOff=GetGrey(30,82); /* 32% 深灰：255 × 0.32 */
+		colors.slidersOff=GetGrey(30,82);  
 		colors.ellipse_inner=GetGrey(255);
 		colors.line_top_light = GetGrey(255,20)
 		colors.line_top_dark = GetGrey(215);
@@ -660,12 +559,9 @@ function adapt_display_to_layout(new_track){
 		buttons.Prev.changeState(ButtonStates.hide);
 		buttons.Next.changeState(ButtonStates.hide);
 		buttons.Stop.changeState(ButtonStates.hide);
-		/* 字体先定下来，后面量时长文本宽度才准（原来是先算边距、再赋字体） */
 		font_adjusted = g_font.normal;
 		font_adjusted_italic = g_font.normal;
 		time_font = g_font.plus1;
-		/* 紧凑布局里时长文本贴在进度条左右两端，必须按实际字号留位；
-		   Pause 键钉在面板右端，总时长不能压到它身上 */
 		var pause_zone = Math.max(0, button_right_m - ctl_px(7));
 		if(properties.showTrackInfo) {
 			global_top_m=2;
@@ -687,7 +583,6 @@ function adapt_display_to_layout(new_track){
 			buttons.Pause.y = global_top_m;
 			time_margin_top = 2;
 			progress_margin_top = global_top_m+ctl_px(20);
-			/* 左边：已播时长 + 15px 间距 + 4px 安全位；右边：总时长 + 间距 + Pause 占位 */
 			progress_margin_left = Math.max(ctl_px(60), get_time_elapsed_width() + ctl_px(15) + ctl_px(4));
 			progress_margin_right = Math.max(button_right_m + ctl_px(38), ctl_px(15) + get_time_total_width() + ctl_px(4) + pause_zone);
 			volume_vars.margin_top = global_top_m+ctl_px(20);
@@ -699,7 +594,6 @@ function adapt_display_to_layout(new_track){
 			buttons_mini.Prev.x = ctl_px(27);
 			buttons_mini.Next.x = -ctl_px(77);
 		}
-		/* 窄窗口兜底：两边同比例收，宁可时长贴边，也不让进度条变负 */
 		var roomLimit = Math.max(ctl_px(120), window.Width - ctl_px(80));
 		if(progress_margin_left + progress_margin_right > roomLimit){
 			var k = roomLimit / (progress_margin_left + progress_margin_right);
@@ -717,7 +611,6 @@ function adapt_display_to_layout(new_track){
 		}
 
 		hideProgressWhenVolumeChange = false;
-		/* 先按当前右边距/显隐重排按钮，后面的进度条与音量条都以重排后的坐标为准 */
 		layout_right_buttons();
 		if(mini_controlbar.isActive()) {
 			font_adjusted = g_font.plus1;
@@ -764,7 +657,6 @@ function adapt_display_to_layout(new_track){
 				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding-ctl_px(5);
 			}
 			progress_margin_left = button_left_m + ctl_px(180) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0);
-			/* 进度条右端（含总时长文本）停在音量按钮左侧，留 6px 间距 */
 			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(6);
 		} else {
 			if(mini_controlbar.isActive()) {
@@ -789,7 +681,6 @@ function adapt_display_to_layout(new_track){
 			}
 
 			progress_margin_left = button_left_m + ctl_px(201) + ((properties.displayStop && fb.IsPlaying)?buttons.Stop.w+ctl_px(4):0)+(!mini_controlbar.isActive()?ctl_px(12):0);
-			/* 左侧时长文本按实际字号占位：不够宽就把进度条整体右推，别压到下一首/停止按钮 */
 			var left_btns_right = button_left_m + button_sep_value*((properties.displayStop && fb.IsPlaying)?3:2) + buttons.Next.w;
 			var need_left = left_btns_right + ctl_px(4) + get_time_elapsed_width() + ctl_px(15);
 			if(progress_margin_left < need_left) progress_margin_left = need_left;
@@ -803,7 +694,6 @@ function adapt_display_to_layout(new_track){
 				volume_vars.width = ctl_px(80);
 				volume_vars.margin_left = window.Width+buttons_right.Volume.x+button_width+button_padding;
 			}
-			/* 单行信息时总时长文本画在进度条右端 +15，文本尾距音量图标留 4px */
 			progress_margin_right = -1*buttons_right.Volume.x + ctl_px(19) + get_time_total_width();
 
 		}
@@ -812,9 +702,6 @@ function adapt_display_to_layout(new_track){
 function on_font_changed() {
 	g_panel.on_font_changed()
 }
-/* 桌面歌词开关：ESLyric 没有对外查询接口，只能走主菜单里的勾选项。
-   中文汉化不同版本把 View 译成「视图」或「查看」，这里按顺序探一次，
-   命中的那条返回 true，避免把同一个勾选切两次。 */
 function toggleDesktopLyric(){
 	var paths = [
 		"视图/ESLyric/显示桌面歌词",
@@ -834,7 +721,6 @@ function toggleDesktopLyric(){
 	window.Repaint();
 }
 function build_buttons(){
-	/* 先按当前倍率把公共尺寸定下来，下面所有按钮都用这套值 */
 	mini_btns.button_width = ctl_px(20);
 	mini_btns.button_left_m = ctl_px(20);
 	mini_btns.button_top_m = ctl_px(8);
@@ -886,7 +772,6 @@ function build_buttons(){
 			g_tooltip.Deactivate();
 		},false,stop_img,stop_img_hover)
 	}
-	/* 四个主传输键挂字符标记；Pause 同时挂 play/pause 两枚，绘制时按播放状态切换 */
 	buttons.Prev.transportGlyph = TRANSPORT_GLYPHS.prev;
 	buttons.Pause.transportGlyph = TRANSPORT_GLYPHS.play;
 	buttons.Pause.transportGlyphPause = TRANSPORT_GLYPHS.pause;
@@ -903,9 +788,6 @@ function build_buttons(){
 		},false,mini_next_img,mini_next_img_hover)
 
 	}
-	/* 迷你上一首/下一首同样字形化：21px 小按键用 14px 字形，
-	   原来的 PNG 已在 build_images 里置空，不挂字形就会画出空图报错。
-	   码位单独指定（E76B / E76C，Chevron 形），不影响主按钮的 E892 / E893 */
 	buttons_mini.Prev.transportGlyph = '\uE76B';
 	buttons_mini.Next.transportGlyph = '\uE76C';
 	buttons_mini.Prev.transportGlyphSize = ctl_px(21);
@@ -987,7 +869,6 @@ function build_buttons(){
 			fb.VolumeMute();
 		},false,volume1_img,volume1_img_hover),
 	}
-	/* 右侧功能键挂 Segoe 字形；评级、音量不动 */
 	buttons_right.More.buttonGlyph = RIGHT_GLYPHS.more;
 	buttons_right.Equalizer.buttonGlyph = RIGHT_GLYPHS.equalizer;
 	buttons_right.Device.buttonGlyph = RIGHT_GLYPHS.device;
@@ -1033,14 +914,8 @@ function build_buttons(){
 	if(typeof g_rating !== 'undefined') setRatingBtn();
 }
 
-/* 右侧按钮组每次都从右边缘基准重排：
-   顺序（从右往左）More → … → 循环 → 音量，音量始终是最左的一个，落在总时长右侧。
-   音量条常显时再把音量按钮左移一个固定条宽，音量条就夹在音量按钮与循环按钮之间。
-   这里不做累加，on_size / 字号切换反复调用也不会漂移。 */
 function layout_right_buttons(){
 	var step = button_width + button_padding;
-	/* 从左到右：音量 → 评级 → 循环 → 乱序 → … → 更多。
-	   评级紧贴循环模式按钮左侧；仍按右边缘锚定，窗口缩放不会漂。 */
 	var order = ["More", "Scheduler", "Equalizer", "Device", "Open", "DesktopLyric", "playRandom", "Shuffle", "Repeat", "Rating", "Volume"];
 	var idx = 0;
 	for (var oi = 0; oi < order.length; oi++) {
@@ -1053,7 +928,6 @@ function layout_right_buttons(){
 	}
 }
 
-/* 时长文本的实际占位宽度：跟着字号走，缩放后不再按固定 40px 估算 */
 var g_time_w_cache = {}, g_time_w_key = "";
 function measure_time_width(sample){
 	var f = time_font ? time_font : g_font.plus2;
@@ -1074,7 +948,6 @@ function get_time_total_width(){ return measure_time_width("00:00:00"); }
 function get_time_elapsed_width(){ return measure_time_width(properties.remaining_time ? "00:00:00" : "-00:00:00"); }
 
 var g_cur_metadb_for_text = null;
-/* 广播到了以后重算控件上那两行 */
 function lxRefresh() {
 	try { get_text(g_cur_metadb_for_text || fb.GetNowPlaying()); window.Repaint(); } catch (e) { }
 }
@@ -1092,7 +965,6 @@ function get_text(metadb) {
 		if(properties.custom_firstRow=="") {
 			var infos = properties.default_firstRow.Eval();
 			infos = infos.replace(/\r?\n/gm, ' ').split(" ^^ ");
-			/* 流播项没有标签：用洛雪广播来的歌手 / 歌名顶上 */
 			var _lxi = lxInfoOf(metadb);
 			if (_lxi) {
 				if (_lxi.title) infos[1] = _lxi.title;
@@ -1116,7 +988,6 @@ function get_text(metadb) {
 			if(!mini_controlbar.isActive() && properties.twoLinesDetails) g_text_second_line = properties.tf_custom_secondRow.Eval();
 		}
 		if(TimeTotal=="直播中") {
-			/* 有广播值时不要拿 RawPath（那条一长串直链）去顶 */
 			var _lxi2 = lxInfoOf(metadb);
 			if(!mini_controlbar.isActive() && properties.twoLinesDetails)
 				g_text_second_line = _lxi2 ? (_lxi2.album || '') : metadb.RawPath;
@@ -1145,7 +1016,6 @@ function setRatingBtn(metadb,new_rating){
 		if(isNaN(rv)) rv = 0;
 		rv = Math.max(0, Math.min(5, Math.round(rv)));
 		g_rating = rv;
-		/* 评级按钮走字形绘制（ratingGlyph），不再需要 0–5 的 PNG 图像 */
 	} else {
 		g_rating = 0;
 	}
@@ -1190,10 +1060,8 @@ function on_size(w, h) {
     ww = Math.max(w,globalProperties.miniMode_minwidth-50);
     wh = h;
 
-	/* 尺寸/缩放变化后先整套重排，再算进度条与音量条，避免沿用旧坐标造成重叠 */
 	var sNow = ctl_ui_scale();
 	if(Math.abs(sNow - g_ctl_scale) > 0.001) {
-		/* 控制栏高度/窗口宽度变了，图标/按钮的倍率上限也变，整批重建 */
 		build_images();
 	}
 	adapt_display_to_layout();
@@ -1221,8 +1089,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底。本面板的绘制全是半透明叠色，背景若由宿主透过来，
-	   一滚动就会把上一帧的内容留在下面（文字重影、黑底）。 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -1243,9 +1109,6 @@ function on_paint(gr) {
 	} else {
 		var margin_top_adapted = progress_margin_top;
 	}
-	// PATCH(perf): 进度条(±游标9px)、曲目信息两行文本(最多第二行+16+10)、
-	// 右侧时间文本(高40)全部落在 margin_top_adapted 上下 ~46px 内；
-	// 负向文本边距最远到 y≈0，故顶边取 0。
 	g_progress_band_bottom = margin_top_adapted + 46;
     
 	if(ww_progress > 0 && !(hideProgressWhenVolumeChange && VolumeSliderActive)) {
@@ -1299,7 +1162,6 @@ function on_paint(gr) {
 
 		} else if(!is_over_panel || layout_state.isEqual(0)) {
 			var elapsed_w = get_time_elapsed_width();
-			/* 时长文字以进度条中线为准垂直居中，字号/DPI 放大后不再往下坠 */
 			var time_box_top = margin_top_adapted + 1 + time_margin_top - 20;
 			if(properties.remaining_time)  {
 				gr.DrawText(TimeElapsed, time_font, colors.normal_txt, progress_margin_left-ctl_px(15)-elapsed_w, time_box_top, elapsed_w, 40, DT_RIGHT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
@@ -1414,9 +1276,9 @@ function on_mouse_lbtn_down(x,y,m){
 
 	//Time Display
     if (is_hover_time_elapsed(x,y) && TimeTotalSeconds!="直播中") {
-        window.SetProperty("显示剩余时间",!properties.remaining_time);
-        window.NotifyOthers("remaingingToggle",properties.remaining_time);
 		properties.remaining_time=!properties.remaining_time;
+        window.SetProperty("显示剩余时间", properties.remaining_time);
+        window.NotifyOthers("remainingToggle", properties.remaining_time);
 		evalTimeDisplayed('',true);
         window.Repaint();
     }
@@ -1739,8 +1601,6 @@ function on_playback_time(time) {
 	evalTimeDisplayed(time,false);
     if (!progress_vars.drag) {
         if (g_length_progress > 0) g_pos_progress = Math.round(ww_progress * time / g_length_progress);
-        // PATCH(perf): 每秒变化的只有进度条+时间文本横条，按脏矩形重绘；
-        // band 尚未建立(on_paint 未跑过)时回退整幅。
         if (g_progress_band_bottom > 0 && ww > 0) window.RepaintRect(0, 0, ww, g_progress_band_bottom);
         else window.Repaint();
     }
@@ -2028,8 +1888,6 @@ function on_key_down(vkey) {
 		break;
 	};
 }
-/* 主动把整份状态推给主题设置页（菜单勾选、设置页写入，两边都靠它对齐）。
-   不走 refresh 往返，直接推 payload，少一层嵌套通知，最稳。 */
 function pushControlStateNow() {
 	try {
 		window.NotifyOthers("ts_control_state", {
@@ -2053,7 +1911,6 @@ function pushControlStateNow() {
 }
 
 function on_notify_data(name, info) {
-	/* 状态对象同步 + 本面板的收尾动作：迷你控制栏 / 布局切换后按钮与进度条要重排 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try {
 			build_buttons();
@@ -2062,7 +1919,6 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		} catch (eSyncCT) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
@@ -2077,10 +1933,6 @@ function on_notify_data(name, info) {
 		break;
 		case "showtrackinfo_big":
 		case "showtrackinfo_small":
-			/* 曲目详情显示开关（进度条上方那行歌名）：别的面板改了状态文件后
-			   本面板要跟着更新。注意 NotifyOthers 不回送自身，本地这个
-			   oPanelSetting 的 .value 还是旧值，必须用通知带过来的 info，
-			   顺手把本地 .value 同步（不能走 setValue，否则会再广播一轮）。 */
 			try {
 				if (name === "showtrackinfo_big") showtrackinfo_big.value = info ? 1 : 0;
 				else showtrackinfo_small.value = info ? 1 : 0;
@@ -2092,8 +1944,6 @@ function on_notify_data(name, info) {
 			window.Repaint();
 			break;
 		case "mini_controlbar":
-			/* 控制栏高度（迷你 / 加宽）：同步本地 .value 再整套重算，
-			   否则按钮的 y 坐标还用旧布局，图标会偏上/不居中。 */
 			try { mini_controlbar.value = info ? 1 : 0; } catch(eMC) {}
 			build_buttons();
 			get_colors();
@@ -2101,7 +1951,7 @@ function on_notify_data(name, info) {
 			on_size(window.Width, window.Height);
 			window.Repaint();
 			break;
-		case "ts_control_get":			/* 主题设置页读取本面板的曲目详情 / 音量条 / 滑块样式（同步应答） */
+		case "ts_control_get":			 
 
 			try {
 				window.NotifyOthers("ts_control_state", {
@@ -2124,12 +1974,10 @@ function on_notify_data(name, info) {
 			} catch(eTG) {}
 		break;
 		case "ts_control":
-			/* 主题设置页写入：等价于右键菜单里对应的命令 */
 			try {
 				var tcKey = (info && info.key) ? String(info.key) : "";
 				var tcVal = info ? info.value : 0;
 				if (tcKey === "trackinfo") {
-					/* 与右键「曲目详情」3015 同源：按布局选 big / small 那份状态 */
 					var tiOn = !!tcVal;
 					if (layout_state.isEqual(0)) showtrackinfo_big.setValue(tiOn ? 1 : 0);
 					else showtrackinfo_small.setValue(tiOn ? 1 : 0);
@@ -2184,7 +2032,6 @@ function on_notify_data(name, info) {
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 回广播一次：让主题设置页把快照拉齐（右键菜单与本面板状态永远同源） */
 				try { window.NotifyOthers("ts_control_refresh", 1); } catch(eTSR) {}
 			} catch(eTS) {}
 		break;
@@ -2268,7 +2115,6 @@ function on_notify_data(name, info) {
 			}
 		break;
 		case "ts_dpi_preset":
-			/* 设置页「屏幕显示」广播的适配倍率（手动 200% / 自动 DPI 都走这里） */
 			try {
 				var sc = (info && Number(info.scale) > 0) ? Number(info.scale) : 1;
 				g_ctl_scale_forced = sc;
@@ -2367,11 +2213,9 @@ function on_notify_data(name, info) {
 			window.Repaint();
 		break;
 	   case "main_panel_state":
-			if(main_panel_state!=info) {
-				main_panel_state.value = info;
-				get_colors();
-				window.Repaint();
-			}
+			main_panel_state.value = info;
+			get_colors();
+			window.Repaint();
 		break;
 	   case "schedulerState":
 			setScheduler(info,true);
@@ -2385,7 +2229,8 @@ function on_notify_data(name, info) {
 			reloadPanelSafe();
 		break;
 	   case "hereIsGenreList":
-			g_genre_cache=JSON_parse(info);
+			var genreParsed = JSON_parse(info);
+			if (genreParsed) g_genre_cache = genreParsed;
 		break;
 	   case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
@@ -2943,7 +2788,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4018):
@@ -2953,7 +2797,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4019):
@@ -2963,7 +2806,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4020):
@@ -2973,7 +2815,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4021):
@@ -2983,7 +2824,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4022):
@@ -2993,7 +2833,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4023):
@@ -3003,7 +2842,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 4025):
@@ -3022,7 +2860,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;		
             case (idx == 4016):
@@ -3032,7 +2869,6 @@ function moreMenu(x, y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 100):
@@ -3383,7 +3219,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3029):
@@ -3393,7 +3228,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;					
             case (idx == 3018):
@@ -3403,7 +3237,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3019):
@@ -3413,7 +3246,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3020):
@@ -3423,7 +3255,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3021):
@@ -3433,7 +3264,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3022):
@@ -3443,7 +3273,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3023):
@@ -3453,7 +3282,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3033):
@@ -3515,7 +3343,6 @@ function draw_settings_menu(x,y){
 				adapt_display_to_layout();
 				on_size(window.Width, window.Height);
 				window.Repaint();
-				/* 菜单里改了按钮显隐：广播一次，让主题设置页即时对齐 */
 				 pushControlStateNow();
                 break;
             case (idx == 3041):
@@ -3573,7 +3400,6 @@ function draw_settings_menu(x,y){
 				return true;
         }
 
-        /* 右键菜单里的设置项改过了：通知主题设置页重查一次缓存 */
         try { window.NotifyOthers("ts_control_refresh", 1); } catch (eTRC) {}
         _menu = undefined;
 		_menu_track_infos = undefined;
@@ -3624,7 +3450,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 		else var real_x_position = +this.x;
 
         if (this.state == ButtonStates.hide || this.hide) return;
-        /* 控制栏评级：一颗空心星，星内显示 0–5；点击弹横向五星。 */
         if(this.ratingGlyph){
             var rgf = rating_glyph_font(ctl_px(21));
             if(!rgf) return;
@@ -3746,7 +3571,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 			case ButtonStates.hide:
 				return;
         }
-        /* 音量键：字形化，字体缺失则留空，不回退 PNG */
         if(this.text == "音量"){
 			var vgf = volume_glyph_font();
 			if(!vgf) return;
@@ -3759,13 +3583,11 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				return;
 			}
         }
-        /* 四个主传输键：字形化，字体缺失则留空，不回退 PNG */
         if(this.transportGlyph){
 			var tgf = transport_glyph_font(this.transportGlyphSize);
 			if(!tgf) return;
 			if(tgf){
 				var tg = this.transportGlyph;
-				/* Pause 按钮按当前播放状态切 play / pause 两枚字形 */
 				if(this.text == "播放"){
 					tg = (!fb.IsPaused && fb.IsPlaying) ? this.transportGlyphPause : this.transportGlyph;
 				}
@@ -3776,7 +3598,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				return;
 			}
         }
-        /* 右侧已确认的功能键：Segoe 字形；乱序用灰度区分开/关 */
         if(this.buttonGlyph){
 			var rgf = right_glyph_font();
 			if(!rgf) return;
@@ -3789,7 +3610,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 					rcol = shuffle_on ? colors.normal_txt : colors.normal_txt_secondary;
 				}
 				if(this.text == "循环"){
-					/* 三态：关闭 F5E7 / 全部 E8EE / 单曲 E8ED；随机与关闭共用“关闭”形，靠乱序键表达 */
 					var po = plman.PlaybackOrder;
 					if(po == 2) this.buttonGlyph = RIGHT_GLYPHS.repeatOne;
 					else if(po == 1 || po == 4 || (po == 0 && properties.playandrandom)) this.buttonGlyph = RIGHT_GLYPHS.repeatAll;
@@ -3798,7 +3618,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 					rcol = repeat_on ? colors.normal_txt : colors.normal_txt_secondary;
 				}
 				if(this.text == "桌面歌词"){
-					/* 桌面歌词没有可查询的对外状态，按按钮点过的本地状态点亮 */
 					rcol = properties.desktopLyricOn ? colors.normal_txt : colors.normal_txt_secondary;
 				}
 				gr.DrawText(this.buttonGlyph, rgf, rcol, real_x_position, this.y, this.w, this.h,
@@ -3806,7 +3625,6 @@ function SimpleButton(x, y, w, h, text, tooltip_text, fonDown, fonUp, fonDbleCli
 				return;
 			}
         }
-        /* 兜底：图标资源缺失（PNG 已字形化置空）时留空，别拿 null 去取 Width 崩面板 */
         if(!b_img) return;
         switch (this.state) {
 			case ButtonStates.normal:

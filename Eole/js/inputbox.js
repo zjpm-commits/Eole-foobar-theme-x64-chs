@@ -1,6 +1,4 @@
-﻿// *****************************************************************************************************************************************
-// INPUT BOX by Br3tt aka Falstaff (c)2013-2015
-// *****************************************************************************************************************************************
+﻿// INPUT BOX by Br3tt aka Falstaff (c)2013-2015
 
 cInputbox = {
 	temp_gr: gdi.CreateImage(1, 1).GetGraphics(),
@@ -88,20 +86,10 @@ oInputbox = function (w, h, default_text, empty_text, textcolor, backcolor, bord
             this.select = true;
             this.CalcText();
             if(this.SelBegin<this.SelEnd) {
-                if(this.SelBegin<this.offset) {
-                    var px1 = this.x;
-                } else {
-                    var px1 = this.x + this.GetCx(this.SelBegin);
-                }
                 var px1 = this.GetCx(this.SelBegin);
                 var px2 = this.GetCx(this.SelEnd);
                 this.text_selected = this.text.substring(this.SelBegin, this.SelEnd);
             } else {
-                if(this.SelEnd<this.offset) {
-                    var px1 = this.x;
-                } else {
-                    var px1 = this.x - this.GetCx(this.SelBegin);
-                }
                 var px2 = this.GetCx(this.SelBegin);
                 var px1 = this.GetCx(this.SelEnd);
                 this.text_selected = this.text.substring(this.SelEnd, this.SelBegin);

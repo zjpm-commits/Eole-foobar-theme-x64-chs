@@ -1,1 +1,0 @@
-﻿include(fb.FoobarPath + 'profile\\Lxbox\\main.js');

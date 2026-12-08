@@ -1,6 +1,6 @@
 ﻿var colors = {};
 var properties = {
-	panelName: 'coverpanel',
+	panelName: 'trackinfo',
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
 	showVisualization: window.GetProperty("显示可视化", true),
 	innerCircle: window.GetProperty("显示内圈", true),
@@ -26,7 +26,7 @@ var properties = {
 	coverNoPadding : window.GetProperty("显示·封面无留白", true),
 	disableCoverCache : window.GetProperty("显示·禁用封面缓存", false),
 	rawBitmap: false,
-	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
+	panelFontAdjustement: -1,      
 	showInfos:true,
 }
 if(properties.single_click_action>1) properties.single_click_action=1;
@@ -311,7 +311,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则曲目信息会叠在上一帧残留上 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -484,7 +483,6 @@ function on_playback_start() {
 	if(properties.showSpectrum && fb.IsPlaying && !fb.IsPaused) tiSpecStart();
 }
 
-/* 广播到了以后，把「正在播放」这一块重算一遍 */
 function lxRefresh() {
 	try { if (g_infos && g_infos.getTrackInfos) g_infos.getTrackInfos(); } catch (e) { }
 }
@@ -972,15 +970,12 @@ function setDarkLayout(){
 				properties.darklayout = properties.visualization_dark_theme;
 			break;
 			case 4:
-				/* 模式 4 主区是 MilkDrop 黑画面，右栏曲目信息跟模式 3 一样走可视化深色主题 */
 				properties.darklayout = properties.visualization_dark_theme;
 			break;
 			case 5:
-				/* 模式 5（视频）同上 */
 				properties.darklayout = properties.visualization_dark_theme;
 			break;
 			case 6:
-				/* 模式 6（主题设置）同上 */
 				properties.darklayout = properties.visualization_dark_theme;
 			break;
 		}
@@ -1001,19 +996,13 @@ function on_layout_change() {
 	adaptButtons();
 }
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "lx_cover_ready":
 		case "lx_cover_path":
-			/* Lxbox 把流播封面挂到了播放项的 metadb handle 上，这里直接吃图。
-			   不走 get_albumArt_async，免得被本地封面缓存和 metadb.Compare 早退挡住；
-			   顺带把图写进 g_image_cache，后续 getArtwork 早退也有图可用。 */
 			try {
 				var lxPath = (typeof info === "string") ? info : ((info && info.path) || "");
 				var lxImg = lxPath ? gdi.Image(String(lxPath)) : null;
@@ -1262,7 +1251,8 @@ function on_notify_data(name, info) {
 			reloadPanelSafe();
 		break;
 		case "hereIsGenreList":
-			g_genre_cache=JSON_parse(info);
+			var genreParsed = JSON_parse(info);
+			if (genreParsed) g_genre_cache = genreParsed;
 		break;
 		case "giveMeGenreList":
 			if(!g_genre_cache.isEmpty()){
@@ -1440,7 +1430,6 @@ function oInfos() {
 		} else {
 			var defaultinfos = g_tfo.defaultinfos.EvalWithMetadb(this.metadb);
 			defaultinfos = defaultinfos.replace(/\r?\n/gm, ' ').split(" ^^ ");
-			/* 流播项没有标签：用洛雪广播来的歌手 / 歌名顶上 */
 			var _lxi = lxInfoOf(this.metadb);
 			if (_lxi) {
 				if (_lxi.title) defaultinfos[1] = _lxi.title;
@@ -1899,7 +1888,6 @@ function on_mouse_wheel(step, stepstrait, delta){
 		g_infos.cycle_infos();
 	}
 }
-var colors = {};
 function get_colors(){
 	get_colors_global();
 	if(properties.darklayout) {
@@ -1996,7 +1984,6 @@ function on_init(){
 	if(fb.IsPlaying && !fb.IsPaused && properties.showSpectrum) tiSpecStart();
 }
 
-/* ===================== 曲目信息频谱（移植自 lyrics_title.js） ===================== */
 var TI_SPEC_N = 2048;
 var TI_SPEC_FMIN = 30, TI_SPEC_FMAX = 16000;
 var TI_SPEC_MAXBARS = 96;
@@ -2046,40 +2033,9 @@ function tiSpecMixColour(c1, c2, t) {
 	return (0xff000000 | (r << 16) | (g << 8) | b) >>> 0;
 }
 function tiSpecCoverScheme(img) {
-	if (!img) return null;
-	var size = 15;
 	var dark = true;
 	try { if (typeof fw_isDark === 'function') dark = !!fw_isDark(); } catch (eD) {}
-	try {
-		if (typeof img.GetThemeColourSchemeJSON === 'function') {
-			var cs = JSON.parse(img.GetThemeColourSchemeJSON(size));
-			if (cs && typeof cs === 'object' && Object.keys(cs).length) {
-				var bg = ((cs.backgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				var hl = ((cs.playingBackgroundColor >>> 0) & 0xffffff) | 0xff000000;
-				if (((hl ^ bg) & 0xffffff) === 0)
-					hl = tiSpecMixColour(bg, dark ? 0xffffffff : 0xff000000, 0.35);
-				return { hl: hl >>> 0, bg: bg >>> 0 };
-			}
-		}
-	} catch (e1) {}
-	try {
-		if (typeof img.GetColourSchemeJSON === 'function') {
-			var arr = JSON.parse(img.GetColourSchemeJSON(size));
-			if (arr && arr.length) {
-				var hl2 = (arr[0].col >>> 0) & 0xffffff;
-				for (var ai = 0; ai < arr.length && ai < 8; ai++) {
-					var a0 = tiSpecRGB2HSL(arr[ai].col >>> 0);
-					if (a0[2] > 0.12 && a0[2] < 0.92 && a0[1] > 0.12) {
-						hl2 = (arr[ai].col >>> 0) & 0xffffff; break;
-					}
-				}
-				hl2 |= 0xff000000;
-				var bg2 = tiSpecMixColour(hl2 >>> 0, dark ? 0xff000000 : 0xffffffff, 0.62);
-				return { hl: hl2 >>> 0, bg: bg2 >>> 0 };
-			}
-		}
-	} catch (e2) {}
-	return null;
+	return coverSchemeExtract(img, dark);
 }
 function tiSpecCoverRequest(force) {
 	if (!tiSpec) return;
@@ -2400,7 +2356,6 @@ function tiSpecTick() {
 		tiSpec.lastTick = now;
 		if (dt < 0.002) dt = 0.002; else if (dt > 0.25) dt = 0.25;
 		tiSpec.ok = tiSpecGrab();
-		/* 封面取色可能晚于面板初始化；低频补一次，避免一直用主题色。 */
 		tiSpecCover.poll++;
 		if (tiSpecCover.poll >= 30) { tiSpecCover.poll = 0; tiSpecCoverRequest(false); }
 		var cnt = tiSpecBarCount();

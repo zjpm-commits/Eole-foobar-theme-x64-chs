@@ -27,7 +27,7 @@
     showPlaylistIcons: window.GetProperty("属性·播放列表名前显示图标", true),
     sortAlphabetically: window.GetProperty("属性·播放列表按字母排序", false),	
     filtred_playlist_idx: window.GetProperty("属性·筛选结果播放列表索引", 0),	
-	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
+	panelFontAdjustement: -1,      
 	emphasisOnActive: false,
 	newly_added : "最近添加",
 	history : "历史记录",
@@ -119,18 +119,9 @@ timers = {
 	sendManagerHeight:false
 };
 
-/* =====================================================================
-   播放列表虚拟分组
-   - pmGroups: [{ id, name, collapsed }]
-   - pmGroupMap: { playlistGUID : groupId }
-   只改"显示层"，不动 plman 的物理顺序（拖拽入组时才会顺带移动播放列表）。
-   持久化用面板属性，键 "分组·数据"，存 JSON。
-   ===================================================================== */
 var pmGroups = [];
 var pmGroupMap = {};
 var pmGroupsLoaded = false;
-/* Ctrl+滚轮改的是全局 fontAdjustement，g_fsize 随之变化。
-   以「当前字号 - 调整量」为基准，让字形和文字同步放大/缩小。 */
 function pmUiScale() {
 	var adj = Number(globalProperties.fontAdjustement || 0);
 	var base = g_fsize - adj;
@@ -145,10 +136,8 @@ function get_pm_mdl2_font() {
 	return buttonGlyphFont(size);
 }
 
-/* 播放列表行图标：PNG -> Segoe Fluent Icons
-   保留 27×25 布局盒，行内文字起点不变。 */
 var PM_ICON_GLYPHS = {
-	icon_normal_pl: 0xE8FD,//媒体库视图
+	icon_normal_pl: 0xE8FD,
 	icon_normal_pl_sel: 0xE8FD,
 	icon_normal_pl_playing: 0xE90B,
 	icon_normal_pl_playing_sel: 0xE90B,
@@ -224,7 +213,6 @@ function pmGroupNameTaken(name) {
 	}
 	return false;
 }
-/* 组内成员：按 plman 物理顺序返回索引 */
 function pmGroupMembers(gid) {
 	var arr = [];
 	for(var i = 0; i < plman.PlaylistCount; i++) {
@@ -232,14 +220,12 @@ function pmGroupMembers(gid) {
 	}
 	return arr;
 }
-/* MovePlaylist 会改变索引，用 GUID 重新定位（不依赖 plman.GetPlaylistIndex） */
 function pmFindPlaylistIndexByGuid(guid) {
 	for(var i = 0; i < plman.PlaylistCount; i++) {
 		if(plman.GetGUID(i) === guid) return i;
 	}
 	return -1;
 }
-/* 清掉已消失播放列表留下的映射；空组保留但不再显示成员 */
 function pmSanitizeGroups() {
 	var alive = {};
 	for(var i = 0; i < plman.PlaylistCount; i++) alive[plman.GetGUID(i)] = true;
@@ -276,7 +262,6 @@ function pmToggleCollapsed(gid) {
 	var g = pmFindGroup(gid);
 	if(g) { g.collapsed = !g.collapsed; pmSaveGroups(); }
 }
-/* 把一组播放列表移入分组：写映射；若传了目标索引，顺带把物理位置挪到一起 */
 function pmMoveIntoGroup(rowIdxList, gid) {
 	var moved = false;
 	for(var i = 0; i < rowIdxList.length; i++) {
@@ -417,7 +402,6 @@ oFilterBox = function() {
 		var gb;
         var w = Math.round(18 * g_zoom_percent / 100);
 
-		// 搜索图标改为字形，按钮只保留 27×25 的透明点击区
 		this.images.search_icon = gdi.CreateImage(27, 25);
 		this.search_bt = new button(this.images.search_icon, this.images.search_icon, this.images.search_icon,"search_bt", "筛选播放列表");
 
@@ -1072,7 +1056,6 @@ oBrowser = function(name) {
 			return 0;
 		}		
 		g_avoid_on_playlists_changed = true;
-		/* 只排序真实播放列表行；组头（idx=-1）不参与，否则 MovePlaylist(-1) 会崩 */
 		var real_rows = [];
 		for(var s = 0; s < this.rows.length; s++) {
 			var sr = this.rows[s];
@@ -1103,9 +1086,8 @@ oBrowser = function(name) {
 			rowId++;
 		}
 
-        /* 第一遍：按物理顺序收集「组块」的可见成员和散项 */
         var blockMembers = {};   // gid -> [idx...]
-        var blockMatch = {};     // gid -> bool（组名本身是否命中筛选）
+        var blockMatch = {};
         var loose = [];
         var i, name, gid;
         for(var g = 0; g < pmGroups.length; g++) {
@@ -1125,7 +1107,6 @@ oBrowser = function(name) {
             }
         }
 
-        /* 第二遍：输出。组头插在「该组第一个可见成员」的位置；折叠组不输出成员。 */
         var emitted = {};
         var loose_set = {};
         for(var l = 0; l < loose.length; l++) loose_set[loose[l]] = true;
@@ -1143,7 +1124,6 @@ oBrowser = function(name) {
                 header.groupId = grp.id;
                 header.isExpanded = !grp.collapsed;
                 header.groupTrackCount = 0;
-                /* 曲数按整组统计（折叠时也要显示） */
                 var all_members = pmGroupMembers(gid);
                 for(var am = 0; am < all_members.length; am++) {
                     header.groupTrackCount += plman.PlaylistItemCount(all_members[am]);
@@ -1168,7 +1148,6 @@ oBrowser = function(name) {
                 rowId++;
             }
         }
-        /* 空组（没有任何成员）也要有组头，否则新建分组后看不见 */
         for(var eg = 0; eg < pmGroups.length; eg++) {
             var egid = pmGroups[eg].id;
             if(emitted[egid]) continue;
@@ -1268,10 +1247,8 @@ oBrowser = function(name) {
 		if(!fb.IsPlaying) this.PlayingPlaylist = -1;
 		this.PlayingPlaylist = this.getRowIdFromIdx(plman.PlayingPlaylist);
 	};
-	/* 分组头：固定行高，左侧三角 + 名称 + 右侧组内合计曲数 */
 	this.drawGroupHeader = function(gr, ax, ay, aw, ah, i) {
 		var row = this.rows[i];
-		/* 分组头也画左侧 hover 竖线：条件与普通列表行完全一致 */
 		if((((g_rightClickedIndex > -1 && g_rightClickedIndex == i) || i == this.activeRow) && !(this.scrollbar.cursorDrag || this.scrollbar.cursorHover) && !g_dragndrop_status && !(cPlaylistManager.drag_clicked && cPlaylistManager.drag_source_id!=i)) || (cPlaylistManager.drag_clicked && cPlaylistManager.drag_source_id==i && !g_dragndrop_status)) {
 			gr.FillSolidRect(ax, ay, colors.width_marker_hover_item, ah, colors.marker_hover_item);
 		}
@@ -1279,7 +1256,6 @@ oBrowser = function(name) {
 		var tri = row.isExpanded ? "\uE8C4" : "\uE92F";
 		var f = get_pm_mdl2_font();
 		var tri_x = ax + this.paddingLeft + 2;
-		/* 箭头盒子跟随字号缩放，文字起点也按盒子推进 */
 		var tri_box = Math.max(14, Math.round(20 * pmUiScale()));
 		var tx = ax + this.paddingLeft + tri_box + 8;
 		if(f) {
@@ -1325,9 +1301,7 @@ oBrowser = function(name) {
                             this.drawGroupHeader(gr, ax, ay, aw, ah, i);
                             continue;
                         }
-                        // =========
                         // row bg
-                        // =========
 						if(i % 2 == 0 && properties.drawAlternateBG && !(this.rows[i].idx == plman.ActivePlaylist)) {
 							gr.FillSolidRect(ax, ay, aw, ah, colors.alternate_row);
 						};
@@ -1384,9 +1358,7 @@ oBrowser = function(name) {
                             };
                         };
 
-                        // =====
                         // text
-                        // =====
                         if(ay >= (0 - ah) && ay < this.y + this.h) {
 
 							if(fb.IsPlaying && (this.rows[i].idx == plman.PlayingPlaylist || (this.rows[i].idx == properties.filtred_playlist_idx && properties.filtred_playlist_idx>-1 && plman.PlayingPlaylist==this.filter_results)) && this.rows[i].idx>=0) {
@@ -1554,7 +1526,6 @@ oBrowser = function(name) {
 					if(!cTouch.down && !timers.mouseDown && this.ishover && this.activeRow > -1 && Math.abs(scroll - scroll_) < 2) {
 						window.NotifyOthers("g_avoid_on_focus_change",true);
 						this.selectedRow = this.activeRow;
-						/* 分组头：单击折叠 / 展开（整行重新铺一遍，行数会变） */
 						if(this.rows[this.activeRow].isGroup) {
 							var pause_gid = this.rows[this.activeRow].groupId;
 							pmToggleCollapsed(pause_gid);
@@ -1620,7 +1591,6 @@ oBrowser = function(name) {
                             var src_row = this.rows[cPlaylistManager.drag_source_id];
                             var tgt_row = this.rows[cPlaylistManager.drag_target_id];
                             if(src_row && src_row.idx >= 0 && !src_row.isGroup && !tgt_row) {
-                                /* 拖到列表末尾的空白区：直接挪到最后一个物理位置 */
                                 var src_guid_end = plman.GetGUID(src_row.idx);
                                 plman.MovePlaylist(src_row.idx, plman.PlaylistCount - 1);
                                 var end_idx = pmFindPlaylistIndexByGuid(src_guid_end);
@@ -1630,7 +1600,6 @@ oBrowser = function(name) {
                             } else if(src_row && tgt_row && !src_row.isGroup && src_row.idx >= 0) {
                                 var src_guid = plman.GetGUID(src_row.idx);
                                 if(tgt_row.isGroup) {
-                                    /* 拖到组头：挪到该组最后一个成员之后，并归入该组 */
                                     var members_g = pmGroupMembers(tgt_row.groupId);
                                     if(members_g.length) {
                                         plman.MovePlaylist(src_row.idx, members_g[members_g.length - 1] + 1);
@@ -1937,7 +1906,6 @@ oBrowser = function(name) {
         scroll_prev = scroll;
     }
 
-	/* 分组头专属右键菜单 */
 	this.group_context_menu = function(x, y, id) {
 		var MF_SEPARATOR = 0x00000800;
 		var MF_STRING = 0x00000000;
@@ -1968,7 +1936,6 @@ oBrowser = function(name) {
 				} catch(eR) {}
 				break;
 			case (idx == 302): {
-				/* 与「删除此播放列表」用同一个确认对话框（HtmlDialog），确认后才删 */
 				var del_grp = grp;
 				var mgr_self = this;
 				var group_delete_confirmation = function(status, confirmed) {
@@ -2051,7 +2018,6 @@ oBrowser = function(name) {
         _menu.AppendMenuItem(MF_SEPARATOR, 0, "");
         _menu.AppendMenuItem(MF_STRING, 2, "加载播放列表");
 
-        /* 分组操作 */
         var _toGroup = window.CreatePopupMenu();
         var member_gid = (!add_mode && this.rows[id]) ? this.rows[id].groupId : null;
         var group_cnt = 0;
@@ -2193,9 +2159,6 @@ oBrowser = function(name) {
             break;
         case (idx==207):
             var total = plman.PlaylistCount;
-            /* 数据库模式：%rating% 是 foo_playcount 的查询字段，自动列表合法。
-               文件标签模式：$meta(rating) 是 TitleFormat 函数，自动列表只认查询语法，
-               以前直接报“无效过滤器表达式”。改成本地筛出曲目建普通列表（星级降序）。 */
             if (!globalProperties.use_ratings_file_tags) {
                 plman.CreateAutoPlaylist(total, properties.top_rated, "%rating% GREATER 1 SORT DESCENDING BY %rating%", "", 1);
             } else {
@@ -2404,7 +2367,6 @@ var repaint_main = true, repaint_main1 = true, repaint_main2 = true;
 var window_visible = false;
 var scroll_ = 0, scroll = 0, scroll_prev = 0;
 var g_start_ = 0, g_end_ = 0;
-var g_last = 0;
 var g_seconds = 0;
 // START
 function on_size(w, h) {
@@ -2458,7 +2420,6 @@ function on_paint(gr) {
         return;
     }
 
-    /* 壁纸关闭时自己铺一层实底，否则播放列表名和曲目数会残留在上一帧上 */
     try {
         if (typeof fw_sharedOn === 'function' && !fw_sharedOn() && ww >= 8 && wh >= 8) {
             var bgOwnPM = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
@@ -3144,7 +3105,6 @@ function on_playback_time(time) {
 
 //=================================================// Playlist Callbacks
 function on_playlists_changed() {
-	/* 播放列表被删/被复制后，先清掉失效 GUID 的分组映射 */
 	pmLoadGroups();
 	pmSanitizeGroups();
 	pmSaveGroups();
@@ -3214,10 +3174,6 @@ function g_sendResponse() {
     if(brw.selectedRow < 0 || brw.selectedRow > brw.rowsCount - 1) brw.selectedRow = 0;
 }
 
-/* ---------- 屏幕适配（高 DPI / 4K）
-   设置页「窗口外观 → 屏幕显示」发 ts_dpi_preset。本面板行高是固定像素
-   （属性·行高），不跟字号走，所以按比例乘一下；字行走全局 set_font。
-   基准行高第一次适配时记下，还原时写回。 */
 function tsDpiRowApply(scale, restore) {
 	var KEY = '屏幕适配·基准行高·属性行高';
 	var base = parseInt(window.GetProperty(KEY, 0), 10);
@@ -3231,7 +3187,6 @@ function tsDpiRowApply(scale, restore) {
 	if (n > 450) n = 450;
 	properties.defaultRowHeight = n;
 	window.SetProperty('属性·行高', n);
-	/* 与 Shift+滚轮那条路径同样的收尾：get_metrics 会把 rowHeight 重算出来 */
 	try {
 		get_metrics();
 		brw.repaint();
@@ -3239,8 +3194,6 @@ function tsDpiRowApply(scale, restore) {
 }
 
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
@@ -3376,7 +3329,6 @@ function on_drag_drop(action, x, y, mask) {
 				action.Effect = 0;
 				HtmlMsg("错误", "'"+plman.GetPlaylistName(brw.rows[g_dragndrop_targetPlaylistId].idx)+"' 是自动生成的播放列表（自动播放列表）。\n无法手动向自动播放列表添加曲目", "确定");
             } else if(g_dragndrop_targetPlaylistId > -1 && brw.rows[g_dragndrop_targetPlaylistId].isGroup) {
-                /* 拖到组头：新建播放列表后直接归入该组 */
                 drop_into_group = brw.rows[g_dragndrop_targetPlaylistId].groupId;
 				var total_pl = plman.PlaylistCount;
 				plman.CreatePlaylist(total_pl, "拖放的项目");
@@ -3443,7 +3395,6 @@ function on_drag_drop(action, x, y, mask) {
                         blink.counter = -1;
                         blink.id = null;
                     };
-                    /* 只有被拖放那一行在闪，按行条重绘就够，别整块面板重画 */
                     try {
                         if (blink.y >= 0 && blink.y < window.Height) {
                             window.RepaintRect(0, Math.max(0, blink.y - 2), window.Width,

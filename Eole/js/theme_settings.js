@@ -1,30 +1,4 @@
-﻿/* ============================================================================
-   主题设置页（主区模式 6）
-   ----------------------------------------------------------------------------
-   这个面板由 DUI 布局里的一个 JSplitter 元素提供，caption 必须是 ThemeSettings，
-   Eole_layout.js 在模式 6 时把主区让给它，右栏保持原样。
-
-   面板脚本：DUI 里只挂 theme_settings.js 这一支就够了（文件开头的探针会
-   自己 include 下面两个公共脚本，已加载则跳过）：
-       theme_common.js   —— g_font / GetGrey / chrome* / 各种全局设置函数
-       pss_switch.js     —— 所有 oPanelSetting 状态对象（main_panel_state 等）
-
-   写设置的三种方式（和别处保持一致，别自己另发明一套）：
-     1. 状态文件：直接 oPanelSetting.setValue()。setValue 会移动
-        eole-settings 下的状态文件、广播状态名，并请求一次 eole_layout 重排。
-     2. 窗口级设置（边框/菜单栏/状态栏）：chromeRead / chromeApply，落在
-        eole-settings\WINDOWCHROME.cfg，标题栏与本页共用同一份。
-     3. 广播协议：set_font / colors / colorsControls / MemSolicitation /
-        coverCacheWidthMax / DiskCacheState / 四个 *_dark_theme …
-        这些是各面板 on_notify_data 里已经实现好的接口，照原样发即可。
-
-   注意：window.NotifyOthers 不会回送给发送者，所以本页自己的显示要
-   同步更新（见 tsSetColorsControls / tsSetAllDark 里的本地写回）。
-   ============================================================================ */
-
-/* 本面板只需要在 DUI 里挂这一支脚本：缺的公共脚本自己补上。
-   如果布局里已经按顺序加了 theme_common.js / pss_switch.js，这里的
-   typeof 探针会跳过，不会重复执行。 */
+﻿
 if (typeof GetGrey === 'undefined') {
     include(fb.ProfilePath + 'Eole\\js\\theme_common.js');
 }
@@ -32,10 +6,6 @@ if (typeof panelSetting === 'undefined') {
     include(fb.ProfilePath + 'Eole\\js\\pss_switch.js');
 }
 
-/* 面板名必须是 ThemeSettings：Eole_layout.js 用 window.GetPanel('ThemeSettings')
-   找它，标题栏也靠这个名字判断菜单项是否可用。
-   DefinePanel 每个面板只能调用一次，所以包在 try 里：如果面板脚本里已经
-   写了一条，这里重复调用会抛错，被吞掉即可。 */
 try {
     window.DefinePanel('ThemeSettings', {
         author: 'Ottodix',
@@ -46,33 +16,26 @@ try {
 
 var ww = 0, wh = 0;
 
-/* JSplitter 4.4.0 的全局环境不提供全部 DT_* 常量（实测缺 DT_WORDBREAK，
-   DT_END_ELLIPSIS 等也不保证有），这里按 Win32 原值补齐，已有的不动。 */
 var DT_WORDBREAK = (typeof DT_WORDBREAK !== 'undefined') ? DT_WORDBREAK : 0x00000010;
 var DT_END_ELLIPSIS = (typeof DT_END_ELLIPSIS !== 'undefined') ? DT_END_ELLIPSIS : 0x00008000;
 var DT_NOPREFIX = (typeof DT_NOPREFIX !== 'undefined') ? DT_NOPREFIX : 0x00000800;
 var DT_CALCRECT = (typeof DT_CALCRECT !== 'undefined') ? DT_CALCRECT : 0x00000400;
 var DT_SINGLELINE = (typeof DT_SINGLELINE !== 'undefined') ? DT_SINGLELINE : 0x00000020;
 
-/* theme_common 的 get_colors_global / 部分工具会读这两个全局对象，
-   本面板不用它们画整页，但必须存在，避免误调用时抛错。 */
 var colors = {};
 var darkcolors = {};
 var properties = {
     darklayout: false,
     stick2darklayout: false,
-    /* theme_common 的 get_font() 会加这个偏移；没有它 g_fsize 会变 NaN，
-       所有字体都变成 null，整页文字消失。 */
     panelFontAdjustement: 0
 };
 
-/* ---------------------------------------------------------------- 页面定义 */
 
-var TS_PROP_NAVW = '设置·左栏宽度';   /* 左栏宽度（可拖拽分隔线调整） */
-var TS_NAV_W0 = 150;         /* 默认宽度 */
+var TS_PROP_NAVW = '设置·左栏宽度';    
+var TS_NAV_W0 = 150;          
 function tsNavW() { return tsPropInt(TS_PROP_NAVW, TS_NAV_W0, 110, 320); }
-var TS_PAD = 24;             /* 右栏左右留白 */
-var TS_HEADER_H = 86;        /* 右栏标题区高度（按 tsK() 缩放，见 tsHeaderH） */
+var TS_PAD = 24;              
+var TS_HEADER_H = 86;         
 
 var TS_PANES = [
     { id: 'layout', title: '布局与面板', sub: '分栏设置与主区选项' },
@@ -93,23 +56,16 @@ var g_ts = {
     hoverKey: '',
     downRow: '',
     scrollDrag: false,
-    /* 鼠标是否停在滚动条热区（悬停变粗用） */
     sbHot: false,
-    /* 页头「退出设置面板」按钮：热区矩形在绘制时写入，exitHot 用于悬停变色 */
     exitBtn: null,
     exitHot: false,
-    /* 拖动滚动条时鼠标与滑块顶部的偏移（按住滑块原处，不跳到鼠标位置） */
     sbGrab: 0,
     mouse: { x: -1, y: -1 },
-    /* 折叠状态：{ 分区键: true }；分区键带页号，切页不会串 */
     collapsed: {},
-    /* 行对象每页只建一次：get() 都在绘制时读实时状态，缓存住可以避免
-       on_paint 里反复 new 闭包（组件文档也提醒别在 paint 里造对象）。 */
     rows: null,
     rowsPage: -1
 };
 
-/* ---------------------------------------------------------------- 小工具 */
 
 function tsInt(v, def) {
     var n = parseInt(v);
@@ -120,15 +76,8 @@ function tsClamp(v, lo, hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-/* ---------------------------------------------------------------- 本页排版
-   行高仍只属于设置页（面板私有属性）；字号已并入全主题：Ctrl+滚轮与标题栏主菜单
-   「字体大小」同源，改的是「全局·字体调整」，本页跟着一起变。
-   Shift+滚轮 = 本页行高（40…120），图标与控件跟着行高等比放大。
-   行高上限 120 是留给「窗口外观 → 屏幕显示」的一键适配用的（200% 屏行高×2）。 */
 var TS_PROP_ROWH  = '设置·行高';
-var TS_PROP_LYRICW = '设置·歌词面板宽度记忆';   /* 歌词面板关闭前记住的宽度，供重新打开时恢复 */
-/* 歌词面板宽度比例：lyrics_state 是 0…11 的档位（0 隐藏、11 铺满），
-   这里按“每档 = 主区 10%”换算，默认 5 档＝50%。 */
+var TS_PROP_LYRICW = '设置·歌词面板宽度记忆';    
 var TS_LYRIC_STEPS = [20, 30, 40, 50, 60, 70, 80, 100];
 var TS_LYRIC_PCTS  = ['20%', '30%', '40%', '50%', '60%', '70%', '80%', '铺满'];
 function tsLyricPctIndex() {
@@ -147,26 +96,21 @@ function tsLyricSetPct(i) {
     var pct = TS_LYRIC_STEPS[tsClamp(tsInt(i, 3), 0, TS_LYRIC_STEPS.length - 1)];
     lyrics_state.setValue(pct >= 100 ? 11 : tsClamp(Math.round(pct / 10), 1, 11));
 }
-var TS_BASE_ROWH  = 48;      /* 基准行高，48 时所有控件尺寸与旧版完全一致 */
+var TS_BASE_ROWH  = 48;       
 
 function tsPropInt(name, def, lo, hi) {
     var n = def;
     try { n = tsInt(window.GetProperty(name, def), def); } catch (e) { n = def; }
     return tsClamp(n, lo, hi);
 }
-/* 本页字号微调已取消（并入全局字号），恒为 0；函数留着只为兼容旧调用点 */
 function tsFontDelta() { return 0; }
 function tsRowH() { return tsPropInt(TS_PROP_ROWH, TS_BASE_ROWH, 40, 120); }
 
-/* 行高统一到 48：早前的版本可能存下 52/60 这类零碎值，导致各行看着不齐。
-   第一次载入时拉回基准（只做一次，之后用户仍可用 Shift+滚轮自行调整）。 */
 var TS_PROP_ROWH_ONCE = '设置·行高已归一';
 function tsRowHNormalize() {
     var fix = false;
     try { fix = !!window.GetProperty(TS_PROP_ROWH_ONCE, false); } catch (e0) { return; }
     if (fix) return;
-    /* 已经按 >100% 适配过的，行高是适配算出来的，别拉回 48 打乱它；
-       ×1 的适配记录不算，照样归一，顺便把快照里的基准行高改成 48 */
     try {
         var s0 = tsDpiSnap();
         if (s0 && s0.scale > 1.001) { window.SetProperty(TS_PROP_ROWH_ONCE, true); return; }
@@ -180,17 +124,11 @@ function tsRowHNormalize() {
     tsMdl2Small._f = null;
     g_ts.rows = null;
 }
-/* 控件尺寸系数：以 48 行高为 1.0 */
 function tsK() { return tsRowH() / TS_BASE_ROWH; }
 
-/* 字体统一：整页只用一种字体一个字号（按用户要求）。原来按 kind 区分的
-   boldplus1 / min2 / plus1 等全部并到同一份，kind 参数保留仅为兼容调用点。
-   字号 = g_fsize + 本页私有偏移，缓存住，on_font_changed 里置空重建。 */
 var TS_MDL2 = 'Segoe Fluent Icons';
 function tsFont(kind) {
     var d = tsFontDelta();
-    /* 缓存键要带上基准字号：全局「字体调整」被一键适配改过之后 g_fsize 会变，
-       只比 d 会让整页停留在旧字号。 */
     var base = 13;
     try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = g_fsize; } catch (eB0) { base = 13; }
     if (!tsFont._f || tsFont._d !== d || tsFont._b !== base) {
@@ -206,8 +144,6 @@ function tsFont(kind) {
     return tsFont._f;
 }
 
-/* 开关专用图标字体（Segoe Fluent Icons，向量字形，圆滑无锯齿）：打开 U+F19F / 关闭 U+F19E
-   字号跟行高走：48 行高时 36 号，与旧版一致 */
 function tsMdl2Font() {
     var gs = Math.round(36 * tsK());
     if (!tsMdl2Font._f || tsMdl2Font._s !== gs) {
@@ -217,7 +153,6 @@ function tsMdl2Font() {
     return tsMdl2Font._f;
 }
 
-/* 折叠箭头用的小号 MDL2（ChevronDown U+E70D / ChevronRight U+E76C） */
 function tsMdl2Small() {
     var gs = Math.round(12 * tsK());
     if (!tsMdl2Small._f || tsMdl2Small._s !== gs) {
@@ -227,7 +162,6 @@ function tsMdl2Small() {
     return tsMdl2Small._f;
 }
 
-/* 页头小图标（退出按钮等）用 MDL2，按需建并把字号写进缓存键 */
 function tsMdl2Icon(px) {
     px = Math.max(9, Math.round(px));
     if (!tsMdl2Icon._f || tsMdl2Icon._s !== px) {
@@ -239,9 +173,6 @@ function tsMdl2Icon(px) {
 
 function tsText(gr, text, font, color, x, y, w, h, flags) {
     if (!font) return;
-    /* GdiDrawText 下 DT_VCENTER 只在单行模式生效，少了 DT_SINGLELINE
-       文字就会贴顶（分段器、按钮、开关旁的标签都是这个毛病）。
-       需要自动换行（note 行）时才保留多行。 */
     if (!(flags & DT_WORDBREAK)) flags |= DT_SINGLELINE;
     try {
         gr.GdiDrawText(String(text), font, color, Math.round(x), Math.round(y),
@@ -254,7 +185,6 @@ function tsMouseIn(x, y, w, h) {
     return (m.x >= x && m.x < x + w && m.y >= y && m.y < y + h);
 }
 
-/* CalcTextWidth 遇到 null 字体会抛；给个按字数的退路，排版不至于散架 */
 function tsTextW(gr, text, font) {
     try {
         var w = gr.CalcTextWidth(String(text), font);
@@ -263,9 +193,6 @@ function tsTextW(gr, text, font) {
     return String(text).length * 7;
 }
 
-/* 深浅：模式 6 与模式 3/4/5 共用「可视化·深色主题」一份状态
-   （darklxbox_state 由标题栏在收到 visualization_dark_theme 时落盘）。
-   控制栏的判定里还留了 colorsMainPanel 的兜底，这里照抄。 */
 function tsIsDark() {
     var vis = false;
     try { vis = (typeof darklxbox_state !== 'undefined') && darklxbox_state.isActive(); } catch (e) { vis = false; }
@@ -273,10 +200,6 @@ function tsIsDark() {
     return vis || (cm !== 0 && cm !== 1 && cm !== 2);
 }
 
-/* 深色正文跟 theme_common.js 第 950 行的 darkcolors.normal_txt 同源（当前 200）。
-   本面板的 colors / darkcolors 只是占位对象（见文件上方说明），绘制全部走 tsColors()
-   返回的局部对象，所以这里补调一次 get_colors_global() 取常量不会有副作用。
-   取到后缓存；改了 950 行需重载本面板才跟随。 */
 var tsDarkTxtCache = null;
 function tsDarkTxt() {
     if (tsDarkTxtCache) return tsDarkTxtCache;
@@ -292,7 +215,6 @@ function tsDarkTxt() {
 }
 
 function tsColors() {
-    /* 壁纸关闭时整页底色跟宿主 DUI 背景，跟其他子面板同一块色；壁纸开着时仍用原来的深/浅两套。 */
     var duiBg = null, duiNav = null;
     try {
         if (typeof get_colors_global === 'function' && (!colors || colors.normal_bg === undefined || colors.normal_bg === null)) get_colors_global();
@@ -378,10 +300,8 @@ function tsSavePage() {
     } catch (e) {}
 }
 
-/* ---------------------------------------------------------------- 设置助手 */
 
 
-/* 组件版本：CheckComponent(name, true) 装了会返回版本字符串，没装返回 false */
 function tsComponent(name) {
     var v = false;
     try { v = utils.CheckComponent(name, true); } catch (e) { v = false; }
@@ -405,11 +325,7 @@ function tsOpenFolder(path) {
     tsRun('explorer.exe "' + String(path) + '"');
 }
 
-/* 版面：迷你/完整由标题栏的 toggleLayoutMode 负责（要动窗口尺寸，本面板
-   没有 g_uihacks），这里只发请求。切迷你前先回媒体库，避免设置页被夹在
-   没有主区的布局里。 */
 
-/* ---- 主题设置自己的三项广播（本地也写回，因为 NotifyOthers 不回送自身） ---- */
 
 function tsSetColorsControls(v) {
     v = tsInt(v, 0);
@@ -429,25 +345,14 @@ function tsSetDiskCache(v) {
 function tsSetDeleteCache(v) {
     globalProperties.deleteDiskCache = !!v;
     window.SetProperty('封面·下次启动时删除缓存', globalProperties.deleteDiskCache);
-    /* 真正执行删除的是 title_bar 和 graphicbrowser，它们启动时读的是自己那份
-       globalProperties。SMP 的 GetProperty / SetProperty 是面板私有的，只写本面板
-       属性传不过去，必须广播给它们各自落盘，否则这个开关永远不起作用。 */
     try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {}
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 全屏壁纸 */
 
-/* 与标题栏右键「全屏壁纸」菜单同一份配置（FW_PROP_* / fw_* 均在 theme_common.js）。
-   改完统一走：fw_cfgWrite 落盘 + fullscreenWallpaperRefit 让壁纸宿主重建 +
-   fw_setOn 同步共享开关。 */
 function tsFwApply() {
     try { fw_cfgWrite(); } catch (e0) {}
-    try { fw_publish(); } catch (eP) {}      /* 把 10 项壁纸参数广播给其他面板 */
-    /* 开关本身必须单独广播一次。fw_values 只同步参数：接收方的 fw_adopt 会更新
-       g_fw_live，但不会重设 SupportPseudoTransparency，面板就停在上一次的状态。
-       宿主这边已经改画纯色底、子面板还当自己是伪透明，滚动重绘时背景贴不上，
-       叠出来就是花屏。标题栏右键菜单走的本来就是 fw_broadcast，所以没这问题。 */
+    try { fw_publish(); } catch (eP) {}       
     try { fw_broadcast(fw_enabled()); } catch (eB) {}
     try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) {}
     try { fw_setOn(fw_enabled()); } catch (e2) {}
@@ -469,7 +374,6 @@ function tsSetWallQuality(v) {
     tsFwApply();
 }
 
-/* 选图片：SMP/JSplitter 没有 OpenFileDialog，和标题栏菜单一样用输入框贴路径 */
 function tsWallPickImage() {
     var cur = '';
     try { cur = String(fw_imagePath() || ''); } catch (e0) { cur = ''; }
@@ -499,7 +403,6 @@ function tsWallPickImage() {
     tsFwApply();
 }
 
-/* 预置背景：image 下的图片弹成菜单，点一下就换（同标题栏「预置背景」） */
 function tsWallPresetMenu(x, y) {
     var presets = [];
     try { presets = fw_presetFiles() || []; } catch (e0) { presets = []; }
@@ -533,19 +436,12 @@ function tsWallPresetMenu(x, y) {
     tsFwApply();
 }
 
-/* ---------------------------------------------------------------- 分类标题 */
 
-/* 行类型 heading：只画一行小标题，不参与点击（id 为空） */
 function tsHeading(text, h, noFold) {
     return { kind: 'heading', text: text, h: h || 40, fold: (noFold ? false : true) };
 }
 
-/* ---------------------------------------------------------------- 控制栏跨面板 */
 
-/* 控制栏（controls.js）里的曲目详情 / 音量条 / 滑块样式是面板私有属性，
-   别的面板读不到，只能靠一问一答同步：
-     本页发 ts_control_get → controls.js 回 ts_control_state（同步返回）。
-   本页的修改则发 ts_control {key, value} 让它落地并重建。 */
 var g_ctrl = {
     rows: 0, prefix: 0, volume: 0, cursor: 0, trackinfo: 0,
     btn_stop: 0, btn_repeat: 0, btn_shuffle: 0, btn_random: 0, btn_open: 0,
@@ -563,16 +459,12 @@ function tsQueryControl() {
 
 function tsSetControl(key, value) {
     try { window.NotifyOthers('ts_control', { key: key, value: value }); } catch (e) {}
-    /* 本地也更新一份，重画时显示的就是刚点的值 */
     if (g_ctrl[key] !== undefined) g_ctrl[key] = tsInt(value, 0);
     g_ctrl.valid = true;
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 标题栏跨面板 */
 
-/* 标题栏「设置...」菜单里的开关同样是面板私有属性，走同一套一问一答：
-   ts_titlebar_get → title_bar 回 ts_titlebar_state；写入发 ts_titlebar {key,value}。 */
 var g_tb = {
     titleinfo: 0, uppercase: 0, minimenu: 0, search: 0, remember: 0, hide_lxbox: 0,
     btn_nowplaying: 0, btn_configlayout: 0, btn_rightsidebar: 0,
@@ -592,17 +484,9 @@ function tsSetTitlebar(key, value) {
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 屏幕显示
-   高 DPI / 4K 一键适配。全部复用主题已有的通道，不另立一套缩放体系：
-     · 标题栏加宽   ts_titlebar {compacttitlebar:2}——与标题栏右键菜单同一套动作
-     · 控制栏加宽   mini_controlbar.setValue(0)
-     · 全主题字号   全局·字体调整 + NotifyOthers('set_font')——与 Ctrl+滚轮同一条
-     · 列表行高     NotifyOthers('ts_dpi_preset')，各面板按自己的基准行高乘比例
-   适配前的值存一份快照（一行竖线分隔的纯文本，不用 JSON），
-   行高基准由各面板自己记，还原时一起退回。 */
 var TS_PROP_DPI      = '屏幕显示·适配快照';
 var TS_PROP_DPI_FORCE = '屏幕显示·适配倍率';
-var TS_DPI_FORCE = [0, 100, 125, 150, 175, 200];   /* 0 = 自动（按当前显示器 DPI 换算，读不到按 100%） */
+var TS_DPI_FORCE = [0, 100, 125, 150, 175, 200];    
 
 function tsScreenDpi() {
     var d = 96;
@@ -611,8 +495,6 @@ function tsScreenDpi() {
     return d;
 }
 function tsDpiForceIndex() { return tsPropInt(TS_PROP_DPI_FORCE, 0, 0, 5); }
-/* 自动：严格按屏幕 DPI 换算（1080P / 100% 就是 100%，不会自作主张放大）。
-   DPI 读不到时按 100%，由「适配倍率」手动指定。 */
 function tsScreenScale() {
     var i = tsDpiForceIndex();
     if (i > 0) return TS_DPI_FORCE[i] / 100;
@@ -620,7 +502,6 @@ function tsScreenScale() {
     return (s >= 1) ? s : 1;
 }
 
-/* 基准字号：g_fsize 里已经带了当前偏移，减掉就是主题原始字号 */
 function tsDpiBaseFont() {
     var base = 14;
     try {
@@ -659,16 +540,14 @@ function tsDpiSetFont(v) {
     try { window.SetProperty('全局·字体调整', v); } catch (eF1) {}
     try { window.NotifyOthers('set_font', v); } catch (eF2) {}
     try { if (typeof get_font === 'function') get_font(); } catch (eF3) {}
-    tsFont._f = null;      /* 本页私有字体缓存重建 */
+    tsFont._f = null;       
     tsMdl2Font._f = null;
     tsMdl2Small._f = null;
 }
 
-/* ===== 字体样式（窗口外观页）：0=默认 1=跟随DUI 2=自定义 ===== */
 var TS_PROP_FONT_MODE = '全局·字体样式';
 var TS_PROP_FONT_NAME = '全局·字体名称';
 function tsFontModeGet() {
-	/* 先读跨面板共享文件（真正全局），没有再回落到本面板属性（兼容旧版） */
 	try {
 		var st = (typeof tsReadFontState === 'function') ? tsReadFontState() : null;
 		if (st && st.mode >= 0) return tsClamp(st.mode, 0, 2);
@@ -677,7 +556,6 @@ function tsFontModeGet() {
 	try { v = tsInt(window.GetProperty(TS_PROP_FONT_MODE, 0), 0); } catch (eFM0) { v = 0; }
 	return tsClamp(v, 0, 2);
 }
-/* 按指定档位解析族名；与 theme_common 的 tsResolveFontFamily 同一顺序，供显示与落盘复用 */
 function tsFamilyOfMode(mode) {
 	mode = tsClamp(tsInt(mode, 0), 0, 2);
 	if (mode === 2) {
@@ -711,10 +589,8 @@ function tsFontInfo() {
 }
 function tsSetFontMode(v) {
 	v = tsClamp(tsInt(v, 0), 0, 2);
-	var cand = '';                       /* v===2 时记下对话框选中的族名 */
+	var cand = '';                        
 	if (v === 2) {
-		/* utils.FontPicker 收的是 Font 对象（不是族名字符串），返回同类型 Font；
-		   取消时原样返回传入的默认字体，传 null 时返回 null。这里只取返回的族名，字号仍归「字体调整」。 */
 		var fam = tsFontFamilyNow();
 		var fsz = 13, fst = 0;
 		try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) fsz = Math.round(g_fsize); } catch (eFS0) {}
@@ -726,7 +602,7 @@ function tsSetFontMode(v) {
 			try { fb.ShowPopupMessage('打开系统字体对话框失败：' + eFP0, '字体样式'); } catch (eFPX) {}
 			return;
 		}
-		if (!picked || picked === def) return;      /* 取消：保持原档不动 */
+		if (!picked || picked === def) return;       
 		try { cand = String(picked.Name || ''); } catch (eFP1) { cand = ''; }
 		if (!cand) return;
 		var ok = false;
@@ -738,10 +614,8 @@ function tsSetFontMode(v) {
 		try { window.SetProperty(TS_PROP_FONT_NAME, cand); } catch (eFP4) {}
 	}
 	try { window.SetProperty(TS_PROP_FONT_MODE, v); } catch (eFP4) {}
-	/* 关键：写跨面板共享文件，否则别的面板读自己的属性，永远停在默认字体 */
 	var famSave = (v === 2) ? cand : tsFamilyOfMode(v);
 	try { utils.WriteTextFile(TS_FONT_STATE_PATH, String(v) + '|' + famSave, false); } catch (eFW0) {}
-	/* 本页先自更新，再广播；沿用现有 set_font 通知，不新增面板 handler */
 	try { if (typeof get_font === 'function') get_font(); } catch (eFP5) {}
 	tsFont._f = null;
 	tsMdl2Font._f = null;
@@ -753,7 +627,7 @@ function tsSetFontMode(v) {
 function tsDpiSetRowH(base, scale) {
     var want = Math.round(tsInt(base, TS_BASE_ROWH) * ((scale && scale > 0) ? scale : 1));
     try { window.SetProperty(TS_PROP_ROWH, tsClamp(want, 40, 120)); } catch (eRH) {}
-    tsMdl2Font._f = null;      /* 图标字号跟行高走，要重建 */
+    tsMdl2Font._f = null;       
     tsMdl2Small._f = null;
     g_ts.rows = null;
     try {
@@ -762,7 +636,6 @@ function tsDpiSetRowH(base, scale) {
     } catch (eRS2) {}
 }
 
-/* 改标题栏形态 / 控制栏宽度：适配与还原共用，避免重复写法 */
 function tsDpiSetCompact(v) {
     v = tsClamp(tsInt(v, 0), 0, 3);
     if (tsInt(compact_titlebar.value, 0) === v) return;
@@ -774,8 +647,6 @@ function tsDpiSetMini(v) {
     if (tsInt(mini_controlbar.value, 1) === v) return;
     try { mini_controlbar.setValue(v); } catch (eM1) {}
 }
-/* 第 4 种形态（compact=3）的加宽不占 compact 值：单独写 SIDEBARWIDEBAR，
-   标题栏与 Eole_layout 都读这一个键，保证高度与按钮尺寸一起变。 */
 function tsDpiSetRailWide(on) {
     try { if (typeof railWidePrefSet === 'function') railWidePrefSet(on ? 1 : 0); } catch (eRW) {}
     try { window.NotifyOthers('eole_layout', true); } catch (eRW2) {}
@@ -794,34 +665,23 @@ function tsDpiApply() {
         };
         tsDpiSaveSnap(snap);
     }
-    /* 第 4 种形态单独处理：加宽 = 50px，与「加宽紧凑」同高，但不改 compact 的 3 */
     var curCompact = tsInt(compact_titlebar.value, 0);
     var isRail = curCompact === 3;
-    /* 当前是折叠侧边栏时，把快照也记成 3；否则还原会退回旧的 0/1/2 */
     if (isRail) snap.compact = 3;
     var snapCompact = tsInt(snap.compact, 0);
     snap.scale = scale;
     tsDpiSaveSnap(snap);
     if (scale <= 1.001) {
-        /* 100% 档：折叠侧栏保持 3，只退出加宽；其它模式回到适配前形态，
-           但不从快照跳回 3，避免手动切走后又被拉回侧栏。 */
         if (isRail) tsDpiSetRailWide(false);
         else if (snapCompact !== 3) tsDpiSetCompact(snapCompact);
         tsDpiSetMini(tsInt(snap.mini, 1));
     } else {
-        /* 1. 标题栏：两行标题栏不动，只有常规紧凑才升到加宽紧凑
-           （先 setValue 移状态文件，再发动作，和本页「标题栏形态」那一行同源）；
-           第 4 种形态走 SIDEBARWIDEBAR，高度从 36 变 50 */
         if (isRail) tsDpiSetRailWide(true);
         else if (curCompact === 1) tsDpiSetCompact(2);
-        /* 2. 控制栏：统一改成加宽控制栏 */
         tsDpiSetMini(0);
     }
-    /* 3. 全主题字号（和 Ctrl+滚轮同一条通道） */
     tsDpiSetFont(tsDpiFontTarget(scale));
-    /* 4. 列表类面板行高：各面板自己按比例调 */
     try { window.NotifyOthers('ts_dpi_preset', { mode: 'apply', scale: scale }); } catch (eN4) {}
-    /* 5. 本页自己的行高：100% 档一律统一回 48，放大档才按基准乘比例 */
     var rowBase = tsInt(snap.rowh, TS_BASE_ROWH);
     if (scale <= 1.001) rowBase = TS_BASE_ROWH;
     tsDpiSetRowH(rowBase, scale);
@@ -848,18 +708,10 @@ function tsDpiRestore() {
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 右侧栏 */
 
-/* 各主区模式的 TrackInfo（封面/属性）三态：1 顶部 / 2 底部 / 0 隐藏 */
 
-/* 右栏「封面、属性」位置。读写都交给 title_bar.js 的 getTrackInfosState() /
-   toggleTrackInfosState()，和「布局配置 → 右侧播放列表 → 封面、属性」菜单
-   完全同一套逻辑，避免本页读到的状态副本过期而对不上勾选。 */
-/* 查询只在加载 / 切页 / 收到状态通知时做——绝不能在 on_paint 里 NotifyOthers，
-   那会在绘制中途抛出并被上层 try/catch 吞掉，高亮就永远停在“顶部”。 */
 var g_ti = { val: 0, valid: false, timer: 0 };
 
-/* 各主区模式的 TrackInfo 三态：1 顶部 / 2 底部 / 0 隐藏（本地兜底读用） */
 function tsInfoStates() {
     return [trackinfoslib_state, trackinfosplaylist_state, trackinfosbio_state,
         trackinfoslxbox_state, trackinfosmdrop_state, trackinfosmpv_state, trackinfostheme_state];
@@ -870,7 +722,6 @@ function tsQueryInfo() {
     try { window.NotifyOthers('ts_info_get', 1); } catch (e) {}
 }
 
-/* 收到状态通知后延迟一拍再查，避开通知回调里重入 */
 function tsQueryInfoLater() {
     if (g_ti.timer) { try { window.ClearTimeout(g_ti.timer); } catch (e0) {} }
     g_ti.timer = window.SetTimeout(tsQueryInfo, 0);
@@ -883,13 +734,7 @@ function tsSetInfo(raw) {
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 全局深浅色 */
 
-/* 「媒体库 / 播放列表 / 艺术家简介 / 可视化」四个深色主题合并成一个总开关。
-   必须和标题栏右上角「深色与浅色切换按钮」同源：
-     · 读状态：用 fw_themeDark()（与按钮的判定一致，还能反映壁纸深浅）
-     · 写状态：发 ts_lightswitch 让 title_bar 执行 Lightswitch(true, v)，
-       由它统一改四份状态、写壁纸深浅、发 global_dark_theme 广播。 */
 function tsAllDarkOn() {
     try { if (typeof fw_themeDark === 'function') return !!fw_themeDark(); } catch (e0) {}
     try {
@@ -908,7 +753,6 @@ function tsSetAllDark(v) {
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- MilkDrop 预设 */
 
 var g_ts_presetDir = null;
 var g_ts_presetTitles = {};
@@ -924,7 +768,6 @@ function tsPresetDir() {
     return g_ts_presetDir;
 }
 
-/* 预设文件首行注释里有名字：MilkDrop 0014 — rain on inverted London */
 function tsPresetTitle(dir, id) {
     if (g_ts_presetTitles[id] !== undefined) return g_ts_presetTitles[id];
     var t = '';
@@ -970,11 +813,7 @@ function tsPresetMenu(x, y) {
     if (pick) milkdropvis_state.setValue(tsInt(pick, 14));
 }
 
-/* ---------------------------------------------------------------- 页面内容 */
 
-/* 三个筛选器全关时不要保留筛选区高度（和标题栏菜单的处理一致），
-   反过来只要还有筛选器开着，高度 0 会被自动抬到 1。
-   否则模式 1 会在播放列表上方白留一条空带。 */
 function tsFixFilterSpace() {
     if (!filter1_state.isActive() && !filter2_state.isActive() && !filter3_state.isActive()) {
         filters_panel_state.setValue(0);
@@ -983,7 +822,6 @@ function tsFixFilterSpace() {
     }
 }
 
-/* 通用：把 oPanelSetting 包成一行设置 */
 function tsStateRow(id, label, desc, kind, st, labels, extra) {
     var row = {
         id: id, label: label, desc: desc, kind: kind,
@@ -1000,7 +838,6 @@ function tsRows() {
     var R = [];
 
     if (g_ts.page === 0) {
-        /* ---------- 布局与面板：按面板分区 ---------- */
         R.push(tsHeading('标题栏设置'));
         R.push({
             id: 'titlebar', label: '标题栏形态',
@@ -1009,8 +846,6 @@ function tsRows() {
             labels: ['标准两行', '常规紧凑', '加宽紧凑', '折叠侧边栏'],
             get: function () { return tsInt(compact_titlebar.value, 0); },
             set: function (v) {
-                /* 先移状态文件（持久化 + 触发重排），再把新值连同“重建按钮/重算配色/
-                   重排/重设伪标题栏”一起发给标题栏面板，效果与右键菜单同源 */
                 var vv = tsClamp(tsInt(v, 0), 0, 3);
                 compact_titlebar.setValue(vv);
                 tsSetTitlebar('compacttitlebar', vv);
@@ -1059,7 +894,6 @@ function tsRows() {
             set: function (v) { tsSetTitlebar('hide_lxbox', v ? 1 : 0); }
         });
 
-        /* 7 个标题栏按钮：整排图标，选中＝显示、未选中＝隐藏（与「设置…」菜单同源） */
         R.push({
             id: 'tbbtns', label: '标题栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
             kind: 'iconbar',
@@ -1083,7 +917,6 @@ function tsRows() {
             labels: ['迷你', '加宽'],
             get: function () { return mini_controlbar.isActive() ? 0 : 1; },
             set: function (v) {
-                /* 等价控制栏右键「加宽控制栏」：非迷你 = 加宽 */
                 mini_controlbar.setValue(tsInt(v, 0) === 1 ? 0 : 1);
             }
         });
@@ -1132,7 +965,6 @@ function tsRows() {
             get: function () { return g_ctrl.valid ? tsClamp(tsInt(g_ctrl.cursor, 0), 0, 2) : 0; },
             set: function (v) { tsSetControl('cursor', tsInt(v, 0)); }
         });
-        /* 10 个控制栏按钮：整排图标，选中＝显示、未选中＝隐藏（与右键「显示按钮」同源） */
         R.push({
             id: 'ctlbtns', label: '控制栏按钮', desc: '点亮的显示、变暗的隐藏；选中的图标下方有下划线',
             kind: 'iconbar',
@@ -1176,16 +1008,11 @@ function tsRows() {
         R.push(tsStateRow('rightwidth', '右侧栏宽度', '所有模式共用的右侧播放列表（100-900）', 'step', rightplaylist_width,
             null, { step: 10, min: 100, max: 900, format: function (v) { return v + ' px'; } }));
         R.push({
-            /* 右栏上方的 TrackInfo（封面 + 属性）。标签顺序 顶部/底部/隐藏，
-               对应原始状态 1 / 2 / 0（Eole_layout 的 info 判定同此）。
-               读写走 title_bar 的 getTrackInfosState / toggleTrackInfosState，
-               和「布局配置 → 右侧播放列表 → 封面、属性」菜单完全同源。 */
             id: 'infopos', label: '曲目详情（封面/属性）位置',
             desc: '右侧栏上方的封面与属性面板；选顶部或底部会自动显示右栏',
             kind: 'choice',
             labels: ['顶部', '底部', '隐藏'],
             get: function () {
-                /* 绘制期绝不发通知：没有回传就用本地副本兜底 */
                 var raw = 0;
                 if (g_ti.valid) raw = tsInt(g_ti.val, 0);
                 else { try { var ii = tsClamp(tsInt(main_panel_state.value, 0), 0, 6); raw = tsInt(tsInfoStates()[ii].value, 0); } catch (eIG) { raw = 0; } }
@@ -1199,8 +1026,6 @@ function tsRows() {
         });
 
         R.push(tsHeading('主区内容设置'));
-        /* 三个筛选器合并成一行：左侧“筛选器比例”下拉，右侧“左 / 中 / 右”三个文字按钮
-           （对应筛选器 1/2/3）。高度项原来单列一行，现在并进这一行。 */
         R.push({
             id: 'filters3', label: '播放列表视图筛选器',
             desc: '左侧下拉是筛选区占播放列表的高度比例，右侧三个按钮依次为左 / 中 / 右',
@@ -1211,7 +1036,6 @@ function tsRows() {
             menuGet: function () { return tsInt(filters_panel_state.value, 0); },
             menuSet: function (v) {
                 var hv = tsInt(v, 0);
-                /* 高度调出来但三个筛选器全关时，会白留一条空带；顺手打开第 1 个 */
                 if (hv > 0 && !filter1_state.isActive() && !filter2_state.isActive() && !filter3_state.isActive()) {
                     filter1_state.setValue(1);
                 }
@@ -1227,13 +1051,11 @@ function tsRows() {
                 tsFixFilterSpace();
             }
         });
-        /* 第 3 模式（简介歌词）右栏歌词面板：左边是宽度比例下拉（占主区），
-           右边是显隐开关。关＝把宽度记下来后置 0，开＝恢复记忆值（默认 50%）。 */
         R.push({
             id: 'lyricsvis', label: '歌词面板比例与开关', desc: '第 3 模式（简介歌词）右侧歌词面板；左侧为歌词宽度比例',
             kind: 'menu_toggle',
             menuPrefix: '歌词宽度比例',
-            menuLabels: TS_LYRIC_PCTS,                  /* 下拉选项：20%…铺满 */
+            menuLabels: TS_LYRIC_PCTS,                   
             menuGet: function () { return tsLyricPctIndex(); },
             menuSet: function (i) { tsLyricSetPct(tsInt(i, 3)); },
             get: function () { return lyrics_state.isActive() ? 1 : 0; },
@@ -1248,7 +1070,6 @@ function tsRows() {
                 }
             }
         });
-        /* MilkDrop：帧率分段器 + 左侧“选择预设…”按钮，原来单列一行的预设项并进来 */
         R.push({
             id: 'mdfps', label: 'MilkDrop帧率与预设',
             desc: '模式和预设由 MilkDrop 面板自己维持；左侧按钮从 samples\\vis\\MilkDrop 选预设',
@@ -1261,7 +1082,6 @@ function tsRows() {
         });
 
     } else if (g_ts.page === 1) {
-        /* ---------- 主题配色：深浅色 + 配色 + 全屏壁纸 ---------- */
         R.push(tsHeading('配色', 0, true));
         R.push({
             id: 'darkall', label: '深色与浅色',
@@ -1273,7 +1093,6 @@ function tsRows() {
                 return tsAllDarkOn() ? 1 : 0;
             },
             set: function (i) {
-                /* 直接点“浅色/深色”，不再靠取反，避免读到的状态陈旧导致只能单向切换 */
                 var want = tsInt(i, 0) === 1;
                 g_dark.val = want ? 1 : 0;
                 g_dark.valid = true;
@@ -1343,7 +1162,6 @@ function tsRows() {
         R.push({
             id: 'wallmask', label: '蒙版浓度', desc: '全屏壁纸全局项：压在壁纸上的一层底色，越深文字越清楚',
             kind: 'slider', step: 10, min: 0, max: 255,
-            /* 读原始属性（fw_maskRaw）：与主菜单同源，不走 fw_maskAlpha() 的 1/3 折算 */
             get: function () { return tsClamp(Math.round(fw_maskRaw()), 0, 255); },
             set: function (v) { try { fw_setMask(tsInt(v, 0)); } catch (e3) {} tsFwApply(); },
             format: function (v) { return String(v); }
@@ -1370,7 +1188,6 @@ function tsRows() {
         });
 
     } else if (g_ts.page === 2) {
-        /* ---------- 封面与缓存 ---------- */
         R.push({
             id: 'mem', label: '内存占用策略', desc: '改动会重载所有面板，请稍等一两秒',
             kind: 'menu',
@@ -1423,7 +1240,6 @@ function tsRows() {
         });
 
     } else if (g_ts.page === 3) {
-        /* ---------- 窗口外观 ---------- */
         R.push({
             id: 'frame', label: '隐藏原生边框与标题栏',
             desc: '打开为隐藏，由自绘标题栏拖动窗口（主题默认隐藏）',
@@ -1448,9 +1264,6 @@ function tsRows() {
             kind: 'note',
             text: '提示：边框/菜单栏/状态栏统一由 uie_jsplitter 负责；改完会立即重排窗口，如边框没变，点击下方「重载所有面板」。'
         });
-        /* 屏幕显示四项直接跟在上面，不另起分类标题（本页没有分项标题，
-           也就不会被折叠隐藏）。与上面的窗口级开关之间拉一条蓝色分割线。 */
-        /* 字体样式：只换字体族；字号仍由「全局·字体调整」与屏幕适配决定 */
         R.push({ id: 'font_div', kind: 'divider', h: Math.round(14 * tsK()) });
         R.push({
             id: 'fontmode', label: '字体样式',
@@ -1470,7 +1283,7 @@ function tsRows() {
             desc: '与标题栏主菜单「字体大小 → 增大/减小/重置」同源，也等价于 Ctrl+滚轮；作用的是全局·字体调整',
             kind: 'btn3',
             labels: ['减小', '重置', '增大'],
-            get: function () { return 0; },          /* 三个都是动作按钮，不显示选中态 */
+            get: function () { return 0; },           
             set: function (i) { tsFontStepGlobal(i === 0 ? -1 : (i === 1 ? 0 : 1)); }
         });
         R.push({ id: 'dpi_div', kind: 'divider', h: Math.round(16 * tsK()) });
@@ -1504,7 +1317,6 @@ function tsRows() {
             get: function () { return tsDpiForceIndex(); },
             set: function (v) {
                 try { window.SetProperty(TS_PROP_DPI_FORCE, tsClamp(tsInt(v, 0), 0, 5)); } catch (eDF) {}
-                /* 选完立刻按这一档适配，不用再点「一键适配本屏」 */
                 tsDpiApply();
             }
         });
@@ -1528,7 +1340,6 @@ function tsRows() {
         });
 
     } else if (g_ts.page === 4) {
-        /* ---------- 组件信息 ---------- */
         R.push({
             id: 'ver', label: '主题版本', kind: 'info',
             get: function () { return 'Eole ' + String(globalProperties.theme_version || '?'); }
@@ -1544,7 +1355,6 @@ function tsRows() {
         });
 
     } else {
-        /* ---------- 维护 ---------- */
         R.push({
             id: 'reload', label: '重载所有面板',
             desc: '先切回媒体库模式，再让所有 JSplitter 面板重新载入脚本',
@@ -1635,14 +1445,10 @@ function tsRows() {
         });
     }
 
-    /* 行高统一 48：两行文字（22+16=38）居中后上下各留 5px，
-       开关盒、分段器、步进按钮都在行内居中，不再一行一个高度 */
     for (var i = 0; i < R.length; ++i) {
         if (!R[i].h) R[i].h = tsRowH();
     }
 
-    /* 分区归属：每个 heading 开一个分区（键带页号，避免跨页重名），
-       紧跟其后的行都归它；折叠时就整段隐藏，只留标题。 */
     var secIdx = 0, curSec = null, withSec = [];
     for (var k = 0; k < R.length; ++k) {
         if (R[k].kind === 'heading') {
@@ -1659,7 +1465,7 @@ function tsRows() {
     for (var m = 0; m < withSec.length; ++m) {
         var rr = withSec[m];
         if (rr.kind === 'heading') { V.push(rr); curSec = (rr.fold === false ? null : rr.sec); continue; }
-        if (curSec && g_ts.collapsed[curSec]) continue;   /* 该分区已折叠 */
+        if (curSec && g_ts.collapsed[curSec]) continue;    
         V.push(rr);
     }
     R = V;
@@ -1675,10 +1481,7 @@ function tsRowById(id) {
     return null;
 }
 
-/* ---------------------------------------------------------------- 绘制 */
 
-/* 左栏几行字的实际像素字号：Ctrl+滚轮（本页私有）和「一键适配」的全局字号
-   都会改它，间距不能只按 tsK() 算，否则字一大就压在一起。 */
 function tsFontPx() {
     var base = 13;
     try { if (typeof g_fsize === 'number' && isFinite(g_fsize)) base = g_fsize; } catch (eFP) { base = 13; }
@@ -1689,7 +1492,6 @@ function tsNavLineH() {
 }
 function tsNavY() { return Math.round(18 * tsK()) + tsNavLineH() * 3 + Math.round(8 * tsK()) + Math.round(16 * tsK()); }
 function tsNavItemH() { return tsNavLineH() * 2 + Math.round(4 * tsK()); }
-/* 右栏标题区高度，同样跟行高走 */
 function tsHeaderH() { return Math.round(TS_HEADER_H * tsK()); }
 
 function tsContentRect() {
@@ -1701,11 +1503,8 @@ function tsContentRect() {
 }
 
 function tsDrawNav(gr, c) {
-    /* 左栏不铺任何底色，与右侧内容区一样直接透出壁纸/主题底色；
-       只留右侧一条 1px 分隔线，作为栏与内容的界线（这条线可左右拖）。 */
     var nw = tsNavW();
     gr.FillSolidRect(nw - 1, 0, 1, wh, c.rowLine);
-    /* 悬停或正在拖动时，分隔线加宽成 3px 并提亮，给一个"可以拖"的提示 */
     if (g_ts.navDrag || tsMouseIn(nw - 4, 0, 8, wh)) {
         gr.FillSolidRect(nw - 2, 0, 3, wh, c.accent);
     }
@@ -1717,7 +1516,6 @@ function tsDrawNav(gr, c) {
 
     var brand = 'Eole简体中文版';
     var brandFont = tsFont('min1');
-    /* 左栏被拖窄时自动降一档字号，避免品牌名被截断 */
     if (tsTextW(gr, brand, brandFont) > tw) brandFont = tsFont('min2');
     tsText(gr, brand, brandFont, c.sub, x0, pad, tw, lh, DT_LEFT | DT_VCENTER);
     tsText(gr, '主题设置', tsFont('boldplus1'), c.text, x0, pad + lh, tw, lh, DT_LEFT | DT_VCENTER);
@@ -1730,9 +1528,6 @@ function tsDrawNav(gr, c) {
     for (var i = 0; i < TS_PANES.length; ++i) {
         var p = TS_PANES[i];
         var active = (i === g_ts.page);
-        /* 全透明面板：选中项不铺任何底色/遮罩，只靠文字色与字重区分；
-           选中标题用 c.on（与分段按钮选中块、开关"开"同色），
-           未选中标题保持最开始的正文色（浅色主题即近黑）。 */
         tsText(gr, p.title, active ? tsFont('bold') : tsFont('normal'),
             active ? c.on : c.text, x0, y, tw, lh, DT_LEFT | DT_VCENTER);
         tsText(gr, p.sub, tsFont('min2'), active ? c.sub : c.sub2,
@@ -1749,8 +1544,6 @@ function tsDrawHeader(gr, c) {
     var w = Math.max(1, ww - x - TS_PAD);
     var lh = tsNavLineH();
 
-    /* 右上角「退出设置」：Fluent EB96 图标 + 四字文案，热区包住两者，
-       点文字和点图标都能退出；文案在图标左侧，避免顶到窗口右边 */
     var bs = Math.max(18, Math.round(24 * k));
     var by = Math.round(16 * k) + Math.round((lh * 2 - bs) / 2);
     var ef = tsMdl2Icon(Math.max(13, Math.round(bs * 0.72)));
@@ -1763,7 +1556,6 @@ function tsDrawHeader(gr, c) {
     var totalW = bs + (lw > 0 ? gap + lw : 0);
     g_ts.exitBtn = { x: ww - TS_PAD - totalW, y: by, w: totalW, h: bs };
 
-    /* 标题要让出整块按钮的宽度，否则长标题会压到「退出设置」上 */
     var tw = Math.max(1, w - totalW - Math.round(8 * k));
     tsText(gr, page.title, tsFont('boldplus1'), c.text, x, Math.round(16 * k), tw, lh, DT_LEFT | DT_VCENTER);
     tsText(gr, page.sub, tsFont('min1'), c.sub, x, Math.round(16 * k) + lh, tw, lh, DT_LEFT | DT_VCENTER);
@@ -1784,8 +1576,6 @@ function tsDrawRows(gr, c) {
     var totalH = 0;
     for (var n = 0; n < rows.length; ++n) totalH += rows[n].h;
 
-    /* 先算总高度并把滚动量夹回合法范围，再画；否则画完才发现越界，
-       这一帧的命中区和显示会对不上（切换页面后常见）。 */
     g_ts.contentH = totalH + 8;
     if (g_ts.contentH <= cr.h) g_ts.scroll = 0;
     else if (g_ts.scroll > g_ts.contentH - cr.h) g_ts.scroll = g_ts.contentH - cr.h;
@@ -1810,12 +1600,9 @@ function tsDrawRows(gr, c) {
 
 function tsDrawRow(gr, c, row, cr, y) {
     if (row.kind === 'heading') {
-        /* 分类标题：可点击折叠（fold !== false）；主题配色页的分项标题不折叠，
-           只当普通分段标题画，不带箭头也不响应点击。 */
         var canFold = (row.fold !== false);
         var hKey = row.sec || row.id;
         var folded = canFold && !!g_ts.collapsed[hKey];
-        /* 分类标题悬停也不铺底色 */
         var ar = tsMdl2Small();
         if (canFold && ar) {
             tsText(gr, folded ? '\uE76C' : '\uE70D', ar, c.sub,
@@ -1829,14 +1616,11 @@ function tsDrawRow(gr, c, row, cr, y) {
     }
 
     if (row.kind === 'divider') {
-        /* 分割线：整行只画一条强调色横线，不带标签、不参与点击
-           （h 由行对象给定，通常只占十几像素留白） */
         var dy = y + Math.floor(row.h / 2);
         gr.FillSolidRect(cr.x, dy, cr.w, Math.max(1, Math.round(tsK())), c.on);
         return;
     }
 
-    /* 行悬停不再铺底色（面板全透明，与其他子面板一致） */
     if (row.kind !== 'note') {
         gr.FillSolidRect(cr.x, y + row.h - 1, cr.w, 1, c.rowLine);
     }
@@ -1854,7 +1638,6 @@ function tsDrawRow(gr, c, row, cr, y) {
     if (row.kind === 'info') labelW = Math.round(cr.w * 0.44);
 
     if (row.desc) {
-        /* 标签两行（标题 + 说明）整块在行内垂直居中；行高不同（开关行 60）也居中 */
         var lk = tsK();
         var lh1 = Math.round(22 * lk), lh2 = Math.round(16 * lk);
         var lh = lh1 + lh2;
@@ -1879,7 +1662,6 @@ function tsDrawRow(gr, c, row, cr, y) {
     if (row.id) g_ts.hits.push({ id: row.id, y: y, h: row.h, ctrl: geo, kind: row.kind });
 }
 
-/* 分段器（顶部/底部/隐藏 这类多选一） */
 function tsDrawSegs(gr, c, row, right, y) {
     var k = tsK();
     var labels = row.labels || [];
@@ -1900,7 +1682,6 @@ function tsDrawSegs(gr, c, row, right, y) {
         var sw = widths[i];
         var active = (cur === i);
         var hov = tsMouseIn(x, cy, sw, ch);
-        /* 选中段用 c.on（与开关"开"同色）+ 反白文字；悬停沿用 ctrlBgHover */
         var bg = active ? c.on : (hov ? c.ctrlBgHover : c.ctrlBg);
         gr.FillSolidRect(x, cy, sw, ch, bg);
         tsText(gr, labels[i], tsFont('min1'), active ? c.accentText : c.text,
@@ -1911,7 +1692,6 @@ function tsDrawSegs(gr, c, row, right, y) {
     return { x: right - total, y: cy, w: total, h: ch, segs: segs };
 }
 
-/* 三个文字按钮（左/中/右），返回各自可点矩形 */
 function tsDrawTriButtons(gr, c, row, right, y, kt) {
     var lblT = (row.labels && row.labels.length === 3) ? row.labels : ['左', '中', '右'];
     var slotH = Math.round(28 * kt), gapT = Math.round(2 * kt);
@@ -1937,7 +1717,6 @@ function tsDrawTriButtons(gr, c, row, right, y, kt) {
     return { x: sxT, y: syT, w: totT, h: slotH, items: items };
 }
 
-/* 迷你下拉（窄盒）+ 可选左侧前缀文字，返回盒子矩形和整块的左边界 */
 function tsDrawMiniMenu(gr, c, row, rightX, y) {
     var k = tsK();
     var mw = Math.round(78 * k), bh = Math.round(30 * k);
@@ -1962,24 +1741,18 @@ function tsDrawMiniMenu(gr, c, row, rightX, y) {
     return { left: left, menu: { x: bx, y: by, w: mw, h: bh } };
 }
 
-/* ---- 图标条：标题栏 / 控制栏按钮的整排预览 ----
-   标题栏 / 控制栏按钮全部改用 Segoe Fluent Icons 字形预览，不再读 PNG 素材。 */
 
-/* 图标条取字形码位；明暗切换跟设置页当前深浅走：浅色太阳 E706 / 深色月亮 E708。 */
 function tsIconGlyph(it) {
     var g = it && it.glyph;
     if (!g) return '';
     if (g === 'lightswitch') return tsIsDark() ? '\uE708' : '\uE706';
     if (g === 'nowplaying') {
-        /* 与标题栏同步：右栏展开 E89F / 收起 E8A0 */
         try { return getNowPlayingState() == 1 ? '\uE89F' : '\uE8A0'; }
         catch (eNP) { return '\uE8A0'; }
     }
     return g;
 }
 function tsIconGlyphFont() {
-    /* 设置页图标条比真实标题栏略大，20px 在 48 行高下看得清，形状也与 14px 一致。
-       单独缓存字号，避免和页头 18px 图标来回抢 tsMdl2Icon 的单一缓存。 */
     var px = Math.max(12, Math.round(20 * tsK()));
     if (!tsIconGlyphFont._f || tsIconGlyphFont._s !== px) {
         try { tsIconGlyphFont._f = gdi.Font(TS_MDL2, px); } catch (eIG) { tsIconGlyphFont._f = null; }
@@ -1988,7 +1761,6 @@ function tsIconGlyphFont() {
     return tsIconGlyphFont._f;
 }
 
-/* 画右侧控件，返回可点区域（含 choice 的分段、step 的加减） */
 function tsDrawControl(gr, c, row, cr, y) {
     var right = cr.x + cr.w;
 
@@ -1997,7 +1769,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         return { x: sg.x, y: sg.y, w: sg.w, h: sg.h, type: 'segs', segs: sg.segs };
 
     } else if (row.kind === 'button_choice') {
-        /* 左：动作按钮（如“选择预设…”）；右：分段器。同一行两件套 */
         var sg2 = tsDrawSegs(gr, c, row, right, y);
         var kb2 = tsK();
         var bw2 = Math.round(tsTextW(gr, row.button || '', tsFont('min1'))) + Math.round(30 * kb2);
@@ -2005,7 +1776,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         var bx2 = sg2.x - Math.round(14 * kb2) - bw2;
         var by2 = y + Math.round((row.h - bh2) / 2);
         var bHov = tsMouseIn(bx2, by2, bw2, bh2);
-        /* 动作按钮不带选中态，与“刷新”等按钮同一套观感 */
         gr.FillSolidRect(bx2, by2, bw2, bh2, bHov ? c.ctrlBgHover : c.ctrlBg);
         gr.DrawRect(bx2, by2, bw2 - 1, bh2 - 1, 1.0, bHov ? c.accent : c.ctrlBorder);
         tsText(gr, row.button || '', tsFont('min1'), c.value, bx2, by2, bw2, bh2,
@@ -2058,9 +1828,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         return { x: sx, y: sy, w: tot, h: chh, type: 'step', minus: minus, plus: plus };
 
     } else if (row.kind === 'slider') {
-        /* 连续调节类（模糊强度 / 蒙版浓度）：右侧数值 + 一条滑轨 + 圆钮。
-           拖动过程中只走 tsSliderPend，松手或停顿才真正写属性，
-           避免每像素都触发一次壁纸重建。 */
         var ks = tsK();
         var vw3 = Math.round(54 * ks);
         var gap3 = Math.round(12 * ks);
@@ -2073,8 +1840,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         var sy3 = y + Math.round((row.h - hitH) / 2);
         var trackH = Math.round(6 * ks);
         var trackY = sy3 + Math.round((hitH - trackH) / 2);
-        /* 圆钮改成竖长条方块：FillEllipse 在 1x 缩放下的抗锯齿很差，
-           边缘锯齿明显，实心矩形反倒是齐边的。 */
         var knobW = Math.round(10 * ks), knobH = Math.round(18 * ks);
 
         var min3 = (row.min !== undefined) ? Number(row.min) : 0;
@@ -2088,14 +1853,12 @@ function tsDrawControl(gr, c, row, cr, y) {
             DT_RIGHT | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS);
 
         var trackX = sx3 + vw3 + gap3;
-        /* 轨道底槽 + 已填段（已填段左侧起画，到钮为止，不再用圆角） */
         gr.FillSolidRect(trackX, trackY, trackW, trackH, c.ctrlBg);
         var fillW = Math.round((trackW - 1) * t3);
         if (fillW > 0) gr.FillSolidRect(trackX, trackY, fillW, trackH, c.accent);
 
         var kx = trackX + Math.round((trackW - knobW) * t3);
         var ky = sy3 + Math.round((hitH - knobH) / 2);
-        /* 颜色与滑轨已填段一致（c.accent），不再描边，避免看起来像另一个控件 */
         gr.FillSolidRect(kx, ky, knobW, knobH, c.accent);
 
         return {
@@ -2106,7 +1869,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         };
 
     } else if (row.kind === 'menu_tri') {
-        /* 一行：左侧比例下拉 + 右侧三个文字按钮（筛选器 左/中/右） */
         var kt = tsK();
         var lblT = (row.labels && row.labels.length === 3) ? row.labels : ['左', '中', '右'];
         var tri = tsDrawTriButtons(gr, c, row, right, y, kt);
@@ -2118,12 +1880,10 @@ function tsDrawControl(gr, c, row, cr, y) {
         };
 
     } else if (row.kind === 'btn3') {
-        /* 一行三个动作按钮（字体大小：减小 / 重置 / 增大），复用 menu_tri 的三段绘制 */
         var tri3 = tsDrawTriButtons(gr, c, row, right, y, tsK());
         return { x: tri3.x, y: tri3.y, w: tri3.w, h: tri3.h, type: 'btn3', items: tri3.items };
     
     } else if (row.kind === 'menu_toggle') {
-        /* 左：比例下拉（带宽窄的前缀文字）；右：开关。两个子控件互不重叠 */
         var km = tsK();
         var tw2 = Math.round(100 * km), th2 = Math.round(42 * km);
         var tx2 = right - tw2;
@@ -2144,15 +1904,11 @@ function tsDrawControl(gr, c, row, cr, y) {
         };
 
     } else if (row.kind === 'iconbar') {
-        /* 整排图标：选中＝同色实心底+浅色图标，未选中＝无底+图标半透明。
-           图标按原始像素 1:1 绘制（缩放会发虚），格子大小由该行图标的实际尺寸决定；
-           窗口窄时只压格子间距，绝不缩图标。 */
         var ki = tsK();
         var list = row.icons || [];
         var n = list.length;
         if (!n) return null;
         var padI = Math.round(6 * ki);
-        /* 格子尺寸按字形预览的固定基准边预留，不再按 PNG 实际尺寸测量 */
         var maxI = Math.round(22 * ki);
         var cell = maxI + padI * 2;
         var gapI = padI;
@@ -2172,21 +1928,15 @@ function tsDrawControl(gr, c, row, cr, y) {
             var onI = false;
             try { onI = !!row.get(it.key); } catch (eGi) { onI = false; }
 
-            /* 选中不再铺整块蓝底，改成图标下方一条蓝色下划线；
-               两排都不铺悬停底色（这里只是展示开关状态，不体现悬停效果） */
             var gs = tsIconGlyph(it);
             var gfI = gs ? tsIconGlyphFont() : null;
             if (gs && gfI) {
-                /* 字形预览：与标题栏同一套 Segoe Fluent Icons 码位；
-                   关闭态用 sub 色，选中态用正文色，配合下方蓝线表示开关 */
                 var gcolI = onI ? c.text : c.sub;
                 tsText(gr, gs, gfI, gcolI, ixI, syI, cell, cell,
                     DT_CENTER | DT_VCENTER | DT_NOPREFIX);
             } else {
-                /* 缺字形或字体缺失：画虚框占位，仍然可点 */
                 gr.DrawRect(ixI + padI, syI + padI, cell - padI * 2, cell - padI * 2, 1.0, c.ctrlBorder);
             }
-            /* 选中态：图标下方一条蓝色下划线（宽度随图标，收在行内不越界） */
             if (onI) {
                 var lwI = (gs && gfI) ? Math.round(16 * ki) : cell - padI * 2;
                 if (lwI < Math.round(10 * ki)) lwI = Math.round(10 * ki);
@@ -2199,10 +1949,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         return { x: sxI, y: syI, w: totI, h: cell, type: 'icons', items: items };
 
     } else if (row.kind === 'toggle') {
-        /* 开关改用 Segoe Fluent Icons 字形绘制（打开 U+F19F / 关闭 U+F19E）。
-           字形是字体渲染的矢量路径，圆滑无锯齿，替代原来的
-           FillRoundRect + FillEllipse 组合。 */
-        /* 字形 36 号配 48 行高：盒 100x42，可见图形约 25px，上下各留 3px */
         var kk2 = tsK();
         var tw = Math.round(100 * kk2), th = Math.round(42 * kk2);
         var tx = right - tw;
@@ -2216,7 +1962,6 @@ function tsDrawControl(gr, c, row, cr, y) {
         if (mf) {
             tsText(gr, glyph, mf, gcol, tx, ty, tw, th, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
         } else {
-            /* 图标字体不可用时的退路：老画法 */
             var bgc = on ? c.on : c.pillBg;
             try { gr.FillRoundRect(tx, ty, tw, th, th, th, bgc); }
             catch (eR) { gr.FillSolidRect(tx, ty, tw, th, bgc); }
@@ -2243,7 +1988,6 @@ function tsDrawControl(gr, c, row, cr, y) {
     return { x: right, y: y, w: 0, h: row.h, type: 'none' };
 }
 
-/* 滚动条滑块几何（绘制、命中、拖动共用同一份，避免三处各算一套导致对不上） */
 function tsScrollGeom(cr) {
     var k = tsK();
     var wN = Math.max(3, Math.round(cScrollBar.normalWidth * k));
@@ -2261,18 +2005,13 @@ function tsScrollGeom(cr) {
 
 function tsDrawScrollbar(gr, c, cr) {
     if (g_ts.contentH <= cr.h) return;
-    /* 样式对齐 smoothplaylist 的上下滚动条：只画滑块、不铺轨道底；
-       常态细条贴右，悬停变粗向右长，拖拽时最粗（宽度/最小高取全局 cScrollBar 常量）。 */
     var gm = tsScrollGeom(cr);
     var hot = gm.hot;
-    /* 颜色沿用本页调色板：全局 colors.scrollbar_* 在本面板可能取到 undefined，
-       直接交给 FillSolidRect 会什么都画不出来（滚动条看起来就消失了） */
     var col = c.ctrlBorder;
     if (hot || g_ts.scrollDrag) col = c.sub;
     gr.FillSolidRect(ww - gm.w, gm.y, gm.w, gm.h, col);
 }
 
-/* ---------------------------------------------------------------- 点击/滚动 */
 
 function tsNavAt(x, y) {
     if (x < 0 || x >= tsNavW()) return -1;
@@ -2290,7 +2029,6 @@ function tsSetPage(i) {
     g_ts.scroll = 0;
     g_ts.rowHover = '';
     g_ts.hoverKey = '';
-    /* 进入布局页时向控制栏 / 标题栏问一次状态（同步应答） */
     if (i === 0) { tsQueryControl(); tsQueryTitlebar(); tsQueryInfo(); }
     if (i === 1) { tsQueryTitlebar(); }
     tsSavePage();
@@ -2311,15 +2049,12 @@ function tsHitAt(x, y) {
 function tsHitControl(hit, x, y) {
     if (!hit || !hit.ctrl || hit.ctrl.type === 'none') return false;
     var c = hit.ctrl;
-    /* 分段器左右各放宽 8px、上下各放宽 4px，点在边缘/空隙也认 */
     if (c.type === 'segs') return (x >= c.x - 8 && x < c.x + c.w + 8 && y >= c.y - 4 && y < c.y + c.h + 4);
-    /* 下拉 + 开关两件套：只认两个子控件的实际矩形，中间的空隙不算 */
     if (c.type === 'menuToggle') {
         var tg = c.toggle, mn = c.menu;
         return (mn && x >= mn.x - 2 && x < mn.x + mn.w + 2 && y >= mn.y - 2 && y < mn.y + mn.h + 2) ||
                (tg && x >= tg.x && x < tg.x + tg.w && y >= tg.y && y < tg.y + tg.h);
     }
-    /* 下拉 + 三个按钮：只认各自的实际矩形 */
     if (c.type === 'menuTri') {
         var mn3 = c.menu, its3 = c.items || [];
         if (mn3 && x >= mn3.x - 2 && x < mn3.x + mn3.w + 2 && y >= mn3.y - 2 && y < mn3.y + mn3.h + 2) return true;
@@ -2340,15 +2075,12 @@ function tsHitControl(hit, x, y) {
     return (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h);
 }
 
-/* 开关/下拉/按钮：点标签也算点控件（鼠标点在行右半边以外也顺手，
-   但分段器和加减号只认真正的控件区域，避免误触）。 */
 function tsRowClickable(hit) {
     if (!hit || !hit.kind) return false;
     return hit.kind === 'toggle' || hit.kind === 'menu' || hit.kind === 'button' ||
         hit.kind === 'heading' || hit.kind === 'tri';
 }
 
-/* 点轨道空白：跳过去（滑块居中于鼠标） */
 function tsScrollTo(y) {
     var cr = tsContentRect();
     var max = Math.max(0, g_ts.contentH - cr.h);
@@ -2372,14 +2104,10 @@ function tsOpenChoiceMenu(row, x, y) {
     if (!(idx >= 100)) return;
     var pick = idx - 100;
     if (pick < 0 || pick >= labels.length) return;
-    /* 统一传索引：映射一律放在各行的 set() 里做，避免二次换算 */
     try { row.set(pick); } catch (e2) {}
     window.Repaint();
 }
 
-/* ---------------------------------------------------------------- 滑块 */
-/* 拖拽中只改 g_ts.sliderPend（界面立刻跟手），停顿 110ms 或松手才写属性，
-   因为写属性会触发壁纸重建，逐像素写会把界面拖死。 */
 var g_ts_sldTimer = null;
 
 function tsSliderCur(row) {
@@ -2450,7 +2178,6 @@ function tsHitById(id) {
     return null;
 }
 
-/* 通用下拉：用外部回调取当前索引、收回选中索引，避免每个行都写一套菜单 */
 function tsOpenListMenu(labels, cur, x, y, onPick) {
     if (!labels || !labels.length) return;
     var menu = window.CreatePopupMenu();
@@ -2466,7 +2193,6 @@ function tsApplyClick(hit, row, x, y) {
     if (!row) return;
 
     if (row.kind === 'heading') {
-        /* 点击分类标题：折叠/展开该分项，状态写进 THEME.cfg */
         var key = row.sec || row.id;
         g_ts.collapsed[key] = !g_ts.collapsed[key];
         g_ts.rows = null;
@@ -2476,7 +2202,6 @@ function tsApplyClick(hit, row, x, y) {
     }
 
     if (row.kind === 'tri') {
-        /* 三个槽位各自独立：点到哪个就翻哪个 */
         var its = (hit.ctrl && hit.ctrl.items) ? hit.ctrl.items : [];
         for (var k = 0; k < its.length; ++k) {
             var sl = its[k];
@@ -2514,7 +2239,6 @@ function tsApplyClick(hit, row, x, y) {
     }
 
     if (row.kind === 'btn3') {
-        /* 三个动作按钮：点哪个执行哪个（减小 / 重置 / 增大） */
         var ib3 = (hit.ctrl && hit.ctrl.items) ? hit.ctrl.items : [];
         for (var k3 = 0; k3 < ib3.length; ++k3) {
             var s3 = ib3[k3];
@@ -2536,7 +2260,6 @@ function tsApplyClick(hit, row, x, y) {
                 var onV = 1;
                 try { onV = row.get(sI.key) ? 0 : 1; } catch (eGI2) { onV = 1; }
                 try { row.set(sI.key, onV); } catch (eSI) {}
-                /* 乐观更新本地快照：图标立刻跟着翻，不必等对方回广播校准 */
                 try { if (g_tb.hasOwnProperty(sI.key)) g_tb[sI.key] = onV; } catch (eS1) {}
                 try { if (g_ctrl.hasOwnProperty(sI.key)) g_ctrl[sI.key] = onV; } catch (eS2) {}
                 window.Repaint();
@@ -2596,12 +2319,10 @@ function tsApplyClick(hit, row, x, y) {
         for (var i = 0; i < segs.length; ++i) {
             var s = segs[i];
             if (x >= s.x && x < s.x + s.w) { pick = s.i; best = 0; break; }
-            /* 分段之间有 2px 空隙，点偏一点也认：取最近的分段 */
             var d = (x < s.x) ? (s.x - x) : (x - (s.x + s.w));
             if (d < best) { best = d; pick = s.i; }
         }
         if (pick < 0 || best > 6) return;
-        /* 统一传索引：映射一律放在各行的 set() 里做，避免二次换算 */
                 try { row.set(pick); } catch (e1) {}
         window.Repaint();
         return;
@@ -2644,7 +2365,6 @@ function tsApplyClick(hit, row, x, y) {
 }
 
 function tsReloadAll() {
-    /* 先切回模式 0，避免设置页在重载过程中还占着主区 */
     try { main_panel_state.setValue(0); } catch (e0) {}
     window.SetTimeout(function () {
         try { window.NotifyOthers('WSH_panels_reload', true); } catch (e1) {}
@@ -2653,20 +2373,12 @@ function tsReloadAll() {
     }, 350);
 }
 
-/* ---------------------------------------------------------------- 回调 */
 
-/* 设置页主动轮询被控面板状态：控制栏 / 标题栏的子面板属性是各自私有的，
-   只靠对方广播不可靠（面板未加载、广播丢失都会停在旧值），
-   这里每 800ms 主动问一次，保证图标条与栏体状态一直一致。 */
 var g_ts_poll = 0;
 function tsPollStart() {
     if (g_ts_poll) return;
     try {
         g_ts_poll = window.SetInterval(function () {
-            /* 离开设置页只是把面板藏起来，脚本还在跑。不先判断模式的话，
-               只要上次停在「外观」或「标题栏」这两页，就会一直每 800ms 往
-               所有面板发一轮 ts_control_get / ts_titlebar_get。
-               main_panel_state 不可读时按「在设置页」处理，宁可多问也别把功能问没。 */
             var inSettings = true;
             try { inSettings = main_panel_state.isEqual(6); } catch (eMS) { inSettings = true; }
             if (!inSettings) return;
@@ -2679,16 +2391,11 @@ function tsPollStart() {
 
 function on_size(w, h) {
     tsPollStart();
-    tsRowHNormalize();   /* 行高统一到 48（历史遗留的 52/60 一次性拉回） */
+    tsRowHNormalize();    
     ww = Math.max(1, w);
     wh = Math.max(1, h);
-    /* 组件文档明确说别在 on_size 里 Repaint；尺寸变化后 SMP 自己会重画 */
 }
 
-/* ---------------------------------------------------------------- 透明底
-   与其他子面板完全一致：本面板自己不画任何底色、也不自己画壁纸，
-   壁纸和主题底色由宿主（Eole_layout / 壁纸宿主）在面板后面铺；
-   这里只置 SupportPseudoTransparency 让窗口透过去。 */
 function tsPseudoOn() {
     try {
         if (window.SupportPseudoTransparency !== true &&
@@ -2700,8 +2407,6 @@ function on_paint(gr) {
     if (!ww || !wh) return;
     tsPseudoOn();
     var c = tsColors();
-    /* 壁纸关闭时自己铺一层实底：设置页的导航、分组行、开关都是半透明叠色，
-       背景若还指望宿主透过来，滚动就会把上一帧的行留在下面（黑块 + 重影）。 */
     try {
         if (typeof fw_sharedOn === 'function' && !fw_sharedOn()) {
             var bgOwnTS = (c && c.bg !== undefined && c.bg !== null)
@@ -2717,7 +2422,6 @@ function on_paint(gr) {
     tsDrawRows(gr, c);
 }
 
-/* 左栏宽度拖拽：跟着鼠标实时写属性，松手才真正停下来 */
 function tsSetNavW(v) {
     v = tsClamp(tsInt(v, TS_NAV_W0), 110, 320);
     if (v === tsNavW()) return;
@@ -2744,11 +2448,9 @@ function on_mouse_move(x, y, m) {
     var overCtrl = hit && (tsHitControl(hit, x, y) || tsRowClickable(hit)) && hit.kind !== 'info';
     var key = overCtrl ? hit.id : '';
 
-    /* 滚动条热区单独记一份：鼠标进/出热区要触发重绘，否则悬停不会变粗 */
     var crS = tsContentRect();
     var sbHot = (g_ts.contentH > crS.h) && (x >= ww - 16) && (y >= crS.y) && (y <= crS.y + crS.h);
 
-    /* 页头退出按钮的热区（绘制时算出来，首帧之前为空） */
     var eb = g_ts.exitBtn;
     var exitHot = !!(eb && x >= eb.x && x < eb.x + eb.w && y >= eb.y && y < eb.y + eb.h);
 
@@ -2770,7 +2472,7 @@ function on_mouse_move(x, y, m) {
 }
 
 function on_mouse_leave() {
-    tsSliderFlush();          /* 拖到一半把鼠标移出面板：先把值落下去 */
+    tsSliderFlush();           
     g_ts.mouse.x = -1;
     g_ts.mouse.y = -1;
     g_ts.navHover = -1;
@@ -2784,13 +2486,10 @@ function on_mouse_leave() {
 }
 
 function on_mouse_lbtn_down(x, y, m) {
-    /* 分隔线：优先接管，避免落到滚动条/导航的判断里 */
     if (tsNavSplitterHit(x, y)) { g_ts.navDrag = true; window.SetCursor(IDC_SIZEWE); return; }
     var cr = tsContentRect();
     if (x >= ww - 16 && y >= cr.y && y <= cr.y + cr.h && g_ts.contentH > cr.h) {
         var gms = tsScrollGeom(cr);
-        /* 按住滑块本体：记下抓取偏移，拖动时滑块跟手不跳；
-           点轨道空白：滑块居中跳到鼠标位置后继续拖 */
         var onThumb = (y >= gms.y && y <= gms.y + gms.h) && (x >= ww - Math.max(gms.w, 12));
         g_ts.sbGrab = onThumb ? (y - gms.y) : Math.round(gms.h / 2);
         g_ts.scrollDrag = true;
@@ -2798,7 +2497,6 @@ function on_mouse_lbtn_down(x, y, m) {
         return;
     }
     var hit = tsHitAt(x, y);
-    /* 滑块：按下即进入拖拽，单击轨道等于直接跳到该值 */
     if (hit && hit.ctrl && hit.ctrl.type === 'slider') {
         g_ts.sliderDrag = hit.id;
         g_ts.downRow = hit.id;
@@ -2821,15 +2519,11 @@ function on_mouse_lbtn_up(x, y, m) {
     if (nav >= 0) { tsSetPage(nav); g_ts.downRow = ''; return; }
     if (x < tsNavW()) { g_ts.downRow = ''; return; }
 
-    /* 页头右上角「退出设置」：点图标或文字都退出，回到进设置页之前的主区模式。
-       模式记忆存在标题栏面板的属性里，而 window.GetProperty 是按面板隔离的，
-       本面板读不到那个值，只能发广播让标题栏自己按记忆值切回去。 */
     var eb = g_ts.exitBtn;
     if (eb && x >= eb.x && x < eb.x + eb.w && y >= eb.y && y < eb.y + eb.h && y < tsHeaderH()) {
         g_ts.downRow = '';
         var asked = false;
         try { window.NotifyOthers('ts_exit_theme_settings', 1); asked = true; } catch (eAsk) { asked = false; }
-        /* 兜底：布局里没有标题栏面板接手时，退一步回媒体库，别把用户困在设置页 */
         try {
             window.SetTimeout(function () {
                 try {
@@ -2846,7 +2540,7 @@ function on_mouse_lbtn_up(x, y, m) {
     var downId = g_ts.downRow;
     g_ts.downRow = '';
     if (!hit || !hit.id) return;
-    if (downId && downId !== hit.id) return;   /* 按下和松开不在同一行，不算点击 */
+    if (downId && downId !== hit.id) return;    
     if (!tsHitControl(hit, x, y) && !tsRowClickable(hit)) return;
 
     var row = tsRowById(hit.id);
@@ -2861,9 +2555,9 @@ function on_mouse_lbtn_dblclk(x, y) {
 function tsSetRowH(v) {
     v = tsClamp(tsInt(v, TS_BASE_ROWH), 40, 120);
     try { window.SetProperty(TS_PROP_ROWH, v); } catch (eA2) {}
-    tsMdl2Font._f = null;      /* 图标字号跟行高走，要重建 */
+    tsMdl2Font._f = null;       
     tsMdl2Small._f = null;
-    g_ts.rows = null;          /* 行高变了：按新 tsRowH() 重建行 */
+    g_ts.rows = null;           
     var cr = tsContentRect();
     var max = Math.max(0, g_ts.contentH - cr.h);
     g_ts.scroll = Math.round(tsClamp(g_ts.scroll, 0, max));
@@ -2871,18 +2565,15 @@ function tsSetRowH(v) {
 }
 
 function on_mouse_wheel(step, stepstrait, delta) {
-    /* 兼容 SMP 两种签名：老版 step 就是方向，新版是 stepstrait/delta */
     var d = step;
     if (typeof stepstrait !== 'undefined' && typeof delta !== 'undefined' && delta !== 0) d = stepstrait / delta;
     var dir = d > 0 ? 1 : (d < 0 ? -1 : 0);
     if (!dir) return;
 
-    /* Ctrl+滚轮：全主题字号（与主菜单「字体大小」同源） */
     if (utils.IsKeyPressed(VK_CONTROL)) {
         tsFontStepGlobal(dir);
         return;
     }
-    /* Shift+滚轮：本页行高（图标与控件等比跟随） */
     if (utils.IsKeyPressed(VK_SHIFT)) {
         tsSetRowH(tsRowH() + dir * 2);
         return;
@@ -2913,15 +2604,13 @@ function on_colours_changed() {
 
 function on_font_changed() {
     try { get_font(); } catch (e) {}
-    tsFont._f = null;      /* 统一字体缓存重建 */
+    tsFont._f = null;       
     tsMdl2Font._f = null;
     tsMdl2Small._f = null;
     window.Repaint();
 }
 
 function on_notify_data(name, info) {
-    /* 状态文件类通知：把新值写回本地对象（NotifyOthers 不回送自身，
-       别的面板改值时本页只能这样同步）。 */
     if (/^(trackinfos|nowplaying)/.test(name)) { g_ti.valid = false; tsQueryInfoLater(); }
     if (/^dark(lib|playlist|bio|lxbox)_state$/.test(name)) g_dark.valid = false;
     var st = (typeof panelSetting === 'function') ? panelSetting(name) : null;
@@ -2938,15 +2627,10 @@ function on_notify_data(name, info) {
 
     switch (name) {
         case 'ts_panel_query':
-            /* 标题栏弹菜单前的同步握手：NotifyOthers 是同步调用，
-               这里立刻回 ts_panel_ready，返回后标题栏的
-               g_themeSettingsReady 已置位，菜单项即可用。
-               不依赖 GetPanel 枚举（实测在部分布局里 GetPanelCount=0）。 */
             tsAnnounce();
             break;
         case 'fw_values': try { fw_adopt(info); } catch (eFV) {} window.Repaint(); break;
         case 'set_font':
-            /* 别的面板用 Ctrl+滚轮改全主题字号：本页文字也要跟着变 */
             try { globalProperties.fontAdjustement = tsInt(info, 0); } catch (eSF0) {}
             try { if (typeof get_font === 'function') get_font(); } catch (eSF1) {}
             tsFont._f = null;
@@ -2954,7 +2638,6 @@ function on_notify_data(name, info) {
             window.Repaint();
             break;
         case 'fullscreenWallpaper':
-            /* 壁纸开关切换：本页不自绘，只需重开伪透明并重绘 */
             try {
                 window.SupportPseudoTransparency = (typeof fw_sharedOn === 'function' && fw_sharedOn());
                 if (typeof get_colors_global === 'function') get_colors_global();
@@ -2965,21 +2648,17 @@ function on_notify_data(name, info) {
             window.Repaint();
             break;
         case 'ts_control_refresh':
-            /* controls.js 右键菜单改过设置：重查一次 */
             tsQueryControl();
             if (g_ts.page === 0) g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_titlebar_refresh':
-            /* title_bar 菜单改过设置：重查一次 */
             tsQueryTitlebar();
             if (g_ts.page === 0 || g_ts.page === 1) g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_control_state':
-            /* controls.js 回传的曲目详情 / 音量条 / 滑块样式 */
             if (info && typeof info === 'object') {
-                /* 值有变化才重绘：本页会轮询，没变化就别刷屏 */
                 var chC = false;
                 var setC = function (kC, vC) {
                     vC = tsInt(vC, 0);
@@ -2990,7 +2669,6 @@ function on_notify_data(name, info) {
                 setC('trackinfo', info.trackinfo);
                 setC('volume', info.volume);
                 setC('cursor', info.cursor);
-                /* 控制栏 9 个按钮的显隐：不拷这些，图标条永远像全关 */
                 setC('btn_stop', info.btn_stop);
                 setC('btn_repeat', info.btn_repeat);
                 setC('btn_shuffle', info.btn_shuffle);
@@ -3009,21 +2687,18 @@ function on_notify_data(name, info) {
             }
             break;
         case 'global_dark_theme':
-            /* 标题栏明暗按钮 / 壁纸菜单改深浅后广播过来 */
             g_dark.val = info ? 1 : 0;
             g_dark.valid = true;
             if (g_ts.page === 1) g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_info_state':
-            /* title_bar 回传的「封面、属性」三态：0 隐藏 / 1 顶部 / 2 底部 */
             g_ti.val = tsInt(info, 0);
             g_ti.valid = true;
             if (g_ts.page === 0) g_ts.rows = null;
             window.Repaint();
             break;
         case 'ts_titlebar_state':
-            /* title_bar.js 回传的「设置...」菜单开关 */
             if (info && typeof info === 'object') {
                 var chT = false;
                 for (var tbK in g_tb) {
@@ -3091,24 +2766,17 @@ function on_notify_data(name, info) {
     }
 }
 
-/* ---------------------------------------------------------------- 启动 */
 
-/* 字体对象是懒加载的，第一次访问前必须先跑一次 get_font() */
 try { get_font(); } catch (eFont) {}
 
 tsLoadPage();
 g_ts.loaded = true;
-/* 面板加载完先问一次控制栏 / 标题栏状态，布局页第一次绘制就是准的 */
 try { tsQueryControl(); } catch (eQC) {}
 try { tsQueryTitlebar(); } catch (eQT) {}
 try { tsQueryInfo(); } catch (eQI) {}
 
-/* 面板刚建好时尺寸可能还是 0，等布局摆完再刷一次 */
 window.SetTimeout(function () { try { window.Repaint(); } catch (e) {} }, 300);
 
-/* 自报信：标题栏靠 caption 找本面板，新建面板的 DUI 标题可能还停在
-   "JS 分离器"，GetPanel 就落空。发几次 ts_panel_ready，标题栏收到就直接
-   认为面板在（不影响 Eole_layout 的摆位，那边另有 Name/Text 扫描兜底）。 */
 function tsAnnounce() {
     try { window.NotifyOthers('ts_panel_ready', 1); } catch (eA) {}
 }
@@ -3118,18 +2786,14 @@ try {
     window.SetTimeout(tsAnnounce, 2500);
 } catch (eAnn) {}
 
-/* ---------------------------------------------------------------- 在线更新 */
 
 var TS_UPD_MANIFEST_URLS = [
     'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/update_manifest.json',
     'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/update_manifest.json'
 ];
-/* 维护栏显示的状态；检查/更新后改写并重建行 */
 var tsUpdState = { checked: false, version: '', upd: 0, add: 0, del: 0,
     msg: '尚未检查更新。检查只读取远端清单，不会改动任何文件。' };
 
-/* 更新后自动重启开关：状态文件 eole-settings\AUTORESTART_1 / _0，默认开启。
-   面板把值当参数传给 ts_update.ps1（-AutoRestart 1/0），脚本不自己去猜路径。 */
 function tsUpdAutoRestartRoot() {
     return fb.ProfilePath + 'Eole\\eole-settings\\';
 }
@@ -3172,7 +2836,6 @@ function tsHttpGet(url) {
     return null;
 }
 
-/* 本地文件修改时间（UTC 秒）；文件不存在返回 -1 */
 function tsUpdLocalMtime(rel) {
     try {
         var fso = new ActiveXObject('Scripting.FileSystemObject');
@@ -3207,8 +2870,6 @@ function tsUpdateCheck() {
         return;
     }
     var upd = 0, add = 0, del = 0;
-    /* 判据与执行器同源：优先 MD5 比对（utils.MD5FromFile，4.4.2 官方 API），
-       旧环境取不到该 API 时才退回 mtime。 */
     var hasMd5 = false;
     try { hasMd5 = (typeof utils.MD5FromFile === 'function'); } catch (eMd5) { hasMd5 = false; }
     for (var k = 0; k < m.files.length; k++) {
@@ -3221,8 +2882,6 @@ function tsUpdateCheck() {
                 var h = String(utils.MD5FromFile(fb.ProfilePath + rel.replace(/\//g, '\\'))).toLowerCase();
                 var m1 = String(m.files[k].md5 || '').toLowerCase();
                 var m2 = String(m.files[k].md5lf || '').toLowerCase();
-                /* 本地还是 CRLF 时命中 md5；更新器写回的是 LF 版本，命中 md5lf。
-                   两个都不中才算落后，避免更新完永远显示“有更新”。 */
                 same = (h === m1) || (!!m2 && h === m2);
             } catch (e5) { same = false; }
         }
@@ -3261,10 +2920,6 @@ function tsUpdateApply() {
         tsUpdRebuild();
         return;
     }
-    /* fb.ProfilePath 自带尾部反斜杠，直接拼进带引号的命令行会变成
-       "...profile\" —— 反斜杠转义掉右引号，PowerShell 参数全错位、
-       Resolve-Path 立刻抛错，隐藏窗口里静默退出（旧版就是这样“没反应”）。
-       所以先去掉尾部反斜杠再拼。 */
     var profDir = String(fb.ProfilePath).replace(/[\\\/]+$/, '');
     var ps1 = profDir + '\\Eole\\ts_update.ps1';
     if (tsUpdLocalMtime('Eole\\ts_update.ps1') < 0) {
@@ -3273,14 +2928,9 @@ function tsUpdateApply() {
         return;
     }
     var log = profDir + '\\_update_backup\\last_update.log';
-    /* 退出后应用：先弹窗确认 → 启动更新程序 → foobar2000 自行退出。
-       更新程序会等进程退出（最多 20 秒）并对替换重试（最多 60 次×250ms），
-       文件句柄全部释放后才动线上文件，完成后弹窗报告结果。 */
     var r = 6;
     try { r = utils.MessageBox('在线更新需要退出 foobar2000 完成文件替换。\n\n是否立即退出并完成更新？', 'Eole 主题更新', 0x4, 0x20); }
     catch (eMB) {
-        /* 老版 JSplitter 没有 utils.MessageBox 时，用 WScript 原生弹窗兜底；
-           两条路都走不通就按“取消”处理，绝不在没有确认的情况下突然退出。 */
         try {
             var wsh = new ActiveXObject('WScript.Shell');
             r = wsh.Popup('在线更新需要退出 foobar2000 完成文件替换。\n\n是否立即退出并完成更新？', 0, 'Eole 主题更新', 0x4 + 0x20);
@@ -3301,7 +2951,7 @@ function tsUpdateApply() {
     var ok = false;
     try {
         var sh = new ActiveXObject('WScript.Shell');
-        sh.Run(cmd, 0, false);   /* 0 = 隐藏窗口，false = 不等待 */
+        sh.Run(cmd, 0, false);    
         ok = true;
     } catch (e3) {}
     if (!ok) {

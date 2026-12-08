@@ -1,6 +1,5 @@
 ﻿var found=false;
 var doubleClick=false;
-/* 正在播放指示已字符化：E992 无波纹，E993 一道波纹，靠两帧交替模拟跳动。 */
 var gb_playing_glyph0 = "\uE992";
 var gb_playing_glyph1 = "\uE993";
 var gb_playing_glyph_font = gdi.Font("Segoe Fluent Icons", 15, 0);
@@ -38,19 +37,12 @@ var brw = null;
 var g_scrollbar = null;
 var repaint_main = true,repaint_main1 = true,repaint_main2 = true;
 var scroll_ = 0, scroll = 0;
-var scroll_tick_last = 0;   /* 平滑滚动的上一帧时间戳，把系数按真实帧间隔折算 */
+var scroll_tick_last = 0;    
 var g_end = 0;
-/* 已合成缩略图（阴影+封面+边框+日期）的写入顺序表，用有界缓存控内存：
-   一张 200x200 的合成图约 160KB，上千组一起留着就是几百 MB，滚过大库会一路涨。
-   超过上限就把最久没碰的那张扔掉，需要时按需重合成（重合成不重绘，只在单元格首次出现时做）。 */
 var g_thumb_order = [];
 var THUMB_CACHE_MAX = 120;
-/* 库网格性能开关（默认开）：封面预合成+预取、无封面节流、缩略图缓存上限。
-   关掉就退回旧行为（每帧在 paint 里现取现合成、无上限），用来对比/兜底。 */
 var EOLE_GB_FASTPATH = true;
-/* 空闲预取：本主题的绘制 tick 常年按 refreshRate 跑，预取会变成每帧合成 3 张，实测反而更耗 CPU，默认关。 */
 var EOLE_GB_PREFETCH = false;
-/* 旧行为兼容开关：true = 每个 tick 都强制重绘（原逻辑）；false = 只在有动画/滚动时重绘。 */
 var EOLE_GB_IDLE_TICK = false;
 var g_last = 0;
 var rowSelection = null;
@@ -115,9 +107,6 @@ var properties = {
 	right_panel_follow_cursor: window.GetProperty("主面板·右侧面板跟随光标", true),
     expandInPlace: window.GetProperty("曲目列表·原地展开", true),
     expandOnHover: window.GetProperty("曲目列表·悬停展开", true),
-    /* 原来的「曲目列表·按封面取色」总开关已废弃：曲目列表用哪一档背景，
-       只由「曲目列表 → 背景」的主色/模糊/混合/透明四项自己决定，不再受
-       主面板配色状态牵连（详见 on_notify_data 里 colors 分支的注释）。 */
     showListColoredOneColor: window.GetProperty("曲目列表·按封面取色(主色)", true),
     showListColoredBlurred: window.GetProperty("曲目列表·按封面取色(模糊)", false),
     showListColoredMixedColor: window.GetProperty("曲目列表·按封面取色(混合)", false),
@@ -142,7 +131,7 @@ var properties = {
     TFgrouping_singlemultidisc_filterbox: "%album artist% ^^ %album% ^^ %genre% ^^ %date% ^^ %title%",
     TFgrouping_singlemultidisc: "%album artist% ^^ %album%",
     TFgrouping_populate: "%album artist% ^^ %album%",
-    TFsorting: "",
+    TFsorting: window.GetProperty("主面板·媒体库排序格式", ""),
     TFsorting_default: window.GetProperty("主面板·媒体库默认排序格式(备用)", ""),
     TFtitle: "%artist% ^^ [%discnumber%.] ^^ %tracknumber% ^^ %title% ^^ $if2(" + (globalProperties.use_ratings_file_tags ? "$meta(rating)" : "%rating%") + ",0) ^^ $if(%length%,%length_seconds%,'ON AIR')",
     TFbitrate: "$if2(%bitrate% kbit,'')",
@@ -156,10 +145,8 @@ var properties = {
     smooth_expand_value: window.GetProperty("曲目列表·平滑展开强度(0=关闭)", 0.3),
 	smooth_expand_default_value:0.3,
     globalFontAdjustement: window.GetProperty("全局·字体调整", 0),
-	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
+	panelFontAdjustement: -1,      
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
-    /* 设置页「下次启动时清空封面缓存」：本面板属性是私有的，靠 DeleteCacheState
-       广播同步。缺这一行，下面 if(globalProperties.deleteDiskCache) 恒为 undefined。 */
     deleteDiskCache: window.GetProperty("封面·下次启动时删除缓存", false),
 	deleteSpecificImageCache : window.GetProperty("封面·待删除缓存的键(下次启动)", ""),
 	darklayout: window.GetProperty("显示·深色布局", false),
@@ -886,7 +873,6 @@ oRow = function(metadb,itemIndex) {
 		} else
 			var TagsString = TF.title.EvalWithMetadb(metadb);
 		Tags = TagsString.replace(/\r?\n/gm, ' ').split(" ^^ ");
-		/* 流播项没有标签：用洛雪广播来的歌手 / 歌名顶上 */
 		var _lxi = lxInfoOf(metadb);
 		if (_lxi) {
 			if (_lxi.artist) Tags[0] = _lxi.artist;
@@ -999,7 +985,6 @@ oRow = function(metadb,itemIndex) {
 		if (properties.showRating && ((properties.showRatingSelected && this.isSelected) || (properties.showRatingRated && this.rating>0) || (!properties.showRatingSelected && !properties.showRatingRated))) {
 			rating_vpadding = 4;
 			(typeof this.rating_length === 'undefined' || this.rating_length === 0) && (this.rating_length = gr.CalcTextWidth("HHHHH", g_font.plus6));
-			/* 星条宽度沿用原布局，星星由 ratingDrawGlyphs 现画 */
 			this.rating_x = this.x + this.w - length_w - this.rating_length + 15;
 		} else {
 			this.rating_length = 0;
@@ -1057,6 +1042,17 @@ oRow = function(metadb,itemIndex) {
         gr.GdiDrawText(duration, g_font.plus1, g_showlist.colorSchemeText, this.x + this.w - length_w, text_y, length_w, text_height, DT_RIGHT | DT_VCENTER | DT_CALCRECT | DT_END_ELLIPSIS | DT_NOPREFIX);
 
         if(isPlaying && properties.AlbumArtProgressbar && properties.drawProgressBar && (cNowPlaying.flashescounter<5 || !cNowPlaying.flashEnable)) {
+				if(!g_showlist.pbOverlay) {
+					try {
+						var pbCol = coverSchemeTop(g_showlist.showlist_img, !g_showlist.light_bg);
+						if(pbCol) {
+							g_showlist.pbOverlay = setAlpha(pbCol, g_showlist.light_bg ? 70 : 95);
+							g_showlist.pbRectline = setAlpha(pbCol, 160);
+						}
+					} catch(ePB) {}
+				}
+				var pbOverlayCol = g_showlist.pbOverlay || (g_showlist.light_bg ? colors.albumartprogressbar_overlay : dark.albumartprogressbar_overlay);
+				var pbRectlineCol = g_showlist.pbRectline || g_showlist.albumartprogressbar_color_rectline;
 				var playingText = gdi.CreateImage(this.w+10, this.h);
 				pt = playingText.GetGraphics();
 					pt.SetTextRenderingHint(5);
@@ -1064,8 +1060,7 @@ oRow = function(metadb,itemIndex) {
 					if(isImage(_pbWall3) && _pbWall3.Width > 0) {
 						pt.DrawImage(_pbWall3, 10, 0, this.w, this.h, 0, 0, _pbWall3.Width, this.h);
 					}
-					if(!g_showlist.light_bg) pt.FillSolidRect (10, 0, this.w, this.h, dark.albumartprogressbar_overlay);  //solid bg
-					else pt.FillSolidRect (10, 0, this.w, this.h, colors.albumartprogressbar_overlay);  //solid bg
+					pt.FillSolidRect (10, 0, this.w, this.h, pbOverlayCol);  //solid bg
 					pt.GdiDrawText(elapsed_seconds%2==0 ? gb_playing_glyph0 : gb_playing_glyph1,
 						gb_playing_glyph_font, colors.albumartprogressbar_txt,
 						12, text_y-this.y+Math.round((text_height-16)/2), 24, 16,
@@ -1073,7 +1068,7 @@ oRow = function(metadb,itemIndex) {
 					pt.DrawString(duration, g_font.plus1, colors.albumartprogressbar_txt, 0 + this.w - length_w, text_y-this.y+1, length_w, text_height-g_showlist.textBot, 554696704);
 				playingText.ReleaseGraphics(pt);
 				gr.DrawImage(playingText, this.x, this.y, current_size+12, this.h, 0, 0, current_size+12, this.h, 0, 255);
-				gr.DrawRect(this.x+10, this.y, Math.min(current_size+1,this.w), this.h-1,1,g_showlist.albumartprogressbar_color_rectline);
+				gr.DrawRect(this.x+10, this.y, Math.min(current_size+1,this.w), this.h-1,1,pbRectlineCol);
 
 				if(this.rating_x>0) var title_w = Math.min(current_size-this.tracknumber_w+2,(this.rating_x - this.x - this.tracknumber_w - 20));
 				else var title_w = Math.min(current_size-this.tracknumber_w+2,this.w-this.tracknumber_w+12-length_w);
@@ -1393,19 +1388,16 @@ oShowList = function(parentPanelName) {
 			brw.GetAlbumCover(this.idx);
 		}
 		this.showlist_img = brw.groups[this.idx].cover_img;
-		/* 换封面：展开区的按尺寸预缩放图和它的模糊底图一起失效 */
 		this.showlist_scaled = null;
 		this.showlist_scaled_src = null;
 		this.showlist_scaled_size = 0;
-		this.blurBg = null;   /* 换封面后模糊底图必须重建 */
+		this.blurBg = null;    
 
 		this.setShowListArrow();
 		this.setColumnsButtons(false);
 		this.setCloseButton(false);
 		this.setPlayButton();
 	}
-	/* 「模糊 / 混合」背景用的封面模糊图：缩到 320 宽再 StackBlur。
-	   只缓一份（当前展开的专辑），靠 setCover 失效，不会随列表重绘反复算。 */
 	this.getBlurBg = function() {
 		if(this.blurBg) return this.blurBg;
 		if(!isImage(this.showlist_img)) this.setCover();
@@ -1420,11 +1412,6 @@ oShowList = function(parentPanelName) {
 		this.blurBg = img;
 		return img;
 	}
-	/* 展开区那张封面的「按尺寸预缩放」缓存。
-	   原来每帧都把原图（最长边可以到 thumbnailWidthMax）直接缩放贴到 coverRealSize 上，
-	   展开动画期间等于每帧做一次大图重采样。这里按 coverRealSize 缩一次留着，之后只贴图。
-	   失效条件有三条，任一命中就重建：换了封面（src 变了）、展开尺寸变了（窗口/侧栏改变
-	   CoverSize）、缓存被清（setCover）。原图本来就比目标小就直接用原图，不做放大。 */
 	this.getShowlistDrawImg = function() {
 		var target = Math.max(1, Math.round(this.coverRealSize));
 		if(this.showlist_scaled && this.showlist_scaled_src === this.showlist_img &&
@@ -1448,8 +1435,6 @@ oShowList = function(parentPanelName) {
 		this.showlist_scaled_size = target;
 		return img;
 	}
-	/* 把模糊底图铺进列表条：按列表条的宽高比居中裁切，避免横竖比例差太大被拉伸变形。
-	   没有封面（或建图失败）返回 false，由调用方回退纯色。 */
 	this.paintBlurBg = function(gr, x, y, w, h) {
 		var img = this.getBlurBg();
 		if(!img || w <= 0 || h <= 0) return false;
@@ -1894,14 +1879,11 @@ oShowList = function(parentPanelName) {
 			this.showlist_selected_grad2_play = dark.showlist_selected_grad2_play;
 		}
 		if(properties.showListColoredMixedColor) {
-			/* 混合 = 封面模糊图 + 主色半透明叠加，固定 170，不再随列表高度改配方 */
 			this.colorSchemeOverlay = setAlpha(this.colorSchemeBack,170);
 			this.colorSchemeBgScrollbar = setAlpha(this.colorSchemeBack,50);
 		} else {
 			this.colorSchemeBgScrollbar = this.colorSchemeBack;
 		}
-		/* 模糊档压在图上的那层遮罩：保图片可见，同时把文字衬出来。
-		   先无条件算一份，封面还没读到时 draw 里回退纯色也不会拿到 undefined。 */
 		this.colorSchemeMask = this.light_bg ? GetGrey(255,120) : GetGrey(0,110);
 		if(!(properties.showListColoredOneColor || properties.showListColoredMixedColor || properties.showListColoredBlurred)){
 			this.colorSchemeBack = fwListPlainBg();
@@ -1911,6 +1893,8 @@ oShowList = function(parentPanelName) {
         this.setColumnsButtons();
         this.setCloseButton();
 		this.setPlayButton();
+		this.pbOverlay = 0;
+		this.pbRectline = 0;
 	}
 	this.setSize = function(){
 		if(this.idx > -1) {
@@ -1976,8 +1960,6 @@ oShowList = function(parentPanelName) {
 			} else if(properties.showListColoredMixedColor) {
 				this.getColorSchemeFromImage();
 			} else if(properties.showListColoredBlurred) {
-				/* 模糊档也用封面取色：决定文字深浅、进度条和遮罩色调，
-				   底色本身由封面模糊图铺（见 draw 里的 paintBlurBg）。 */
 				this.light_bg = false;
 				this.getColorSchemeFromImage();
 			} else {
@@ -2276,13 +2258,11 @@ oShowList = function(parentPanelName) {
 			
 				var bgX = this.x, bgY = this.y + this.marginTop, bgW = this.w + g_scrollbar.w, bgH = slh + 1;
 				if(properties.showListColoredBlurred) {
-					/* 封面模糊图铺底，再压一层主题遮罩；无封面时退回纯色底 */
 					if(!this.paintBlurBg(gr, bgX, bgY, bgW, bgH))
 						gr.FillSolidRect(bgX, bgY, bgW, bgH, this.colorSchemeBack);
 					gr.FillSolidRect(bgX, bgY, bgW, bgH, this.colorSchemeMask);
 				}
 				else if(properties.showListColoredMixedColor) {
-					/* 模糊封面 + 主色半透明，就是「混合」的叠加效果 */
 					if(this.paintBlurBg(gr, bgX, bgY, bgW, bgH))
 						gr.FillSolidRect(bgX, bgY, bgW, bgH, this.colorSchemeOverlay);
 					else gr.FillSolidRect(bgX, bgY, bgW, bgH, this.colorSchemeBack);
@@ -3234,14 +3214,14 @@ function draw_settings_menu(x,y,right_align,sort_group){
 	_menuRating.AppendMenuItem(MF_STRING, 34, "为选中和已评级的曲目显示评级");
 	_menuRating.AppendMenuItem(MF_STRING, 35, "不显示评级");
 	_menuRating.CheckMenuRadioItem(32, 36, (properties.showRating && !properties.showRatingSelected && !properties.showRatingRated) ? 32 : (properties.showRating && properties.showRatingSelected && !properties.showRatingRated) ? 33 : (properties.showRating && properties.showRatingSelected && properties.showRatingRated) ? 34 : (properties.showRating && properties.showRatingRated) ? 36 : 35);
-	_menuRating.AppendTo(_menuTracklist,MF_STRING, "评级");
+	_menuRating.AppendTo(_menuTracklist,MF_STRING, "评级显示");
 
 	_menuBackground.AppendMenuItem(MF_STRING, 16, "封面主色");
 	_menuBackground.AppendMenuItem(MF_STRING, 17, "封面模糊");
 	_menuBackground.AppendMenuItem(MF_STRING, 18, "封面混合");
 	_menuBackground.AppendMenuItem(MF_STRING, 19, "透明背景");
 	_menuBackground.CheckMenuRadioItem(16, 19, (properties.showListColoredOneColor) ? 16 : (properties.showListColoredBlurred) ? 17 :  (properties.showListColoredMixedColor) ? 18 : 19);
-	_menuBackground.AppendTo(_menuTracklist,MF_STRING, "背景");
+	_menuBackground.AppendTo(_menuTracklist,MF_STRING, "列表背景");
 
 	_menuTracklist.AppendTo(_menu,MF_STRING, "曲目列表");
 
@@ -3400,7 +3380,6 @@ function draw_settings_menu(x,y,right_align,sort_group){
 				window.SetProperty("主面板·显示筛选框(筛选停用时)", properties.showFilterBox);
 				properties.showFilterBox_filter_inactive = properties.showFilterBox;
 			}
-			window.SetProperty("主面板·显示筛选框", properties.showFilterBox);
 			brw.showFilterBox = properties.showFilterBox;
 			g_headerbar.RightTextLength = -1;
 			g_filterbox.on_init();
@@ -4289,7 +4268,7 @@ oBrowser = function(name) {
 		this.playlistItemCount = this.list.Count;
 		this.showFilterBox = properties.showFilterBox;
         // sort if custom sorting is present in window properties
-		if((force_sorting || properties.TFsorting_default.length > 0) && !this.dont_sort_on_next_populate)
+		if((force_sorting || properties.TFsorting.length > 0 || properties.TFsorting_default.length > 0) && !this.dont_sort_on_next_populate)
 			 this.sortAccordingToProperties(force_sorting);
         this.get_albums();
 		this.dont_sort_on_next_populate = false;
@@ -4385,12 +4364,10 @@ oBrowser = function(name) {
 		if (isImage(this.groups[idx].cover_img)) {
 			img_thumb = FormatCover(this.groups[idx].cover_img, this.coverRealWith+(properties.CoverGridNoText?2:0), this.coverRealWith+(properties.CoverGridNoText?2:0), false, "GetAlbumCover1");
 		} else {
-			/* 没封面时不要每帧都问一次缓存/发一次请求：同一组在 600ms 内只查一次。
-			   绘制帧率 60fps，靠这个把无封面专辑的重复查询从每帧压到几乎为 0。 */
 			var nowMs = new Date().getTime();
 			if (EOLE_GB_FASTPATH && this.groups[idx].noCoverAt && nowMs - this.groups[idx].noCoverAt < 600) return;
 			img_full = g_image_cache.hit(this.groups[idx].metadb, idx, false, this.groups[idx].cachekey, false, true);
-			if (img_full === "loading") return;   /* 请求已在飞，等 on_get_album_art_done 回调 */
+			if (img_full === "loading") return;    
 			if (isImage(img_full)) {
 				this.groups[idx].cover_img = img_full;
 				this.groups[idx].noCoverAt = 0;
@@ -4502,8 +4479,6 @@ oBrowser = function(name) {
 		this.TouchThumb(idx);
 		
 	}
-	/* 缩略图缓存登记：命中就挪到队尾，超上限扔最旧的一张。
-	   只丢合成图（cover_img_thumb），保留原图 cover_img 由 g_image_cache 自己的上限管。 */
 	this.TouchThumb = function(idx){
 		if(!EOLE_GB_FASTPATH) return;
 		var at = g_thumb_order.indexOf(idx);
@@ -4518,8 +4493,6 @@ oBrowser = function(name) {
 			dg.thumb_created = false;
 		}
 	}
-	/* 把「取原图 + 缩放 + 合成阴影/边框/日期」这套开销从 on_paint 里挪出来：
-	   封面到位的回调里、以及滚动前的预取里直接做好，绘制当帧只贴图。 */
 	this.PrepareThumb = function(idx){
 		try{
 			var g = this.groups[idx];
@@ -4531,8 +4504,6 @@ oBrowser = function(name) {
 			return true;
 		}catch(e){ return false; }
 	}
-	/* 预取：把下一屏（可视范围再往下 totalColumns 格）的封面取下来并合成好。
-	   只对已存在于 groups_draw 的项做，不改变任何滚动/布局状态。 */
 	this.PrefetchRows = function(fromIdx, count){
 		try{
 			var n = Math.min(this.groups_draw.length, fromIdx + count);
@@ -4598,17 +4569,11 @@ oBrowser = function(name) {
 
             g_end = end_;
 
-			/* 滚动内容只画到搜索框下沿以下。标题栏与筛选框的背景是透明的，
-			   滚上去半截的封面会盖到搜索框上。gr.SetClip 在本环境不起作用（调用被忽略），
-			   所以改成逐行裁剪封面的绘制矩形：目标矩形与源矩形按同一比例一起裁，
-			   不变形、不留空白。滚轮步进、平滑滚动、行判定与展开动画一律不动。 */
 			var boxBottom = this.headerBarHeight;
 			if(properties.showheaderbar && this.showFilterBox && g_filterbox && g_filterbox.inputbox.visible) {
 				boxBottom = Math.max(boxBottom, cFilterBox.y + cFilterBox.h);
 			}
-			/* 但不越过静止时第一张封面的顶边，免得把首行封面削掉一截 */
 			var coverClipTop = Math.min(boxBottom, this.y + this.marginTop + this.CoverMarginTop - 8);
-			/* 只画 coverClipTop 以下的那部分封面；整张都被裁掉时什么都不画 */
 			var drawCoverBelow = function(img, dx, dy, dsize) {
 				if(!img || !img.Width || !img.Height) return;
 				var cut = coverClipTop - dy;
@@ -4650,7 +4615,6 @@ oBrowser = function(name) {
 					}
 				}
 
-                // get cover：取图与合成都走 PrepareThumb，正常情况下这格在进入视口前就备好了
 				if(!this.groups[loop_id].thumb_created) {
 					if(EOLE_GB_FASTPATH) this.PrepareThumb(loop_id);
 					else if(this.groups[loop_id].cover_img_thumb==null) this.GetAlbumCover(loop_id);
@@ -4663,10 +4627,6 @@ oBrowser = function(name) {
 					this.groups[loop_id].y = coverTop;
 				// cover
 				if(coverTop - 8 < coverClipTop) {
-					/* 这一行的封面顶边已经滚进搜索框区域：只画封面被裁剩下的部分，
-					   悬停按钮、边框这些装饰不画，免得它们透到搜索框上。
-					   注意要按 coverTop-8 判断：封面连阴影是从 coverTop-8 开始画的，
-					   用 coverTop 判断会在非整行滚动位置（例如滑到底）漏出 8px。 */
 					if(this.groups[loop_id].cover_img_thumb!=null && typeof this.groups[loop_id].cover_img_thumb != "string") {
 						this.FormatThumb(loop_id);
 						drawCoverBelow(this.groups[loop_id].cover_img_thumb, ax-8, coverTop-8, this.coverRealWith+28);
@@ -4766,9 +4726,6 @@ oBrowser = function(name) {
 				}
 
             }
-			/* 预取：只在静止（不在平滑滚动中）时补下面两行的合成图，每帧最多补 3 张。
-			   滚动帧里不做，免得把下一行的合成开销叠加到滚动当帧；滚动的下一行仍由
-			   PrepareThumb 在进入视口时补，行为和原来一致。 */
 			try { if(EOLE_GB_FASTPATH && EOLE_GB_PREFETCH && !isScrolling) this.PrefetchRows(end_, 3); } catch (ePf) {}
 
             // draw tracks of expanded album
@@ -5177,10 +5134,6 @@ oBrowser = function(name) {
 			repaint_1 = true;
 		}
 
-        /* 空闲帧不再无脑重画：这一段原来是「每个 tick 交替置位 → 永远 repaint_1」，
-           等于面板常年按 refreshRate 全量重绘（连静止不动时也在烧 CPU）。
-           现在只有真的有事才置位：滚动惯性、正在播放动画、展开/收起动画、封面加载进度。
-           面板是 EraseOnRepaint=false，静止时保留上一帧像素就够，视觉无变化。 */
         if(repaint_main1 == repaint_main2){
             repaint_main2 = !repaint_main1;
             if(EOLE_GB_IDLE_TICK || isScrolling ||
@@ -5190,8 +5143,6 @@ oBrowser = function(name) {
             }
         }
 
-        /* 按真实帧间隔折算平滑系数：基准取实际 tick 间隔（默认 40ms），
-           正常时等效于原来的每帧 0.5，掉帧时才自动多追一点，不会变成慢动作 */
         var nowTick = new Date().getTime();
         var baseTick = (globalProperties.refreshRate > 0) ? globalProperties.refreshRate : 16;
         var dtTick = scroll_tick_last ? (nowTick - scroll_tick_last) : baseTick;
@@ -5602,7 +5553,6 @@ function on_get_album_art_done(metadb, art_id, image, image_path) {
 					}
 					brw.groups[i].save_requested = true;
 				}
-				// 图到了只清节流，合成留给下一帧 paint（回调里现做会和加载抢同一线程）
 				try { if(i <= g_end) brw.groups[i].noCoverAt = 0; } catch (ePT2) {}
 				// save img to cache
 				if(globalProperties.enableDiskCache && !brw.groups[i].save_requested && typeof brw.groups[i].cover_img_thumb != "string" && image) {
@@ -5760,8 +5710,6 @@ function createCoverShadowStack(cover_width, cover_height, color, radius, circle
 	return shadow;
 };
 
-/* 列表底色：宿主全屏壁纸开启时保持全透明，让 SupportPseudoTransparency
-   透出壁纸；未开启时用主题底色。 */
 function fwListPlainBg() {
 	var base = colors.showlist_bg;
 	var wp = false;
@@ -5812,9 +5760,6 @@ function on_paint(gr) {
 		if (window.SupportPseudoTransparency !== true &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时先整屏铺一次实底。封面网格里各展台的底色是逐块填的，只要有一块
-	   没覆盖到（滚动偏移、空行、提前 return），上一帧的封面和文字就会残留在下面，
-	   连续滚动看起来就是封面重影。整屏铺一次成本很低，但能把残留整层抹掉。 */
 	try {
 		var fwOnPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
 		if (!fwOnPaint) {
@@ -6630,7 +6575,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(255,50);
 				break;
 
-			case 3: //Fullscreen wallpaper：半透明让壁纸透出来
+			case 3:
 				colors.showlist_bg = GetGrey(25, 70);
 				colors.showlist_arrow = GetGrey(25,255);
 				colors.showlist_border_color = GetGrey(255,30);
@@ -6717,7 +6662,7 @@ function get_colors() {
 				colors.showlist_border_color = GetGrey(210);
 				break;
 
-			case 3: //Fullscreen wallpaper：半透明让壁纸透出来
+			case 3:
 				colors.showlist_bg = GetGrey(255,70);
 				colors.showlist_arrow = GetGrey(255,255);
 				colors.showlist_border_color = GetGrey(210);
@@ -6736,8 +6681,6 @@ function get_colors() {
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);
 
-		/* Eole：壁纸关掉时清单/网格底色直接用宿主 DUI 背景。上面这些分支是按
-		   colorsMainPanel 分的白底/半透明白，壁纸一关就跟其他面板对不上了。 */
 		try {
 			var fwOffGb = (typeof fw_sharedOn === 'function') ? !fw_sharedOn(true) : false;
 			if (fwOffGb && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
@@ -7111,12 +7054,9 @@ function on_drag_over(action, x, y, mask) {
     g_cursor.y = y;
 }
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "fw_values": try { fw_adopt(info); } catch (eFV) {} try { g_showlist.reset(); } catch (eFW2) {} window.Repaint(); break;
@@ -7142,11 +7082,6 @@ function on_notify_data(name, info) {
 			if(layout_state.isEqual(0)) {
 				globalProperties.colorsMainPanel = info;
 				window.SetProperty("全局·主面板配色", globalProperties.colorsMainPanel);
-				/* 这里不再顺手改「按封面取色 / 模糊封面进度条」：
-				   主面板配色只负责深浅与底色调，列表背景由「曲目列表 → 背景」
-				   的四项自己决定。旧代码在这里把 showListColored 按
-				   colorsMainPanel!=0 关掉，导致主色/混合在收到一次 colors
-				   广播后就整体失效（而全仓早已没有发送方，属于残留链路）。 */
 				get_colors();
 				g_showlist.reset();
 				brw.repaint();
@@ -7349,7 +7284,8 @@ function on_notify_data(name, info) {
 			reloadPanelSafe();
             break;
 		case "hereIsGenreList":
-			g_genre_cache=JSON_parse(info);
+			var genreParsed = JSON_parse(info);
+			if (genreParsed) g_genre_cache = genreParsed;
 			break;
 		case "avoid_on_playlists_changed":
 			g_avoid_on_playlists_changed=info;

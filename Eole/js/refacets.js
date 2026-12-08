@@ -1,5 +1,4 @@
-﻿/* 正在播放指示已字符化。 */
-var rfNowPlayingGlyph = "\uE993";
+﻿var rfNowPlayingGlyph = "\uE993";
 var rfNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
 var images = {
     glass_reflect: null,
@@ -129,7 +128,7 @@ var properties = {
     textLineHeight: 0,
     DrawRightLine: window.GetProperty("属性·右侧绘制分隔线", true),
     addedRows_end_default: window.GetProperty("属性·末尾空行", 1),
-	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
+	panelFontAdjustement: 0,       
 	load_image_from_cache_direct: true,
 	adapt_to_playlist: window.GetProperty("属性·从活动播放列表填充", false),
 };
@@ -1589,7 +1588,6 @@ oBrowser = function(name) {
         repaint_main1 = repaint_main2;
     };
 
-    /* 封面到达时只重绘对应格子：批量加载封面时整面板重绘最贵 */
     this.repaintGroup = function(i) {
         if (!window.IsVisible) return;
         var grp = this.groups[i];
@@ -1606,7 +1604,6 @@ oBrowser = function(name) {
         if (x2 > x1 && y2 > y1) window.RepaintRect(x1, y1, x2 - x1, y2 - y1);
     };
 
-    /* 5ms 内到达的封面攒成一批：少量按格子重绘，多了才整面板 */
     this.queueCoverRepaint = function(i) {
         if (!this.coverPending) this.coverPending = [];
         if (this.coverPending.indexOf(i) < 0) this.coverPending.push(i);
@@ -1949,7 +1946,6 @@ oBrowser = function(name) {
 					//Set group date, artist, album, and add track titles to array
 					this.groups[dest].date = tf_date.EvalWithMetadb(handle);
 					this.groups[dest].artist_name = tf_artist.EvalWithMetadb(handle);
-					/* 流播项没有标签：用洛雪广播来的歌手名顶上 */
 					var _lxi = lxInfoOf(handle);
 					if (_lxi && _lxi.artist) this.groups[dest].artist_name = _lxi.artist;
 					this.groups[dest].album = tf_album.EvalWithMetadb(handle);
@@ -3778,7 +3774,6 @@ oBrowser = function(name) {
                     break;
                 case (idx == 904):
                     properties.circleMode = !properties.circleMode;
-                    window.SetProperty("属性·圆形模式", properties.circleMode);
 					properties["circleDisplay" + properties.tagMode] = properties.circleMode;
 					window.SetProperty("属性·圆形模式(标签" + properties.tagMode + ")", properties.circleMode);
                     get_metrics();
@@ -4052,7 +4047,6 @@ var repaint_main = true, repaint_main1 = true, repaint_main2 = true;
 var window_visible = false;
 var scroll_ = 0, scroll = 0, scroll_prev = 0;
 var g_start_ = 0, g_end_ = 0;
-var g_last = 0;
 var g_image_cache = false;
 var g_rightClickedIndex = -1;
 
@@ -4098,7 +4092,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则分面列表会残留上一帧的行和计数 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() && ww >= 10 && wh >= 10) {
 			var bgOwnRF = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
@@ -5099,11 +5092,6 @@ function g_sendResponse() {
     brw.populate(true,13);
 };
 
-/* ---------- 屏幕适配（高 DPI / 4K）
-   设置页「窗口外观 → 屏幕显示」发 ts_dpi_preset，只处理列表形态（displayMode 0/2）
-   的「系统·最小行高」：它是固定像素、不跟字号走，所以要按比例乘一下。
-   displayMode 1/3 调的是封面宽度，属于视觉偏好，不跟着 DPI 放大。
-   基准行高第一次适配时记下，还原时写回（三种标签模式各存一份）。 */
 function tsDpiRowApply(scale, restore) {
 	if (!(properties.displayMode === 0 || properties.displayMode === 2)) return;
 	var KEY = '屏幕适配·基准行高·最小行高';
@@ -5121,7 +5109,6 @@ function tsDpiRowApply(scale, restore) {
 	properties['default_lineHeightMin' + properties.tagMode] = n;
 	window.SetProperty('系统·最小行高', n);
 	window.SetProperty('系统·最小行高' + suffix, n);
-	/* 与 Shift+滚轮那条路径同样的收尾 */
 	try {
 		get_metrics();
 		brw.setList();
@@ -5131,12 +5118,9 @@ function tsDpiRowApply(scale, restore) {
 }
 
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
-	/* 洛雪音源广播（流播项的歌手 / 歌名）由公共文件统一处理 */
 	if (lxNotify(name, info)) return;
     switch(name) {
 		case "ts_dpi_preset":

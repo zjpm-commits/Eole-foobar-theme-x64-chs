@@ -1,5 +1,4 @@
-﻿/* 正在播放指示已字符化。 */
-var ltNowPlayingGlyph = "\uE993";
+﻿var ltNowPlayingGlyph = "\uE993";
 var ltNowPlayingFont = gdi.Font("Segoe Fluent Icons", 15, 0);
 var properties = {
     panelName: 'library_tree',
@@ -12,7 +11,7 @@ var properties = {
     headerbar_height:33,
     TagSwitcherBarHeight: 40,
     TagSwitcherBarHeight_old: 30,		
-    panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
+    panelFontAdjustement: 0,       
     showLibraryTreeSwitch:true,
     DropInplaylist: true
 };
@@ -1288,7 +1287,6 @@ function panel_operations() {
         }
     }
     this.tooltip = window.GetProperty("工具提示", true);
-    /* 一次交互里往往连着调好几次 tree_paint：合并到下一个 tick 只重绘一次 */
     var tree_paint_timer = 0;
     this.tree_paint = function() {
         if (tree_paint_timer) return;
@@ -3323,7 +3321,6 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
-	/* 壁纸关闭时自己铺一层实底，否则树节点和文字会一层层叠在上一帧残留上 */
 	try {
 		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
 			window.Width >= 8 && window.Height >= 8) {
@@ -4325,7 +4322,6 @@ function on_metadb_changed(metadbs, fromhook) {
 	try {
 		if(fb.IsPlaying && metadbs.Count==1 && metadbs[0].RawPath==fb.GetNowPlaying().RawPath && TF.play_count.Eval()==(playing_track_new_count)) {
 			playing_track_playcount = playing_track_new_count;
-			/* 不直接 return：按播放次数筛选的树节点也要随次数变化刷新。 */
 		}
 	} catch(e){}
 	if(window.IsVisible){
@@ -4538,7 +4534,6 @@ function get_colors() {
 		colors.node_outline_bold = GetGrey(255, 0);
 		colors.node_icon_bold = GetGrey(0);
 
-        /* 底部渐隐带：与 refacets.js / smoothplaylistmanager.js 保持一致（原为 150，深色下明显更深） */
         colors.grad_bottom_1 = GetGrey(0, 70);
         colors.grad_bottom_2 = GetGrey(0, 0);
         colors.fading_bottom_height = 50;
@@ -4622,8 +4617,6 @@ function get_images() {
 	reset_bt = new button(images.resetIcon_off, images.resetIcon_ov, images.resetIcon_dn,"reset_bt", "重置筛选");
 };
 function on_notify_data(name, info) {
-	/* 状态对象同步：别的面板改了某个 oPanelSetting（模式/宽度/滤镜/迷你控制栏…），
-	   本地这份 .value 必须跟上，否则本面板还在按旧状态画。 */
 	if (typeof syncStateFromNotify === 'function' && syncStateFromNotify(name, info)) {
 		try { window.Repaint(); } catch (eSyncRp) {}
 	}
