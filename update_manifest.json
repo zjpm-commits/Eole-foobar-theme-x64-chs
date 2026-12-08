@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.07-1948",
-  "generated": "2026-12-07T11:48:35Z",
+  "version": "2026.12.08-1003",
+  "generated": "2026-12-08T02:03:56Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/",
@@ -1659,9 +1659,9 @@
     },
     {
       "path": "Eole/Biography/scripts/interface.js",
-      "mtime": 1796542922,
-      "md5": "dc0063f3769df1c11c575037602d455d",
-      "md5lf": "dc0063f3769df1c11c575037602d455d"
+      "mtime": 1796664591,
+      "md5": "357c39fec367c4b4600f321a838fb27e",
+      "md5lf": "357c39fec367c4b4600f321a838fb27e"
     },
     {
       "path": "Eole/Biography/scripts/language.js",
@@ -2115,27 +2115,27 @@
     },
     {
       "path": "Eole/js/controls.js",
-      "mtime": 1796614086,
-      "md5": "913183c70435fc148d04e150bbc1f6ce",
-      "md5lf": "0afdbd0c9bc839552910311f75819787"
+      "mtime": 1796695247,
+      "md5": "1e2e6b1ec1608a9eb327d82431b13c53",
+      "md5lf": "38318f528f2b16353f2838fe1ee1a079"
     },
     {
       "path": "Eole/js/coverpanel.js",
-      "mtime": 1796629953,
-      "md5": "8390ec652e7695d67802231624b982db",
-      "md5lf": "e4fdc7f54ccda3af1b04d908c6129feb"
+      "mtime": 1796660093,
+      "md5": "e5047dbf103c1b79c1580f3aacda7e7f",
+      "md5lf": "31b32e213b5883d987114ea4865b7bdb"
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1796640632,
-      "md5": "1ce66917ffdfbe50abca7323fe159e72",
-      "md5lf": "9ff4dd7ddd2b6eec8a49f4a95525d42a"
+      "mtime": 1796659176,
+      "md5": "70312013bb2fafc1050efb57c148a817",
+      "md5lf": "548a1e2ead1bd8997f8be91aca6ee600"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1796629953,
-      "md5": "4de845872c3aadb434b30dfebb388b98",
-      "md5lf": "8b3c0e2e430ccfe392c2547ac361a0c3"
+      "mtime": 1796695247,
+      "md5": "1ae56341210bf7e4152d1900c05efe98",
+      "md5lf": "3dd9096f94be41ce505b92f282d26a6a"
     },
     {
       "path": "Eole/js/inputbox.js",
@@ -2145,15 +2145,15 @@
     },
     {
       "path": "Eole/js/library_tree.js",
-      "mtime": 1796615054,
-      "md5": "39603eafbcf11ffb80f5df3641bae31d",
-      "md5lf": "b036d4873679f0c9162b027cd96644c2"
+      "mtime": 1796695247,
+      "md5": "333678ce7fe1583f5877889d81596e50",
+      "md5lf": "3adc46c2324ae1ad6d57035dbcdbb8c9"
     },
     {
       "path": "Eole/js/lyrics_title.js",
-      "mtime": 1796625690,
-      "md5": "2b5f48d7f5bd71f7bc9621fda4cc5658",
-      "md5lf": "8232087e90fe13e645f00e1004a75379"
+      "mtime": 1796695247,
+      "md5": "f3c9112a12403efbdeadae954454c891",
+      "md5lf": "ce38a2a6c8875214b4e0f955658bd515"
     },
     {
       "path": "Eole/js/milkdrop_panel.js",
@@ -2163,9 +2163,9 @@
     },
     {
       "path": "Eole/js/playlistheader.js",
-      "mtime": 1796607848,
-      "md5": "7395a63921f90dbcb6238c9a45ff0ce4",
-      "md5lf": "7395a63921f90dbcb6238c9a45ff0ce4"
+      "mtime": 1796695247,
+      "md5": "2412eb64a7208dd634169987925bd01e",
+      "md5lf": "2412eb64a7208dd634169987925bd01e"
     },
     {
       "path": "Eole/js/pss_switch.js",
@@ -2175,51 +2175,51 @@
     },
     {
       "path": "Eole/js/refacets.js",
-      "mtime": 1796629953,
-      "md5": "616246c6c6d520ab6eb8640ce1f57dd6",
-      "md5lf": "c9400df77c325a4c5c9f1779f5186d41"
+      "mtime": 1796695247,
+      "md5": "e671710277de88dc339d09e3cb4cf71b",
+      "md5lf": "3e16ab291fb732f66d55783bd532ce0a"
     },
     {
       "path": "Eole/js/sidebar_rail.js",
-      "mtime": 1796607848,
-      "md5": "5bcc5729a5b41cdd5c3454f1296713ee",
-      "md5lf": "7e8b12466efc31754914587110df41bc"
+      "mtime": 1796695247,
+      "md5": "0af3a1d4d0ec9699091b591604317a7a",
+      "md5lf": "6d7fe66d1d98245304846f1b9b42fcc3"
     },
     {
       "path": "Eole/js/smoothplaylist.js",
-      "mtime": 1796629953,
-      "md5": "e1d8d0576c3def75b47acac25fbad2e1",
-      "md5lf": "e5b869f18c76b5f6adac0f73cfe63d4c"
+      "mtime": 1796695247,
+      "md5": "cb9136bf283cf8010b857f48e73aafac",
+      "md5lf": "dceaea5a8f67e3d44467d14d4b5a5dec"
     },
     {
       "path": "Eole/js/smoothplaylistmanager.js",
-      "mtime": 1796629953,
-      "md5": "ee6541b9ec10ff3d3d20d7bb087c3194",
-      "md5lf": "4ef3f92e0cb65c9b0861a9b1c7ab8f85"
+      "mtime": 1796695247,
+      "md5": "92e16aac8c1e7d58fefa0bbaa72b45b6",
+      "md5lf": "16f449da7458eaf7496d803001a57f50"
     },
     {
       "path": "Eole/js/theme_common.js",
-      "mtime": 1796638696,
-      "md5": "8f2c01ed32c72268a8686df304bdab90",
-      "md5lf": "61bf201b33dc33058856470c63b9aaed"
+      "mtime": 1796695247,
+      "md5": "d82c88b9c0e036a80fd486ed1c23b55a",
+      "md5lf": "d09a717a7d8bfe199474555f7b771f9b"
     },
     {
       "path": "Eole/js/theme_settings.js",
-      "mtime": 1796607848,
-      "md5": "aff2b7cbc97e823bfc5228c2d9e4d7cc",
-      "md5lf": "41cb0c005d2388891ab448f684569ed6"
+      "mtime": 1796695247,
+      "md5": "d137af93355441b4c9a1febfcf59131d",
+      "md5lf": "2e75f4e35cc113ea01d9426e612e6aaf"
     },
     {
       "path": "Eole/js/title_bar.js",
-      "mtime": 1796607848,
-      "md5": "32452a4669c397212afbe5c4ecdee8fa",
-      "md5lf": "002fb06219529955e0c1863cdbbd8164"
+      "mtime": 1796695247,
+      "md5": "bb698740e5efc45d3f23af095ab329eb",
+      "md5lf": "e98c7e2907ea09c03af2e29681a84a72"
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1796629953,
-      "md5": "aaa9128e69ef831d1d26e6810c88a1df",
-      "md5lf": "afc1f0f41dc277136d50ba27b330c359"
+      "mtime": 1796695247,
+      "md5": "4fb02f7e934eb9ec4fe8698bda4b6833",
+      "md5lf": "efa355c6163b3a6238124173fea26765"
     },
     {
       "path": "Lxbox/放到profile文件夹下然后用jsplitter面板加载.js",
@@ -2259,9 +2259,9 @@
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1796639239,
-      "md5": "34353ecef87db8321bcd8b5445546dc7",
-      "md5lf": "34353ecef87db8321bcd8b5445546dc7"
+      "mtime": 1796695263,
+      "md5": "efd34790690d343f6ba850e18d94b1a0",
+      "md5lf": "efd34790690d343f6ba850e18d94b1a0"
     },
     {
       "path": "Lxbox/providers.js",
