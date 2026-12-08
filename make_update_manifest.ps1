@@ -39,7 +39,7 @@ function Test-Excluded([string]$rel) {
 
 # ---------- 文本文件与换行归一 ----------
 # .gitattributes 是 * text=auto：仓库里存 LF，Windows 工作区是 CRLF，
-# 于是 GitHub raw / Gitee raw / jsDelivr 下发的是 LF 版，而本地磁盘是 CRLF 版。
+# 于是 GitHub raw / jsDelivr 下发的是 LF 版，而本地磁盘是 CRLF 版。
 # 清单的 md5 继续记录“本地磁盘字节”（面板与 need 判断直接比它），
 # 另加 md5lf = CRLF→LF 归一后的 MD5，等于远端 blob 的 MD5，供更新器下载后校验。
 $textExt = @('.js', '.css', '.html', '.htm', '.json', '.md', '.txt', '.ps1', '.xml', '.svg',
@@ -87,36 +87,15 @@ foreach ($t in $targets) {
 
 $manifestPath = Join-Path $RepoDir 'update_manifest.json'
 
-# removed：显式维护的“远端已删除/移动走的旧文件”，默认空。
-# 需要删除旧文件时在下面的 $removedExtra 里追加仓库相对路径（如 'Eole/js/old_script.js'）。
-$removedExtra = @(
-    'Eole/js/ts_update.ps1',   # 更新执行器已移到 Eole 根目录，旧位置要让客户端删掉
-    'mpv/mpv.conf',           # 视频改由 WebView2 承担，旧的 mpv 配置让客户端清掉
-    'mpv/input.conf',
-    'Lxbox/online/bridge-launch.vbs'  # 桥接改由 WScript.Shell.Run 直接启动，旧脚本让客户端删掉
-)
+# removed：不再下发自动删除项，历史废弃文件由用户自行删除，清单恒为空数组。
 $removed = @()
-if (Test-Path -LiteralPath $manifestPath) {
-    try {
-        $prev = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
-        if ($prev.removed) {
-            foreach ($r in $prev.removed) {
-                if ($r -is [string]) { $removed += $r } elseif ($r.path) { $removed += [string]$r.path }
-            }
-        }
-    } catch { }
-}
-$removed = @($removed + $removedExtra | Select-Object -Unique)
-# 远端已不存在的旧文件自动从 removed 里剔除（本地有没有都无所谓，反正远端没有）
-$removed = @($removed | Where-Object { -not (Test-Path -LiteralPath (Join-Path $RepoDir $_.Replace('/', '\'))) })
 
 $manifest = [ordered]@{
     version   = $Version
     generated = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
     base      = @(
         'https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/',
-        'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/',
-        'https://gitee.com/zjp_m/Eole-foobar-theme-x64-chs/raw/main/'
+        'https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/'
     )
     files     = $files
     removed   = $removed
