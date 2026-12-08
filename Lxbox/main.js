@@ -3233,8 +3233,31 @@ function blitBackdropRect(gr, x, y, w, h, alpha) {
 // 一片空白（所以设置面板里会提示）。
 // ---------------------------------------------------------------------------
 var FW_LXB_PROP = 'Lxbox·全屏透明';
+/* 「全屏透明」只表示本面板愿意变玻璃，真正有没有壁纸可透取决于宿主。
+   宿主（Eole 布局）关掉全屏壁纸后 on_paint 只填一层纯色，这边要是仍按
+   玻璃模式整帧不铺底（drawBackdrop 直接 return），滚动时旧行就一直压在
+   新行上，表现为文字重影 / 黑底花屏。所以这里再读一次宿主的共享开关文件，
+   宿主没开壁纸就当玻璃模式没开、照常铺底。600ms 缓存，绘制路径读一次不心疼。 */
+var g_lxHostFw = null, g_lxHostFwAt = 0;
+function lxHostFwOn() {
+  var now = (new Date()).getTime();
+  if (g_lxHostFw !== null && (now - g_lxHostFwAt) < 600) return g_lxHostFw;
+  var v = null;
+  try {
+    var files = utils.Glob(fb.ProfilePath + 'Eole\\eole-settings\\FULLSCREENWALLPAPER_*');
+    if (files && files.length) {
+      var nm = String(files[0]);
+      v = (nm.substring(nm.lastIndexOf('_') + 1) === '1');
+    }
+  } catch (e) { v = null; }
+  if (typeof v !== 'boolean') v = false;   /* 读不到就按“宿主没铺壁纸”处理：宁可铺底，也不能花屏 */
+  g_lxHostFw = v;
+  g_lxHostFwAt = now;
+  return v;
+}
 function lxFwOn() {
-  try { return !!getP(FW_LXB_PROP, false); } catch (e) { return false; }
+  try { if (!getP(FW_LXB_PROP, false)) return false; } catch (e) { return false; }
+  return lxHostFwOn();
 }
 function lxSetFwOn(v) {
   try { setP(FW_LXB_PROP, !!v); } catch (e) {}
