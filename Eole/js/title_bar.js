@@ -71,6 +71,11 @@ var properties = {
 	showThemeSettingsBtn: window.GetProperty("显示·显示主题设置按钮", true),
 	LightswitchBtnGlobal: window.GetProperty("显示·全局明暗切换按钮", true),
 	savedFilterState: window.GetProperty("属性·已保存的筛选状态", -1),
+	/* 与设置页「下次启动时清空封面缓存」同一个开关。面板属性各自私有，
+	   设置页那边靠 DeleteCacheState 广播传过来（见 on_notify_data）。
+	   少了这一行，下面 if(globalProperties.deleteDiskCache) 永远是 undefined，
+	   启动清缓存其实从来没执行过。 */
+	deleteDiskCache: window.GetProperty("封面·下次启动时删除缓存", false),
 	SuperCompact_titlebar: window.GetProperty("属性·精简面板按钮", false),
 	panelFontAdjustement: 0,      /* 各自 -1：1 → 0 */
 	toUpperCase: window.GetProperty("显示·面板按钮文字大写", false),
@@ -1599,6 +1604,15 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
+	/* 壁纸关闭时自己铺一层实底，否则标题栏会残留上一帧按钮和文字 */
+	try {
+		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
+			window.Width >= 8 && window.Height >= 8) {
+			var bgOwnTB = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnTB);
+		}
+	} catch (eBGOwnTB) {}
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
 	/* 第 4 种形态：走紧凑栏同一套绘制（虚拟 compact=1/2），最后叠箭头与曲目信息 */
@@ -3374,6 +3388,7 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -3478,6 +3493,10 @@ function on_notify_data(name, info) {
 		case"DiskCacheState":
 			globalProperties.enableDiskCache = info;
 			window.SetProperty("封面·磁盘缓存", globalProperties.enableDiskCache);
+		break;
+		case"DeleteCacheState":
+			globalProperties.deleteDiskCache = !!info;
+			window.SetProperty("封面·下次启动时删除缓存", globalProperties.deleteDiskCache);
 		break;
 		case"LoadAllCoversState":
 			globalProperties.load_covers_at_startup = info;
@@ -3962,7 +3981,7 @@ function build_fw_menu() {
 	var on = fw_enabled();
 	fw_menu.AppendMenuItem(MF_STRING, FW_ID_ON, "启用");
 	fw_menu.CheckMenuItem(FW_ID_ON, on);
-	fw_menu.AppendMenuItem(MF_STRING, FW_ID_OFF, "禁用");
+	fw_menu.AppendMenuItem(MF_STRING, FW_ID_OFF, "关闭");
 	fw_menu.CheckMenuItem(FW_ID_OFF, !on);
 
 	var src_menu = window.CreatePopupMenu();

@@ -1064,6 +1064,15 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
+	/* 壁纸关闭时自己铺一层实底，否则列表头和按钮会叠出重影 */
+	try {
+		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
+			window.Width >= 8 && window.Height >= 8) {
+			var bgOwnPH = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwnPH);
+		}
+	} catch (eBGOwnPH) {}
 	if(g_pinfo.refresh_needed > 0) {
 		g_pinfo.refresh(true, 10 + g_pinfo.refresh_needed);
 		g_pinfo.refresh_needed = 0;
@@ -1267,6 +1276,7 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":

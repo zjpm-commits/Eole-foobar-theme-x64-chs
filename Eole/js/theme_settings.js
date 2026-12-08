@@ -292,10 +292,21 @@ function tsDarkTxt() {
 }
 
 function tsColors() {
+    /* 壁纸关闭时整页底色跟宿主 DUI 背景，跟其他子面板同一块色；壁纸开着时仍用原来的深/浅两套。 */
+    var duiBg = null, duiNav = null;
+    try {
+        if (typeof get_colors_global === 'function' && (!colors || colors.normal_bg === undefined || colors.normal_bg === null)) get_colors_global();
+        var fwOff = false;
+        try { fwOff = (typeof fw_sharedOn === 'function' && !fw_sharedOn()); } catch (eFO) { fwOff = false; }
+        if (fwOff && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
+            duiBg = colors.normal_bg;
+            duiNav = (colors.lightgrey_bg !== undefined && colors.lightgrey_bg !== null) ? colors.lightgrey_bg : colors.normal_bg;
+        }
+    } catch (eTDui) { duiBg = null; duiNav = null; }
     if (tsIsDark()) {
         return {
-            bg: 0xff1a1a1a,
-            nav: 0xff141414,
+            bg: (duiBg !== null) ? duiBg : 0xff1a1a1a,
+            nav: (duiNav !== null) ? duiNav : 0xff141414,
             rowHover: GetGrey(255, 12),
             rowHover2: GetGrey(255, 8),
             rowLine: GetGrey(255, 16),
@@ -314,8 +325,8 @@ function tsColors() {
         };
     }
     return {
-        bg: GetGrey(250),
-        nav: GetGrey(240),
+        bg: (duiBg !== null) ? duiBg : GetGrey(250),
+        nav: (duiNav !== null) ? duiNav : GetGrey(240),
         rowHover: GetGrey(0, 10),
         rowHover2: GetGrey(0, 6),
         rowLine: GetGrey(0, 18),
@@ -418,6 +429,10 @@ function tsSetDiskCache(v) {
 function tsSetDeleteCache(v) {
     globalProperties.deleteDiskCache = !!v;
     window.SetProperty('封面·下次启动时删除缓存', globalProperties.deleteDiskCache);
+    /* 真正执行删除的是 title_bar 和 graphicbrowser，它们启动时读的是自己那份
+       globalProperties。SMP 的 GetProperty / SetProperty 是面板私有的，只写本面板
+       属性传不过去，必须广播给它们各自落盘，否则这个开关永远不起作用。 */
+    try { window.NotifyOthers('DeleteCacheState', globalProperties.deleteDiskCache); } catch (eDC) {}
     window.Repaint();
 }
 
@@ -429,6 +444,11 @@ function tsSetDeleteCache(v) {
 function tsFwApply() {
     try { fw_cfgWrite(); } catch (e0) {}
     try { fw_publish(); } catch (eP) {}      /* 把 10 项壁纸参数广播给其他面板 */
+    /* 开关本身必须单独广播一次。fw_values 只同步参数：接收方的 fw_adopt 会更新
+       g_fw_live，但不会重设 SupportPseudoTransparency，面板就停在上一次的状态。
+       宿主这边已经改画纯色底、子面板还当自己是伪透明，滚动重绘时背景贴不上，
+       叠出来就是花屏。标题栏右键菜单走的本来就是 fw_broadcast，所以没这问题。 */
+    try { fw_broadcast(fw_enabled()); } catch (eB) {}
     try { window.NotifyOthers('fullscreenWallpaperRefit', true); } catch (e1) {}
     try { fw_setOn(fw_enabled()); } catch (e2) {}
     window.Repaint();
@@ -2643,6 +2663,13 @@ function tsPollStart() {
     if (g_ts_poll) return;
     try {
         g_ts_poll = window.SetInterval(function () {
+            /* 离开设置页只是把面板藏起来，脚本还在跑。不先判断模式的话，
+               只要上次停在「外观」或「标题栏」这两页，就会一直每 800ms 往
+               所有面板发一轮 ts_control_get / ts_titlebar_get。
+               main_panel_state 不可读时按「在设置页」处理，宁可多问也别把功能问没。 */
+            var inSettings = true;
+            try { inSettings = main_panel_state.isEqual(6); } catch (eMS) { inSettings = true; }
+            if (!inSettings) return;
             if (g_ts.page !== 0 && g_ts.page !== 1) return;
             if (g_ts.page === 0) tsQueryControl();
             tsQueryTitlebar();
@@ -2664,7 +2691,7 @@ function on_size(w, h) {
    这里只置 SupportPseudoTransparency 让窗口透过去。 */
 function tsPseudoOn() {
     try {
-        if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
+        if (window.SupportPseudoTransparency !== true &&
             window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
     } catch (ePT) {}
 }
@@ -2673,6 +2700,18 @@ function on_paint(gr) {
     if (!ww || !wh) return;
     tsPseudoOn();
     var c = tsColors();
+    /* 壁纸关闭时自己铺一层实底：设置页的导航、分组行、开关都是半透明叠色，
+       背景若还指望宿主透过来，滚动就会把上一帧的行留在下面（黑块 + 重影）。 */
+    try {
+        if (typeof fw_sharedOn === 'function' && !fw_sharedOn()) {
+            var bgOwnTS = (c && c.bg !== undefined && c.bg !== null)
+                ? c.bg
+                : ((colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+                    ? colors.normal_bg
+                    : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
+            gr.FillSolidRect(0, 0, ww, wh, bgOwnTS);
+        }
+    } catch (eBGOwnTS) {}
     tsDrawNav(gr, c);
     tsDrawHeader(gr, c);
     tsDrawRows(gr, c);
@@ -2918,6 +2957,7 @@ function on_notify_data(name, info) {
             /* 壁纸开关切换：本页不自绘，只需重开伪透明并重绘 */
             try {
                 window.SupportPseudoTransparency = (typeof fw_sharedOn === 'function' && fw_sharedOn());
+                if (typeof get_colors_global === 'function') get_colors_global();
             } catch (eFW) {}
             window.Repaint();
             break;

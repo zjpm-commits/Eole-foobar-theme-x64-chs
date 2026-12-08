@@ -2458,6 +2458,15 @@ function on_paint(gr) {
         return;
     }
 
+    /* 壁纸关闭时自己铺一层实底，否则播放列表名和曲目数会残留在上一帧上 */
+    try {
+        if (typeof fw_sharedOn === 'function' && !fw_sharedOn() && ww >= 8 && wh >= 8) {
+            var bgOwnPM = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+                ? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+            gr.FillSolidRect(0, 0, ww, wh, bgOwnPM);
+        }
+    } catch (eBGOwnPM) {}
+
     if (!g_1x1) {
         // draw background under playlist
 
@@ -3244,6 +3253,7 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":

@@ -323,6 +323,16 @@ function on_paint(gr) {
     return;
   }
 
+	/* 壁纸关闭时先铺一层实底：没有封面 / 只有字符占位时，上一帧的封面会留在
+	   面板缓冲里变成第二层“背景”，换曲时就会看到两张封面叠在一起。 */
+	try {
+		if (typeof fw_sharedOn === 'function' && !fw_sharedOn()) {
+			var bgOwnCP = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+			gr.FillSolidRect(0, 0, ww, wh, bgOwnCP);
+		}
+	} catch (eBGOwnCP) {}
+
 	var use_glyph_placeholder = false;
 	/* 迷你布局 E72C；主布局完整 / 紧凑 / 超紧凑三档统一 EDA4 */
 	var placeholder_glyph = layout_state.isEqual(1) ? '\uE72C' : '\uEDA4';

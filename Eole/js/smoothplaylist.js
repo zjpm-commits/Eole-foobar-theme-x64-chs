@@ -5465,8 +5465,10 @@ function set_update_function(string){
 
 function on_paint(gr) {
 	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
-			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
+		/* 壁纸开关要双向跟：宿主关掉全屏壁纸后，这里必须把伪透明收回来自己铺底，
+		   否则整帧不铺底，滚动时旧内容就一层层叠在新内容上（文字重影）。 */
+		var fwOnNow = true;
+		if (window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
 	if(Update_Required_function!="") {
 		/* 先清空再执行：被 eval 的这段代码有可能因为面板此刻仍不可见，
@@ -5485,6 +5487,20 @@ function on_paint(gr) {
     if (!ww) {
         return;
     }
+
+    /* 壁纸关闭时先整屏铺一次实底。列表各层（分组头、行底、悬停、拖放标记）大多
+       用半透明色叠着画，一旦某一行/某一段没覆盖到，上一帧的标题就会留在下面，
+       连续滚动看起来就是文字重影。整屏铺一次成本极低，能把残留整层抹掉。 */
+    try {
+        var fwPlPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
+        if (!fwPlPaint && ww >= 8 && wh >= 8) {
+            if (window.SupportPseudoTransparency === true) window.SupportPseudoTransparency = false;
+            var bgPlPaint = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+                ? colors.normal_bg
+                : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+            gr.FillSolidRect(0, 0, ww, wh, bgPlPaint);
+        }
+    } catch (ePlBg) {}
 
     if(!g_1x1) {
         // draw background under playlist
@@ -7214,6 +7230,7 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":

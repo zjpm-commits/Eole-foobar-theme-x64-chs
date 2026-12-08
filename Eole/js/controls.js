@@ -1221,6 +1221,16 @@ function on_paint(gr) {
 		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
+	/* 壁纸关闭时自己铺一层实底。本面板的绘制全是半透明叠色，背景若由宿主透过来，
+	   一滚动就会把上一帧的内容留在下面（文字重影、黑底）。 */
+	try {
+		if (typeof fw_sharedOn === 'function' && !fw_sharedOn() &&
+			window.Width >= 8 && window.Height >= 8) {
+			var bgOwn = (colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+				? colors.normal_bg : ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e);
+			gr.FillSolidRect(0, 0, window.Width, window.Height, bgOwn);
+		}
+	} catch (eBGOwn) {}
 	gr.SetTextRenderingHint(globalProperties.TextRendering);
 
 
@@ -2059,6 +2069,7 @@ function on_notify_data(name, info) {
 		case "fullscreenWallpaper":
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":

@@ -513,7 +513,7 @@ class UserInterface {
 			/* Eole：面板深浅由标题栏那个明暗按钮决定，而 fb2k 的 CUI/DUI 配色不会跟着它变，
 			   于是这里一直取到的是"系统主题"的颜色，按钮切了文字也不动。收到主题广播后
 			   用同一套灰阶覆盖文字 / 底色（面板自己设的模糊主题优先，不动它）。 */
-			if (typeof eoleDarkState === 'boolean' && !this.blur.dark && !this.blur.light) {
+			if ((typeof fw_sharedOn !== 'function' || !!fw_sharedOn(true)) && typeof eoleDarkState === 'boolean' && !this.blur.dark && !this.blur.light) {
 				if (bgEmpty) this.col.bg = eoleDarkState ? RGB(25, 25, 25) : RGB(255, 255, 255);
 				this.col.bgSel = eoleDarkState ? RGBA(255, 255, 255, 36) : RGBA(50, 50, 50, 36);
 				this.col.txt = eoleDarkState ? RGB(240, 240, 240) : RGB(30, 30, 30);

@@ -457,13 +457,18 @@ function railDrawScrollbar(gr) {
 
 function on_paint(gr) {
     try {
-        if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
+        if (window.SupportPseudoTransparency !== true &&
             window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
     } catch (ePT) {}
     if (!ww || !wh || ww < 8 || wh < 8) return;
 
-    /* 有全屏壁纸时跟其它面板一样透出去；否则自己铺面板底色 */
-    if (window.SupportPseudoTransparency !== true) {
+    /* 有全屏壁纸时跟其它面板一样透出去；否则自己铺面板底色。
+       不能只看 SupportPseudoTransparency：这个属性可能残留 true，
+       壁纸其实已经关了，结果整条侧栏一直不铺底，换图标就叠一层残影。 */
+    var railGlassNow = false;
+    try { railGlassNow = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : (window.SupportPseudoTransparency === true); } catch (eGW) { railGlassNow = false; }
+    if (!railGlassNow) {
+        if (window.SupportPseudoTransparency === true) { try { window.SupportPseudoTransparency = false; } catch (ePG) {} }
         try { gr.FillSolidRect(0, 0, ww, wh, colors.normal_bg); } catch (eBG) {}
     }
     gr.SetTextRenderingHint(globalProperties.TextRendering);
@@ -713,6 +718,7 @@ function on_notify_data(name, info) {
             break;
         case 'fullscreenWallpaper':
             try { window.SupportPseudoTransparency = !!info; } catch (eFS) {}
+            try { get_colors(); } catch (eGC) {}
             window.Repaint();
             break;
         case 'fullscreenWallpaperRepaint':

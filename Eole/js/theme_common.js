@@ -1159,6 +1159,88 @@ function get_colors_global(){
 		colors.width_marker_hover_item = 2;
 		colors.dragdrop_marker_line = GetGrey(20);
 	}
+		applyDuiColours();
+}
+/* 壁纸关闭时整套配色改读 foobar2000 宿主颜色：
+     DUI  text=0 / background=1 / highlight=2 / selection=3
+     CUI  text=0 / selection_text=1 / inactive=2 / background=3 / selection=4
+   以前这里是写死的灰阶，壁纸一关就跟宿主配色完全脱节，用户自定义的 DUI
+   颜色看不到任何效果。壁纸开着时仍用原灰阶——那张壁纸才是主色。
+   背景/文字/高亮/选中四项取宿主值，其余（行底、分隔线、滚动条）由它们混出。 */
+function applyDuiColours() {
+	var on = true;
+	try {
+		var stFw = (typeof fw_sharedState === 'function') ? fw_sharedState(true) : null;
+		if (typeof stFw === 'boolean') on = stFw;
+		else if (typeof fw_sharedOn === 'function') on = !!fw_sharedOn(true);
+	} catch (eO) { on = true; }
+	if (on) return;
+
+	var inst = -1;
+	try { inst = Number(window.InstanceType); } catch (eI) { inst = -1; }
+
+	var cTxt = null, cBg = null, cHi = null, cSel = null;
+	try {
+		if (inst === 1) {
+			cTxt = window.GetColourDUI(0); cBg = window.GetColourDUI(1);
+			cHi  = window.GetColourDUI(2); cSel = window.GetColourDUI(3);
+		} else {
+			cTxt = window.GetColourCUI(0); cBg = window.GetColourCUI(3);
+			cHi  = window.GetColourCUI(2); cSel = window.GetColourCUI(4);
+		}
+	} catch (eC) { return; }
+	if (cBg === null || cBg === undefined) return;
+
+	var bg = (cBg >>> 0) & 0xffffff;
+	var fg = (cTxt >>> 0) & 0xffffff;
+	var hi = (cHi >>> 0) & 0xffffff;
+	var se = (cSel >>> 0) & 0xffffff;
+
+	colors.normal_bg = 0xff000000 | bg;
+	colors.lightgrey_bg = blendColors(bg, fg, 0.04);
+	/* 隔行不压深浅：DUI 是一整块底色，斑马纹只会显得脏。这里用背景本身，
+	   不用全透明——smoothplaylistmanager 的分组头背景和 1px 分隔线也吃这个色。 */
+	colors.alternate_row = 0xff000000 | bg;
+	colors.selected_item_bg = blendColors(bg, se, 0.18);
+	colors.selected_item_line = blendColors(bg, se, 0.38);
+	colors.selected_item_line_off = blendColors(bg, fg, 0.06);
+
+	colors.normal_txt = 0xff000000 | fg;
+	colors.full_txt = 0xff000000 | fg;
+	colors.faded_txt = blendColors(fg, bg, 0.38);
+	colors.superfaded_txt = blendColors(fg, bg, 0.62);
+	colors.selected_bg = RGBA((se >> 16) & 0xFF, (se >> 8) & 0xFF, se & 0xFF, 150);
+	colors.highlight = 0xff000000 | hi;
+
+	colors.headerbar_bg = RGBA(0, 0, 0, 0);
+	colors.headerbar_line = blendColors(bg, fg, 0.16);
+	colors.sidesline = blendColors(bg, fg, 0.12);
+	colors.border = blendColors(bg, fg, 0.22);
+	colors.border_dark = blendColors(bg, fg, 0.10);
+	colors.border_light = blendColors(bg, fg, 0.30);
+	colors.border_0 = blendColors(bg, fg, 0.10);
+
+	colors.scrollbar_normal_cursor = blendColors(bg, fg, 0.42);
+	colors.scrollbar_hover_cursor = blendColors(bg, fg, 0.68);
+	colors.scrollbar_down_cursor = colors.scrollbar_hover_cursor;
+	colors.scrollbar_cursor_outline = blendColors(bg, fg, 0.22);
+
+	colors.pm_overlay = blendColors(bg, fg, 0.10);
+	colors.pm_bg = 0xff000000 | bg;
+	colors.pm_txt = 0xff000000 | fg;
+	colors.pm_border = blendColors(bg, fg, 0.22);
+	colors.pm_item_bg1 = blendColors(bg, fg, 0.05);
+	colors.pm_item_bg2 = blendColors(bg, fg, 0.03);
+	colors.pm_hover_row_bg = blendColors(bg, se, 0.16);
+	colors.pm_blink = blendColors(bg, fg, 0.06);
+	colors.pm_scrollbar = blendColors(bg, fg, 0.45);
+
+	colors.keyboard_search_bg = blendColors(bg, fg, 0.08);
+	colors.keyboard_search_txt = 0xff000000 | fg;
+	colors.dragimage_bg = 0xff000000 | bg;
+	colors.dragimage_text = 0xff000000 | fg;
+	colors.dragimage_border = blendColors(bg, fg, 0.30);
+	colors.dragdrop_marker_line = blendColors(bg, se, 0.70);
 }
 //Files, Folders, FileSystemObject ----------------------------------------------------
 oFileSystObject = function () {
@@ -2016,16 +2098,10 @@ FontTypeCUI = {
     items: 0,
     labels: 1
 };
-// Used in window.GetColourDUI()
-ColorTypeCUI = {
-    text: 0,
-    selection_text: 1,
-    inactive_selection_text: 2,
-    background: 3,
-    selection_background: 4,
-    inactive_selection_background: 5,
-    active_item_frame: 6
-};
+/* 这里原本还有第二份 ColorTypeCUI，注释写着「Used in window.GetColourDUI()」，
+   但键值照抄了 CUI 的那套（background:3），而且同名变量重复赋值会覆盖上面那份。
+   全仓库没有任何引用点，直接删掉，免得以后有人照着它把 DUI 的背景又写成 3。
+   DUI 的正确编号：0 text / 1 background / 2 highlight / 3 selection。 */
 // Used in window.GetFontDUI()
 FontTypeDUI = {
     defaults: 0,
@@ -4067,6 +4143,23 @@ function fw_isDark(force) {
     if (!force && g_fwDarkV !== null && (now - g_fwDarkAt) < 250) return g_fwDarkV;
     var v = false;
     try { v = fw_themeDark(); } catch (e) { v = false; }
+    /* 壁纸关闭时界面底色就是宿主的 DUI 背景，深浅按那块色算；
+       以前只看主题设置，浅色 DUI 上照画白字，歌词标题、水印这类直接看不见。 */
+    var glass = true;
+    try {
+        var stFw2 = (typeof fw_sharedState === 'function') ? fw_sharedState(true) : null;
+        if (typeof stFw2 === 'boolean') glass = stFw2;
+        else if (typeof fw_sharedOn === 'function') glass = !!fw_sharedOn(true);
+    } catch (eG) { glass = true; }
+    if (!glass) {
+        try {
+            var bg = (Number(window.InstanceType) === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3);
+            if (bg !== null && bg !== undefined) {
+                var lum = 0.299 * ((bg >> 16) & 0xFF) + 0.587 * ((bg >> 8) & 0xFF) + 0.114 * (bg & 0xFF);
+                v = (lum < 128);
+            }
+        } catch (eB) {}
+    }
     g_fwDarkV = v;
     g_fwDarkAt = now;
     return v;
@@ -4206,9 +4299,26 @@ function fw_sharedState(force) {
     return v;
 }
 
+/* 壁纸关闭时各面板自己铺的实底。编号和宿主 Eole_layout 的 on_paint 保持一致：
+   DUI 的 background 是 1、CUI 的 background 是 3，取错会得到选中色。
+   面板之间、面板与宿主之间用同一个底，才不会看到拼缝。 */
+function fw_solidBgColour() {
+    var c = 0xff1e1e1e;
+    try {
+        c = ((window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3)) | 0xff000000;
+    } catch (e) {}
+    return c;
+}
+
 function fw_sharedOn(force) {
+    /* 以共享文件为准。g_fw_live 只是广播到达那一刻的即时值，历史上会被
+       fw_adopt 用面板私有属性覆盖成 true；一旦内存说"开着"，各面板 on_paint
+       就不再自己铺底，宿主也去画壁纸分支（没图就填深灰），滚动时半透明内容
+       一层层叠上去就是花屏。文件读不到时才退回内存值。 */
+    var v = fw_sharedState(force);
+    if (typeof v === 'boolean') return v === true;
     if (!force && typeof g_fw_live === 'boolean') return g_fw_live;
-    return fw_sharedState(force) === true;
+    return false;
 }
 
 /* 不要删：这不是本主题 js 目录内部用的函数。
@@ -4827,7 +4937,11 @@ function fw_adopt(info) {
     } catch (eA) {}
     g_fw_adopt = false;
     try { g_fw_sharedRaw = null; } catch (eC) {}
-    try { g_fw_live = !!window.GetProperty(FW_PROP_ENABLED, false); } catch (eL) {}
+    /* 只有快照里真的带了 on 才动内存开关；只改参数（src/img/blur…）的广播
+       不该顺手把 g_fw_live 重写成面板私有属性里的陈旧值。 */
+    try {
+        if (o.on !== undefined) g_fw_live = !!o.on;
+    } catch (eL) {}
 }
 
 //JSON wrappers

@@ -158,6 +158,9 @@ var properties = {
     globalFontAdjustement: window.GetProperty("全局·字体调整", 0),
 	panelFontAdjustement: -1,     /* 各自 -1：0 → -1 */
     enableDiskCache: window.GetProperty("封面·磁盘缓存", true),
+    /* 设置页「下次启动时清空封面缓存」：本面板属性是私有的，靠 DeleteCacheState
+       广播同步。缺这一行，下面 if(globalProperties.deleteDiskCache) 恒为 undefined。 */
+    deleteDiskCache: window.GetProperty("封面·下次启动时删除缓存", false),
 	deleteSpecificImageCache : window.GetProperty("封面·待删除缓存的键(下次启动)", ""),
 	darklayout: window.GetProperty("显示·深色布局", false),
 	displayToggleBtns: window.GetProperty("显示·切换按钮", true),
@@ -5762,7 +5765,7 @@ function createCoverShadowStack(cover_width, cover_height, color, radius, circle
 function fwListPlainBg() {
 	var base = colors.showlist_bg;
 	var wp = false;
-	try { wp = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false; } catch (eFW) { wp = false; }
+	try { wp = true; } catch (eFW) { wp = false; }
 	if (!wp) return base;
 	try { return properties.darklayout ? GetGrey(25, 0) : GetGrey(255, 0); } catch (eFW2) { return base; }
 }
@@ -5806,9 +5809,26 @@ function set_update_function(string){
 
 function on_paint(gr) {
 	try {
-		if (typeof fw_sharedOn === 'function' && fw_sharedOn() &&
+		if (window.SupportPseudoTransparency !== true &&
 			window.SupportPseudoTransparency !== true) window.SupportPseudoTransparency = true;
 	} catch (ePT) {}
+	/* 壁纸关闭时先整屏铺一次实底。封面网格里各展台的底色是逐块填的，只要有一块
+	   没覆盖到（滚动偏移、空行、提前 return），上一帧的封面和文字就会残留在下面，
+	   连续滚动看起来就是封面重影。整屏铺一次成本很低，但能把残留整层抹掉。 */
+	try {
+		var fwOnPaint = (typeof fw_sharedOn === 'function') ? !!fw_sharedOn() : false;
+		if (!fwOnPaint) {
+			if (window.SupportPseudoTransparency === true) window.SupportPseudoTransparency = false;
+			if (ww >= 8 && wh >= 8) {
+				var bgFwPaint = (colors && colors.showlist_bg !== undefined && colors.showlist_bg !== null)
+					? colors.showlist_bg
+					: ((colors && colors.normal_bg !== undefined && colors.normal_bg !== null)
+						? colors.normal_bg
+						: ((typeof fw_solidBgColour === 'function') ? fw_solidBgColour() : 0xff1e1e1e));
+				gr.FillSolidRect(0, 0, ww, wh, bgFwPaint);
+			}
+		}
+	} catch (eBGFW) {}
 	if(update_size) on_size(window.Width, window.Height);
 	if(Update_Required_function!="") {
 		eval(Update_Required_function);
@@ -6716,6 +6736,17 @@ function get_colors() {
 		colors.flash_bg = GetGrey(0,10);
 		colors.flash_rectline = GetGrey(0,41);
 
+		/* Eole：壁纸关掉时清单/网格底色直接用宿主 DUI 背景。上面这些分支是按
+		   colorsMainPanel 分的白底/半透明白，壁纸一关就跟其他面板对不上了。 */
+		try {
+			var fwOffGb = (typeof fw_sharedOn === 'function') ? !fw_sharedOn(true) : false;
+			if (fwOffGb && colors && colors.normal_bg !== undefined && colors.normal_bg !== null) {
+				colors.showlist_bg = colors.normal_bg;
+				colors.showlist_arrow = colors.normal_bg;
+			}
+		} catch (eDuiGb) {}
+
+
 		image_playing_playlist = gb_playing_glyph1;
 
 		colors.headerbar_settings_bghv = GetGrey(230);
@@ -7093,6 +7124,7 @@ function on_notify_data(name, info) {
 			fw_setOn(info);
 			try { window.SupportPseudoTransparency = !!info; } catch(e) {}
 			try { g_showlist.reset(); } catch (eFW3) {}
+			try { get_colors(); } catch (eGC) {}
 			window.Repaint();
 		break;
 		case "fullscreenWallpaperRepaint":
@@ -7253,6 +7285,10 @@ function on_notify_data(name, info) {
 			globalProperties.enableDiskCache = info;
 			window.SetProperty("封面·磁盘缓存", globalProperties.enableDiskCache);
 			brw.repaint();
+		break;
+		case "DeleteCacheState":
+			globalProperties.deleteDiskCache = !!info;
+			window.SetProperty("封面·下次启动时删除缓存", globalProperties.deleteDiskCache);
 		break;
 		case "LoadAllCoversState":
 			globalProperties.load_covers_at_startup = info;

@@ -52,13 +52,15 @@ if (typeof fw_enabled !== 'function') {
 
 
 function fw_hostOn(force) {
-    try { if (!force && typeof g_fw_live === 'boolean') return g_fw_live; } catch (eLive) {}
+    /* 以共享文件为准，理由同 theme_common 的 fw_sharedOn：g_fw_live 只是广播
+       到达那一刻的即时值，被 fw_adopt 用面板私有属性覆盖过以后就不可信了。
+       这里一旦误判成"开着"，宿主会走 fw_drawWallpaper 分支——没有图就填深灰，
+       而子面板还以为背景由宿主提供、不自己铺底，滚动就会叠出花屏。 */
     var st = null;
     try { st = (typeof fw_sharedState === 'function') ? fw_sharedState(force) : null; } catch (e) { st = null; }
-    if (st === null) {
-        try { return !!fw_enabled(); } catch (e2) { return false; }
-    }
-    return st === true;
+    if (st !== null) return st === true;
+    try { if (typeof g_fw_live === 'boolean') return g_fw_live; } catch (eLive) {}
+    try { return !!fw_enabled(); } catch (e2) { return false; }
 }
 
 function fwSeedShared() {
@@ -364,6 +366,12 @@ function arrange(arg) {
     if (mdFullscreen) {
         for (var fi = 0; fi < panelCount; ++fi) {
             try { window.GetPanelByIndex(fi).Show(false); } catch (eF) {}
+            /* 手工隐藏也要同步 g_panelState：万一下面 panel('MilkDrop') 摆不上、
+               退回普通布局，applyPlan() 才不会以为这些面板仍"显示中且坐标未变"
+               而跳过 Show(true)，把界面留在空白。 */
+            var fk = g_slotKeys[fi] || ("#" + fi);
+            var fs = g_panelState[fk] || (g_panelState[fk] = {});
+            fs.on = false; fs.x = -1; fs.y = -1; fs.w = 0; fs.h = 0;
         }
         if (!panel('MilkDrop', 0, 0, w, h, true)) mdFullscreen = false;
         else { applyPlan(); return; }
@@ -376,6 +384,10 @@ function arrange(arg) {
         else {
             for (var vi = 0; vi < panelCount; ++vi) {
                 try { window.GetPanelByIndex(vi).Show(false); } catch (eV) {}
+                /* 同上：手工隐藏必须写回状态，否则回退路径会把面板留在隐藏态 */
+                var vk = g_slotKeys[vi] || ("#" + vi);
+                var vs = g_panelState[vk] || (g_panelState[vk] = {});
+                vs.on = false; vs.x = -1; vs.y = -1; vs.w = 0; vs.h = 0;
             }
             if (panel('video', 0, 0, w, h, true)) { applyPlan(); return; }
             videoFullscreen = false;
@@ -1101,7 +1113,13 @@ function on_paint(gr) {
     if (!fw_hostOn()) {
         var bg = 0xff1e1e1e;
         try {
-            bg = ((window.InstanceType === 1) ? window.GetColourDUI(3) : window.GetColourCUI(3)) | 0xff000000;
+            /* DUI 与 CUI 的颜色编号不是同一套：
+               DUI 0/1/2/3 = text / background / highlight / selection，
+               CUI 0/1/2/3 = text / selection_text / inactive_selection_text / background。
+               背景一律取「background」，所以 DUI 取 1、CUI 取 3。
+               这里原来 DUI 也写成 3，壁纸关闭时会拿选中色铺底（常见是一块蓝）。
+               实测本机：DUI1=0xFFFFFFFF(白) / DUI3=0xFF0078D7(Windows 强调蓝)。 */
+            bg = ((window.InstanceType === 1) ? window.GetColourDUI(1) : window.GetColourCUI(3)) | 0xff000000;
         } catch (eB) {}
         gr.FillSolidRect(0, 0, w, h, bg);
         return;
