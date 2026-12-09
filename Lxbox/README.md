@@ -1,4 +1,4 @@
-﻿# 洛雪音源 · JSplitter 面板 v2.2.2
+﻿# 洛雪音源 · JSplitter 面板 v2.2.3
 
 在 foobar2000 的 **foo_uie_jsplitter** 面板里跑洛雪（LX Music）音源：拉各平台排行榜、搜索、
 歌单 / 播客 / 歌手，看歌曲评论与艺人介绍，把取到的直链**下载到本地、写标签、把封面嵌进音频文件**
@@ -51,8 +51,8 @@
 
 | 位置 | 内容 |
 | --- | --- |
-| 左上（第一行） | LXbox 标志（`lxbox-logo.png`，52×26；图丢了退回「网络音乐」四个字） |
-| 左上（第二行） | **Lxbox v2.2.2** —— 面板版本号（窄面板只显示 `v2.2.2`）。导入音源已挪到「设置 → 维护」 |
+| 左上（第一行） | LXbox 标志（`tools\logo.svg` 矢量图，源 800×400、显示约 52×26；图丢了退回「网络音乐」四个字） |
+| 左上（第二行） | **Lxbox v2.2.3** —— 面板版本号（窄面板只显示 `v2.2.3`）。导入音源已挪到「设置 → 维护」 |
 | 中间（第一行） | 五个页签：**排行榜 · 搜索 · 歌单 · 播客 · 歌手** |
 | 中间（第二行） | 平台：**腾讯 · 网易 · 酷我 · 酷狗 · 咪咕**（与上方页签同列对齐） |
 | 右上（第一行） | **人物按钮**（= 艺人介绍）+ **音源：自动 ▾** 下拉框（面板宽 ≥ 600 时显示）；音源格从人物按钮右边一直撑到面板右边缘 |
@@ -349,7 +349,7 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 
 | 现象 | 原因 / 处理 |
 | --- | --- |
-| 控制台 `写标签失败（不影响播放）：未找到 tools\lx_tag.ps1` | `tools\lx_tag.ps1` 没放对位置，或 `lx.moduleDir` 指向了旧目录 |
+| 控制台 `写标签失败（不影响播放）：未找到 tools\lx_tag.ps1` | `tools\lx_tag.ps1` 没放对位置（应在 `Lxbox\tools\`），或 `lx.moduleDir` / `lx.scriptDir` 指向了错误目录 |
 | `foobar2000 写标签失败（…），改用内置写入器` | 当前 JSplitter 没有 `FbMetadbHandleList` / `AttachImage`；面板自动退回备用写入器，不影响播放 |
 | `SKIP: unsupported .m4a` | 只有退回内置写入器时才会出现（它只认 mp3 / flac）；正常情况下 m4a 由 foobar2000 写 |
 | `ERR: not a flac file` / `bad output size` | 文件不是标准 FLAC / MP3 或下载不完整，删掉该缓存文件重播 |
@@ -439,8 +439,8 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 | --- | --- | --- |
 | `lx.script.<平台>` | 空 | 给某个平台指定音源脚本（值 = 脚本文件名，如 `墨澜音乐源v2.3.4.js`）；留空 = 自动。顶栏「音源：…」下拉框写的就是它 |
 | `lx.preferredScript` | 空 | 全局首选脚本（所有平台通用）；没写 `lx.script.<平台>` 时才看这个 |
-| `lx.scriptDir` | 空 | 自定义音源脚本目录（留空 = `<模块目录>\resources`，再回退到模块目录 / `sources`） |
-| `lx.moduleDir` | 自动 | `crypto.js` / `lx.js` / `providers.js` 所在目录，加载成功后自动写入 |
+| `lx.scriptDir` | 空 | 自定义音源脚本目录（留空 = `<profile>\Lxbox\resources`，再回退到 `Lxbox\sources`、模块目录 `JavaScript` 及其 `resources` / `sources`） |
+| `lx.moduleDir` | 自动 | 模块代码目录（`crypto.js` / `lx.js` / `providers.js` 等所在目录，新结构为 `<profile>\Lxbox\JavaScript`），加载成功后自动写入；资源根目录固定为 `<profile>\Lxbox` |
 | `lx.cacheDir` | 空 | 自定义资料缓存目录（默认 `profile\Lxbox\cache`）：`index.json`、评论 / 艺人资料 / 封面都在这里 |
 | `lx.cacheDirMp3` | 空 | MP3 缓存目录（默认 `profile\Lxbox\mp3`）；音频按「歌手 - 歌名.mp3」平铺 |
 | `lx.cacheDirFlac` | 空 | FLAC 缓存目录（默认 `profile\Lxbox\flac`）；音频按「歌手 - 歌名.flac」平铺 |
@@ -505,11 +505,12 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 装在哪都行，两种常用位置任选：
 
 - **A. 独立目录**：整个目录放进 `...\foobar2000\profile\Lxbox\`（`profile` 指配置目录，位置可变）。
-- **B. 组件脚本目录**：把 `main.js` 与 `crypto.js` / `lx.js` / `providers.js` / `tagwriter.js`
-  一起放进 `...\foo_uie_jsplitter\net\`，面板会在 `net\` 下自动找到它们。
+- **B. 组件脚本目录**：把 `main.js` 与 `crypto.js` / `lx.js` / `providers.js` / `tagwriter.js` /
+  `apple-tags.js` 一起**平铺**放进 `...\foo_uie_jsplitter\net\`（这种方式不建 `JavaScript\` 子目录），
+  面板会在 `net\` 下自动找到它们。
 
 1. 按上面任一方式放好。
-   目录里 `resources\` 只有一个占位 txt，音源脚本要自己放；想换音源就替换 `resources\` 里的 `.js`，不要放回根目录。
+   目录里 `resources\` 只有一个占位 txt，音源脚本要自己放；想换音源就替换 `resources\` 里的 `.js`，不要放到 `Lxbox\` 根目录或 `JavaScript\` 模块目录里。
 2. 面板右键 → **Configure** → **Script** → 选 `main.js` → **Apply**。
    也可以加载随包的 `放到profile文件夹下然后用jsplitter面板加载.js`：它先找
    `<profile>\Lxbox\main.js`，找不到就按同目录解析，因此放哪都能用。
@@ -529,27 +530,35 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 
 ## 十、音源脚本放在哪
 
-音源目录跟着模块目录走，默认是 **`<模块目录>\resources\`**：模块装在 `profile\Lxbox\` 时
-就是 `<profile>\Lxbox\resources\`，装在 `JSplitter\net\` 时就是 `net\resources\`。
+音源目录跟着 **Lxbox 资源根**走，默认是 **`<profile>\Lxbox\resources\`**：
+面板模块代码在 `<profile>\Lxbox\JavaScript\`，音源与 `tools\`、`online\` 等资源都在 `Lxbox\` 根下；
+装在 `JSplitter\net\` 平铺运行时，音源仍是 `net\resources\`。
 
 ```
-<模块目录>\
-├─ main.js  crypto.js  tagwriter.js  lx.js  providers.js    ← 不用动
-├─ lxbox-logo.png  tools\lx_tag.ps1
+<profile>\Lxbox\
+├─ main.js                       ← 面板入口
+├─ JavaScript\                   ← 模块脚本
+│  ├─ crypto.js / lx.js / providers.js
+│  └─ tagwriter.js / apple-tags.js
+├─ tools\
+│  ├─ logo.svg                   ← 左上角标志
+│  └─ lx_tag.ps1
 └─ resources\
-    └─ 音源脚本.js         ← 自行放入
+   └─ 音源脚本.js                 ← 自行放入
 ```
 
-查找顺序（找到第一个含 `.js` 的目录就用它）：
+查找顺序（找到第一个含音源 `.js` 的目录就用它）：
 
 1. 属性 `lx.scriptDir` 指定的目录
-2. `<模块目录>\resources`、`<模块目录>\sources`、`<模块目录>` 本身
-3. `<组件目录>\net\sources\`、`<组件目录>\net\`
-4. `<profile>\Lxbox\`
-5. 兜底：在整个 `<profile>` 下按 `crypto.js` 通配扫描（目录被改名 / 搬走也能认）
+2. `<profile>\Lxbox\resources`（默认音源目录）、`<profile>\Lxbox\sources`、`<profile>\Lxbox\` 本身
+3. `<组件目录>\net\sources\`、`<组件目录>\net\`（组件脚本目录平铺安装时）
+4. 兜底：在整个 `<profile>` 下按 `crypto.js` 通配扫描，定位模块目录
+   （新结构为 `Lxbox\JavaScript`，旧结构为 `Lxbox\`）及其 `resources` / `sources`；
+   目录被改名 / 搬走也能认
 
 目录里如果有 `音源列表.json` 就按清单加载，否则自动扫描 `*.js`；
-`crypto.js`、`providers.js`、`lx.js`、`tagwriter.js`、`main.js` 会被自动排除。
+`crypto.js`、`providers.js`、`lx.js`、`tagwriter.js`、`apple-tags.js`、`main.js` 会被自动排除
+（新结构下这些模块在 `JavaScript\` 子目录，与 `resources\` 分开，正常不会被扫到）。
 
 新增音源：把洛雪音源 `.js` 丢进 `resources\` 重载面板即可；
 也可以走 **设置 → 维护 → 导入音源…**，它会直接写进 `resources\` 并立刻重载。
@@ -564,7 +573,7 @@ QQ 加密格式：没遇到过（.mflac / .mgg / .qmc* 取链层一律不收）
 
 ```
 LXbox   排行榜   搜索   歌单   播客   歌手      (人物)  [音源：自动 …………………▾]
-v2.2.2  腾讯    网易   酷我   酷狗   咪咕      (气泡)  [音质 320K ▾]  [设置]
+v2.2.3  腾讯    网易   酷我   酷狗   咪咕      (气泡)  [音质 320K ▾]  [设置]
                                              └ 列1 ┘└──── 列2 ────┘└ 列3 ┘
 ```
 
@@ -577,7 +586,7 @@ v2.2.2  腾讯    网易   酷我   酷狗   咪咕      (气泡)  [音质 320K 
 LXbox   排行榜   搜索   歌单   播客   歌手        (人物)(气泡)[设置]
 ```
 
-版本号「v2.2.2」、音源下拉、音质下拉一起收起，气泡与设置挪到「人物」右边，
+版本号「v2.2.3」、音源下拉、音质下拉一起收起，气泡与设置挪到「人物」右边，
 顶栏高度从 62 降到 40，下面的内容整体上移 22px。代价是这两样在顶栏上就点不到了：
 换平台去 **设置 → 外观 → 数据来自**，改音质去 **设置 → 外观 → 音质**，
 选音源脚本先把第二排显示回来。
@@ -657,20 +666,20 @@ LXbox   排行榜   搜索   歌单   播客   歌手        (人物)(气泡)[�
 
 | 文件 | 作用 |
 | --- | --- |
-| `main.js` | 面板入口：GDI 界面、五个页签、播放 / 队列、评论与艺人浮层、右侧播放列表栏与监视缓存 |
-| `lx.js` | JSplitter 宿主桥 + 洛雪音源运行时（HTTP、脚本加载、取链、命令执行） |
-| `providers.js` | 各平台公开接口：搜索、榜单、歌单 / 播客 / 歌手、歌词、评论、艺人资料 |
-| `crypto.js` | 纯 JS 的 md5 / sha1 / sha256 / aes / base64 |
-| `tagwriter.js` | 标签二进制写入器：ID3v2 / FLAC 的解析与改写、写后自检（挂 `NM.tag`） |
-| `apple-tags.js` | 苹果音乐标签源（可选；缺它时设置里那一项变灰，其余功能照常） |
-| `lxbox-logo.png` | 左上角标志（256×128，由 `lxbox-logo.svg` 转出） |
+| `main.js` | 面板入口（留在 `Lxbox\` 根目录，fth 固定加载）：GDI 界面、五个页签、播放 / 队列、评论与艺人浮层、右侧播放列表栏与监视缓存 |
+| `JavaScript\lx.js` | JSplitter 宿主桥 + 洛雪音源运行时（HTTP、脚本加载、取链、命令执行） |
+| `JavaScript\providers.js` | 各平台公开接口：搜索、榜单、歌单 / 播客 / 歌手、歌词、评论、艺人资料 |
+| `JavaScript\crypto.js` | 纯 JS 的 md5 / sha1 / sha256 / aes / base64 |
+| `JavaScript\tagwriter.js` | 标签二进制写入器：ID3v2 / FLAC 的解析与改写、写后自检（挂 `NM.tag`） |
+| `JavaScript\apple-tags.js` | 苹果音乐标签源（可选；缺它时设置里那一项变灰，其余功能照常） |
+| `tools\logo.svg` | 左上角标志（矢量，源 800×400，由 `gdi.LoadSVG` 栅格化显示；不再使用 png） |
 | `online\bridge.js` | 在线桥：音源脚本宿主、排队取链、播放时 ID3 注入代理（系统 Node 跑，无第三方依赖） |
 | `online\install-node.ps1` | 检测 / 安装系统 Node |
 | `tools\lx_tag.ps1` | 备用写入器（foobar2000 写不了时的回退） |
 | `resources\*.js` | 音源脚本（洛雪协议），换 / 加音源只动这个文件夹（随包不带，需自行放入） |
 | `README.md` | 本说明 |
 
-`tools\lx_tag.ps1` 必须和 `main.js` 放在同一目录的 `tools\` 下（或与 `main.js` 同级）。
+`tools\lx_tag.ps1` 放在 `Lxbox\tools\` 下（即与根目录 `main.js` 同级的 `tools\` 子目录）；也兼容与 `main.js` 同级的 `Lxbox\lx_tag.ps1`。
 
 `online\install.json`、`online\data\`、`nowplaying\`、`playlists\`、`cache\`、`mp3\`、`flac\`
 都是运行时生成，不随包分发，也不要从别的机器搬过来。

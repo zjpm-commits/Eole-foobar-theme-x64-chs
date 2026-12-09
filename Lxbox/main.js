@@ -29,7 +29,7 @@
      鼠标中键       展开 / 收起左栏（设置、浮层等无左栏界面不适用）
      Shift + 点击   在曲目多选框中连续选择
    ========================================================================== */
-var APP_VERSION = '2.2.2';
+var APP_VERSION = '2.2.3';
 window.DefineScript('Lxbox', { version: APP_VERSION });
 
 function getP(k, d) {
@@ -39,6 +39,13 @@ function getP(k, d) {
 function setP(k, v) {
   try { window.SetProperty(k, v); } catch (e) {}
 }
+
+/* Lxbox 根目录：tools / online / resources / playlists / .probe 等资源与数据都在这一层。
+   模块脚本已移到其下的 JavaScript 子目录，moduleDir 只表示模块代码目录。 */
+var lxRoot = '';
+try {
+  lxRoot = String(fb.ProfilePath || '').replace(/[\\\/]+$/, '') + '\\Lxbox';
+} catch (eRoot) { lxRoot = ''; }
 
 var MODULE_DIRS = [];
 var MODULE_NAMES = ['crypto.js', 'tagwriter.js', 'apple-tags.js', 'lx.js', 'providers.js', 'main.js'];
@@ -57,6 +64,9 @@ function joinPath(a, b) {
 }
 
 function collectModuleDirs() {
+  /* 新结构固定模块目录 Lxbox\JavaScript，优先级最高；旧结构（模块在 Lxbox 根）
+     与客户残留文件靠后面的持久化值/glob 兜底，互不影响。 */
+  if (lxRoot) addModuleDir(joinPath(lxRoot, 'JavaScript'));
   addModuleDir(getP('lx.moduleDir', ''));
   try { if (fb.ComponentPath) addModuleDir(joinPath(fb.ComponentPath, 'net')); } catch (e) {}
   try { if (fb.ComponentPath) addModuleDir(joinPath(fb.ComponentPath, 'net\\sources')); } catch (e) {}
@@ -170,6 +180,8 @@ if (moduleDir) {
   try { setP('lx.moduleDir', moduleDir); } catch (e) {}
   NM.moduleDir = moduleDir;
 }
+/* 资源/数据根目录（Lxbox），与模块代码目录 moduleDir（Lxbox\JavaScript）分开 */
+if (lxRoot) { try { NM.lxRoot = lxRoot; } catch (eRoot2) {} }
 
 var PAD = 10;
 var HEAD_H = 62;
@@ -2213,17 +2225,22 @@ function coverFileForTrack(track) {
 }
 
 var NOWPLAY_KEY = '';
+var NOW_PLAY_DIR = '';
+var NOW_PLAY_DIR_KEY = '';
 
 function streamCoverOn() {
   return false;
 }
 
 function nowPlayDir() {
-  var d = '';
-  try { d = cacheDir(); } catch (e) { d = ''; }
-  if (!d) return '';
-  d = d + '\\nowplaying';
+  var root = '';
+  try { root = cacheDir(); } catch (e) { root = ''; }
+  if (!root) return '';
+  if (NOW_PLAY_DIR && NOW_PLAY_DIR_KEY === root) return NOW_PLAY_DIR;
+  var d = root + '\\nowplaying';
   try { utils.CreateFolder(d); } catch (e2) {}
+  NOW_PLAY_DIR = d;
+  NOW_PLAY_DIR_KEY = root;
   return d;
 }
 
@@ -2511,6 +2528,10 @@ function openNowPlayDir() {
 
 var NOW_INFO_VER = 1;
 var NOW_INFO_KEY = '';
+var NOW_INFO_CACHE = null;
+var NOW_INFO_CACHE_AT = 0;
+var NOW_INFO_CACHE_FILE = '';
+var NOW_INFO_TTL = 350;
 var LX_REQ_LAST = 0;
 var LX_CACHE_REQ_LAST = 0;
 var NOW_ITEMS_MAX = 400;
@@ -2525,21 +2546,33 @@ function nowInfoFile() {
   return d ? (d + '\\info.json') : '';
 }
 
-function nowInfoRead() {
-  var out = { v: NOW_INFO_VER, now: null, items: {} };
+function nowInfoRead(force) {
   var f = nowInfoFile();
-  if (!f) return out;
+  if (!f) return { v: NOW_INFO_VER, now: null, items: {} };
+
+  var now = Date.now();
+  if (!force && NOW_INFO_CACHE && NOW_INFO_CACHE_FILE === f &&
+      (now - NOW_INFO_CACHE_AT) < NOW_INFO_TTL) {
+    return NOW_INFO_CACHE;
+  }
+
+  var out = { v: NOW_INFO_VER, now: null, items: {} };
   try {
-    if (!utils.FileExists(f)) return out;
-    var j = JSON.parse(String(utils.ReadTextFile(f, 65001) || '{}').replace(/^\uFEFF/, ''));
-    if (j && j.items && typeof j.items === 'object') {
-      Object.keys(j.items).forEach(function (k) {
-        var v = j.items[k];
-        if (v && (v.title || v.artist)) out.items[k] = v;
-      });
+    if (utils.FileExists(f)) {
+      var j = JSON.parse(String(utils.ReadTextFile(f, 65001) || '{}').replace(/^\uFEFF/, ''));
+      if (j && j.items && typeof j.items === 'object') {
+        Object.keys(j.items).forEach(function (k) {
+          var v = j.items[k];
+          if (v && (v.title || v.artist)) out.items[k] = v;
+        });
+      }
+      if (j && j.now && (j.now.title || j.now.artist)) out.now = j.now;
     }
-    if (j && j.now && (j.now.title || j.now.artist)) out.now = j.now;
   } catch (e2) {}
+
+  NOW_INFO_CACHE = out;
+  NOW_INFO_CACHE_AT = now;
+  NOW_INFO_CACHE_FILE = f;
   return out;
 }
 
@@ -2569,6 +2602,12 @@ function nowInfoWrite(obj) {
   if (f2) {
     try { ensureFolder(dirOfFile(f2)); utils.WriteTextFile(f2, txt); } catch (e2) { }
   }
+  /* 写入后让缓存直接指向新内容，避免紧接着再读一次盘 */
+  try {
+    NOW_INFO_CACHE = obj;
+    NOW_INFO_CACHE_AT = Date.now();
+    NOW_INFO_CACHE_FILE = f || '';
+  } catch (eWc) {}
   return ok;
 }
 
@@ -4174,6 +4213,11 @@ function resetCachePaths() {
   CVR_IDX = null;
   CVR_IDX_FILE = '';
   CVR_DIR = '';
+  NOW_PLAY_DIR = '';
+  NOW_PLAY_DIR_KEY = '';
+  NOW_INFO_CACHE = null;
+  NOW_INFO_CACHE_AT = 0;
+  NOW_INFO_CACHE_FILE = '';
   try { if (coverMem) coverMem._loaded = false; } catch (e) {}
 }
 
@@ -4887,6 +4931,7 @@ var TAG_TOOL = null;
 function tagScriptPath() {
   if (TAG_TOOL !== null) return TAG_TOOL;
   var dirs = [];
+  if (lxRoot) dirs.push(lxRoot);
   if (moduleDir) dirs.push(moduleDir);
   var md = String(getP('lx.moduleDir', '') || '').replace(/[\\\/]+$/, '');
   if (md && dirs.indexOf(md) < 0) dirs.push(md);
@@ -7032,6 +7077,9 @@ function importTargetDir() {
   if (custom) return custom;
   var active = trimDirPath(NM.lx.state && NM.lx.state.dir);
   if (active && /[\\\/](resources|sources)$/i.test(active)) return active;
+  /* 音源脚本固定在 Lxbox\resources（资源根 lxRoot）；模块目录 moduleDir 仅作旧结构兜底 */
+  var root = trimDirPath(NM.lxRoot || lxRoot || '');
+  if (root) return sourcesDirFor(root);
   var mod = trimDirPath(NM.moduleDir || moduleDir || '');
   var std = sourcesDirFor(mod);
   if (std) return std;
@@ -10753,23 +10801,11 @@ function brandLogoRect(r) {
 }
 
 function brandLogoPath() {
-  var dirs = [];
-  function add(p) {
-    p = String(p || '').replace(/[\\\/]+$/, '');
-    if (p && dirs.indexOf(p) < 0) dirs.push(p);
-  }
-  try { add(NM && NM.moduleDir); } catch (e) {}
-  add(moduleDir);
-  try { add(getP('lx.moduleDir', '')); } catch (e) {}
-
-  var names = ['lxbox-logo.png', 'Lxbox.png', 'logo.png'];
-  for (var i = 0; i < dirs.length; i++) {
-    for (var j = 0; j < names.length; j++) {
-      var p = dirs[i] + '\\' + names[j];
-      var ok = false;
-      try { ok = utils.FileExists(p); } catch (e) {}
-      if (ok) return p;
-    }
+  /* 固定标志：Lxbox\tools\logo.svg（矢量，由 gdi.LoadSVG 栅格化），不再回退 png */
+  var root = lxRoot || (NM && NM.lxRoot) || '';
+  if (root) {
+    var p = root + '\\tools\\logo.svg';
+    try { if (utils.FileExists(p)) return p; } catch (e) {}
   }
   return '';
 }
@@ -10780,7 +10816,14 @@ function loadBrandLogo() {
 
   var p = brandLogoPath();
   if (!p) return null;
-  try { brandLogo = gdi.Image(p); } catch (e) { brandLogo = null; }
+  try {
+    /* SVG 走 jsplitter 的 LoadSVG（lunasvg 栅格化），max_width=800 与 viewBox 一致 */
+    if (typeof gdi.LoadSVG === 'function') {
+      brandLogo = gdi.LoadSVG(p, 800);
+    } else {
+      brandLogo = gdi.Image(p);
+    }
+  } catch (e) { brandLogo = null; }
   if (!brandLogo) {
     try { console.log('[LX-UI] 标志图读取失败：' + p); } catch (e2) {}
   }
@@ -10912,6 +10955,7 @@ function drawScrollbar(gr, id, x, y, h, total, visible, offset) {
 
 function activeScrollIds() {
   if (overlay) {
+    if (overlay === 'probe') return [];   /* 检测浮层没有滚动条，避免命中上一浮层残留的几何 */
     if (overlay === 'bio' && bioSplitOn()) return ['biosongs', 'overlay'];
     return ['overlay'];
   }
@@ -11637,7 +11681,11 @@ function rightEnsure() {
   }
 
   rightTotal = rightHandles.length;
-  var maxOff = Math.max(0, rightTotal - 1);
+  var visR = 1;
+  try {
+    if (L.right && L.right.w > 0 && L.rightListH > 0) visR = rightVisRows();
+  } catch (eVis) { visR = 1; }
+  var maxOff = Math.max(0, rightTotal - visR);
   if (rightScroll > maxOff) rightScroll = maxOff;
   rebuildPlLen();
   try {
@@ -12865,7 +12913,10 @@ function mapLimit(list, limit, fn) {
       while (active < limit && next < list.length) {
         (function (i) {
           active++;
-          fn(list[i]).then(function (r) { out[i] = r; }, function () { out[i] = null; failed++; })
+          var p;
+          try { p = Promise.resolve(fn(list[i])); }
+          catch (e) { p = Promise.reject(e); }
+          p.then(function (r) { out[i] = r; }, function () { out[i] = null; failed++; })
             .then(function () { active--; if (next >= list.length && !active) done({ out: out, failed: failed }); else pump(); });
         })(next++);
       }
@@ -13788,6 +13839,7 @@ function setProp(k, v) {
 
 function openSettings() {
   if (editKind) endEdit();
+  if (overlay === 'probe' && probeBusy) probeCancel();
   overlay = '';
   setOpen = true;
   setScroll = 0;
@@ -16827,8 +16879,13 @@ function on_playlist_items_replaced() { rightTouched(); }
 function on_item_focus_change() {
   try {
     if (!L.right || rightCollapsed) return;
+    var ap = -1;
+    try { ap = Number(plman.ActivePlaylist); } catch (eAp) { ap = -1; }
+    var rp = -1;
+    try { rp = rightTargetPlaylist(false); } catch (eRp) { rp = -1; }
+    if (ap < 0 || rp < 0 || ap !== rp) return;
     var fi = -1;
-    try { fi = Number(plman.GetPlaylistFocusItemIndex(plman.ActivePlaylist)); } catch (e4) { fi = -1; }
+    try { fi = Number(plman.GetPlaylistFocusItemIndex(ap)); } catch (e4) { fi = -1; }
     if (fi >= 0) { rightSel = fi; repaint(); }
   } catch (e3) { }
 }
@@ -16920,6 +16977,8 @@ function on_script_unload() {
   if (themeTimer) { clearTimeout(themeTimer); themeTimer = 0; }
   if (brandClickTimer) { clearTimeout(brandClickTimer); brandClickTimer = 0; }
   if (footClickTimer) { clearTimeout(footClickTimer); footClickTimer = 0; }
+  if (bioPicClickTimer) { clearTimeout(bioPicClickTimer); bioPicClickTimer = 0; }
+  if (nodePollTimer) { clearTimeout(nodePollTimer); nodePollTimer = 0; }
   if (hspec && hspec.timer) { clearInterval(hspec.timer); hspec.timer = 0; }
   dmkStop();
   dmk.rows[0] = null;

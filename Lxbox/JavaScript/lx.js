@@ -184,7 +184,7 @@
   var probeTasks = Object.create(null);
 
   function probeDir() {
-    var base = trimSlash(NM.moduleDir || '');
+    var base = trimSlash(NM.lxRoot || NM.moduleDir || '');
     if (!base) {
       try { base = trimSlash(HOST_FB.ProfilePath || '') + 'LX-probe'; } catch (e) { base = ''; }
     }
@@ -747,11 +747,12 @@
       push(p);
     }
 
-    /* 模块所在目录（main.js 探测到的）。
-       v1.9.9 起音源脚本统一放在 <模块目录>\resources\ 下 —— 和面板自己的
+    /* 资源根目录（main.js 探测到的 Lxbox 根，音源在其下 resources）；
+       模块目录 moduleDir（Lxbox\JavaScript）仅作旧结构兜底。
+       v1.9.9 起音源脚本统一放在 <资源根>\resources\ 下 —— 和面板自己的
        模块文件分开，目录一眼能看清哪些是「面板」、哪些是「音源」；
        老安装（脚本直接躺在模块目录或 .\sources）继续认，不用搬家。 */
-    var mod = trimSlash(NM.moduleDir || getP('lx.moduleDir', ''));
+    var mod = trimSlash(NM.lxRoot || NM.moduleDir || getP('lx.moduleDir', ''));
     if (mod) {
       push(mod + '\\resources');
       pushDir(mod);
