@@ -1432,12 +1432,19 @@ function tsRows() {
             get: function () { return 0; }, set: function () {},
             action: function () { tsRun('https://github.com/zjpm-commits/Eole-foobar-theme-x64-chs'); }
         });
-        R.push({
-            id: 'gh_lxbox', label: 'Lxbox 开源地址',
-            desc: 'https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter',
+		    R.push({
+            id: 'gh_eole_x64_蓝奏云', label: 'Eole x64 蓝奏云下载（验证码：hobt）',
+            desc: 'https://wwbgz.lanzouu.com/b02z38ft7g',
             kind: 'button', button: '打开',
             get: function () { return 0; }, set: function () {},
-            action: function () { tsRun('https://github.com/zjpm-commits/foobar-Lxbox-for-jsplitter'); }
+            action: function () { tsRun('https://wwbgz.lanzouu.com/b02z38ft7g'); }
+        });
+        R.push({
+            id: 'gh_Eole-foobar-theme', label: 'Eole-foobar-theme 开源地址',
+            desc: 'https://github.com/Ottodix/Eole-foobar-theme',
+            kind: 'button', button: '打开',
+            get: function () { return 0; }, set: function () {},
+            action: function () { tsRun('https://github.com/Ottodix/Eole-foobar-theme'); }
         });
         R.push({
             kind: 'note',

@@ -156,7 +156,7 @@ var GROUP_TEMPLATES = [
         tf: "$if2(%album%$ifgreater(%totaldiscs%,1,[' - Disc '%discnumber%],),$if(%length%,'?',%path%)) ^^ $if2(%album artist%,$if(%length%,'Unknown artist(s)',%title%)) ^^ $if2(%date%,) ## $if2(%artist%,$if(%length%,'Unknown artist',%path%)) ^^ %title% ^^ [%genre%] ^^ [%date%]"
     }
 ];
-var SG_CLASSICAL_GENRES = ["classical", "classique", "古典", "交响乐", "baroque", "romantic", "opera", "chamber", "concerto", "sonata", "symphony"];
+var SG_CLASSICAL_GENRES = ["classical", "classique", "古典", "古典乐", "交响乐", "baroque", "romantic", "opera", "chamber", "concerto", "sonata", "symphony"];
 var sgTF_cls = null;
 var sg_cls_cache = {};
 function sgIsClassicalGenre(genre) {
