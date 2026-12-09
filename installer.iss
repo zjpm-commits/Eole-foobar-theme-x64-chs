@@ -1,8 +1,8 @@
 ; ============================================================
 ; Eole 主题 x64 简体中文版 —— Inno Setup 安装脚本
 ; 安装模式用一个勾选项切换（勾与不勾天然互斥）：
-;   勾选 → 标准安装：配置写入 %APPDATA%\foobar2000-v2（程序目录下没有 profile）
-;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile，主题放 <同目录>\themes
+;   勾选 → 标准安装：配置写入 %APPDATA%\foobar2000-v2（程序目录下没有 profile）；主题放 %APPDATA%\foobar2000-v2\themes
+;   不勾 → 便携安装：配置写入 <foobar2000 目录>\profile；主题放 <同目录>\themes
 ; ============================================================
 
 #define MyAppName "Eole 主题 x64 简体中文版 "
@@ -73,7 +73,8 @@ Name: "cfg";          Description: "组件配置文件（configuration\*.cfg，�
 
 [Files]
 ; ---- 主题核心 ----
-; DestDir 全部走 {code:GetProfileRoot} / {code:GetThemesRoot}，标准安装自动落到AppData。
+; profile 类目标走 {code:GetProfileRoot}，主题目录走 {code:GetThemesRoot}，两者都按安装模式自动落位；
+; 标准安装落到 AppData 下的 foobar2000-v2（其 themes 就在该目录下），便携安装落到所选程序目录。
 Source: "{#Src}\Eole\*"; DestDir: "{code:GetProfileRoot}\Eole"; Components: theme; Flags: recursesubdirs ignoreversion
 ; install.json 是运行时状态（node 路径 / 端口 / key），装了会带出别人机器的绝对路径，
 ; 首次运行由 main.js 自己生成；data / logs 同样是运行时数据，不进安装包。
@@ -101,7 +102,11 @@ Source: "{#Src}\assets\configuration\*"; DestDir: "{code:GetProfileRoot}\configu
 ; ---- 附带配置与主题文件（始终安装）----
 Source: "{#Src}\assets\payload\config.sqlite"; DestDir: "{code:GetProfileRoot}"; Flags: ignoreversion
 Source: "{#Src}\assets\payload\theme.fth"; DestDir: "{code:GetProfileRoot}"; Flags: ignoreversion
+; DUI_Eole_x64.fth（仅主窗口布局）只释放一份，落到主题目录（供「默认用户界面 → 快速设置」）：
+; 标准安装 = %APPDATA%\foobar2000-v2\themes\；便携安装 = <程序目录>\themes\。
+; profile\ 下不放这个文件；由 [Files] 安装，卸载由 Inno 按实际落点自动登记清理。
 Source: "{#Src}\assets\payload\DUI_Eole_x64.fth"; DestDir: "{code:GetThemesRoot}"; Flags: ignoreversion
+
 
 ; ---- 字体（默认勾选，系统级安装，需要管理员）----
 ; Segoe Fluent Icons 供 Win10 / 旧版 Win11 缺字时补位，默认勾选，装到 {commonfonts}。
@@ -373,7 +378,7 @@ begin
 end;
 
 // ---- 安装模式：勾选＝标准安装，不勾＝便携安装 ----
-// 标准：用户 AppData 下的 foobar2000-v2；便携：所选目录下的 profile（主题在同级 themes）。
+// 标准：用户 AppData 下的 foobar2000-v2（主题在其 themes 子目录）；便携：所选目录下的 profile（主题在同级 themes）。
 // 进入“选择任务”页时按目录实际情况预判一次，之后完全以用户勾选为准。
 
 function PortableModeDetected(Root: String): Boolean;
@@ -609,10 +614,9 @@ begin
       + '安装方式：' + ModeCaption + #13#10
       + '配置与主题写入：' + Target + #13#10 #13#10
       + '请在 foobar2000 中按以下方式导入主题：' #13#10
-      + '文件 → 参数选项 → 默认用户界面 → 导入主题' #13#10
-      + '（或：参数选项 → 默认用户界面 → 快速设置 → 选择 DUI_Eole_x64.fth）' #13#10
-      + '主题文件：' + Target + '\Eole\DUI_Eole_x64.fth' #13#10
-      + '　　　　　' + GetThemesRoot('') + '\DUI_Eole_x64.fth' #13#10 #13#10
+      + '文件 → 参数选项 → 默认用户界面 → 快速设置 → 选择 DUI_Eole_x64.fth' #13#10
+      + '（或：参数选项 → 默认用户界面 → 导入主题 → 选同一个文件）' #13#10
+      + '主题文件：' + GetThemesRoot('') + '\DUI_Eole_x64.fth' #13#10 #13#10
       + '若默认字体偏小：Ctrl + 鼠标滚轮 全局缩放，Shift + 鼠标滚轮 调整行间距。',
       mbInformation, MB_OK);
   end;
