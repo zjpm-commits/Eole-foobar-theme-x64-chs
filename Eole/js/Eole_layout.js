@@ -101,6 +101,16 @@ function setting(prefix, fallback) {
     return isFinite(value) ? value : fallback;
 }
 
+function readLyricsSpecH() {
+    try {
+        var p = fb.ProfilePath + 'Eole\\eole-settings\\lyrics_spec_h.cfg';
+        var t = String(utils.ReadTextFile(p) || '').replace(/^\uFEFF/, '').replace(/\s+/g, '');
+        var v = parseInt(t, 10);
+        if (isFinite(v)) return Math.max(40, Math.min(240, v));
+    } catch (e) {}
+    return 76;
+}
+
 
 function getPanel(names) {
     if (typeof names === 'string') names = [names];
@@ -173,6 +183,7 @@ var VIDEO_FS_REQ = fb.ProfilePath + 'Eole\\eole-settings\\.video_fs_request';
 
 var INFO_EXTRA_HEIGHT = 41;
 var g_tiSpecReserve = 0;
+var g_lyricsSpecH = 0;
 
 var FINGERPRINT_KEYS = ['MAINPANEL', 'LAYOUT', 'COMPACTTITLEBAR', 'SIDEBARCOLLAPSED', 'SIDEBARWIDEBAR',
     'LIBRARYFILTER', 'LIBRARYFILTERWIDTH',
@@ -249,9 +260,11 @@ function arrange(arg) {
         return -1;
     }
 
+    if (!(g_lyricsSpecH > 0)) g_lyricsSpecH = readLyricsSpecH();
+
     var fp = snapshot();
     if (fp !== null) {
-        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow() + ":" + g_tiSpecReserve;
+        var layoutKey = w + ":" + h + ":" + fp + ":" + railExpandedWNow() + ":" + g_tiSpecReserve + ":" + g_lyricsSpecH;
         if (arg !== 'force' && layoutKey === previousLayout) return;
         previousLayout = layoutKey;
     }
@@ -457,9 +470,14 @@ function arrange(arg) {
                 var wantHeight = wantSpec ? 202 : 124;
                 var ratio = wantSpec ? 0.34 : 0.24;
                 var lyricsTitleHeight = Math.round(Math.min(wantHeight, Math.max(28, bodyHeight * ratio)));
+                var lyricsBodyH = bodyHeight - lyricsTitleHeight;
+                var specH = g_lyricsSpecH > 0 ? g_lyricsSpecH : readLyricsSpecH();
+                specH = Math.round(Math.max(40, Math.min(240, specH)));
+                if (specH > lyricsBodyH - 24) specH = Math.max(0, lyricsBodyH - 24);
                 mp('LyricsTitle', mainWidth - lyricsWidth, top, lyricsWidth, lyricsTitleHeight);
                 mp('Lyrics', mainWidth - lyricsWidth, top + lyricsTitleHeight, lyricsWidth,
-                    bodyHeight - lyricsTitleHeight);
+                    lyricsBodyH - specH);
+                mp('LyricsSpec', mainWidth - lyricsWidth, top + bodyHeight - specH, lyricsWidth, specH);
             }
 
         } else if (mode === 4) {
@@ -663,6 +681,17 @@ function on_notify_data(name, info) {
         if (tr !== g_tiSpecReserve) {
             g_tiSpecReserve = tr;
             relayoutSoon();
+        }
+        return;
+    }
+    if (name === 'lyrics_spec_h') {
+        var lsh = Math.round(Number(info));
+        if (isFinite(lsh)) {
+            lsh = Math.max(40, Math.min(240, lsh));
+            if (lsh !== g_lyricsSpecH) {
+                g_lyricsSpecH = lsh;
+                relayoutSoon();
+            }
         }
         return;
     }
