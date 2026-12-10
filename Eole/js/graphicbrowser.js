@@ -94,6 +94,7 @@ var properties = {
     showInLibrary_RightPlaylistOff: window.GetProperty("主面板·正在播放适配(右播放列表关)", true),
     leftFilterState: window.GetProperty("主面板·左侧筛选面板状态", "genre"),
 	circleMode: window.GetProperty("封面·圆形封面", false),
+	roundedMode: window.GetProperty("封面·圆角封面", false),
 	CoverGridNoText : window.GetProperty("封面·无留白无文字", false),
 	centerText: window.GetProperty("封面·文字居中", true),
 	animateShowNowPlaying: window.GetProperty("封面·切到正在播放时动画", false),
@@ -3127,9 +3128,10 @@ function draw_settings_menu(x,y,right_align,sort_group){
 	_menuFilters.AppendTo(_menu,MF_STRING, "左侧菜单");
 
 	_menuGroupDisplay.AppendMenuItem(MF_STRING, 100, "方形封面");
+	_menuGroupDisplay.AppendMenuItem(MF_STRING, 103, "圆角封面");
 	_menuGroupDisplay.AppendMenuItem(MF_STRING, 101, "圆形封面");
 	_menuGroupDisplay.AppendMenuItem(MF_STRING, 102, "网格模式，无边距，无标签");
-	_menuGroupDisplay.CheckMenuRadioItem(100, 102, (properties.CoverGridNoText) ? 102 : (properties.circleMode) ? 101 : 100);
+	_menuGroupDisplay.CheckMenuRadioItem(100, 103, (properties.CoverGridNoText) ? 102 : (properties.roundedMode) ? 103 : (properties.circleMode) ? 101 : 100);
 
 	_dateMenu.AppendMenuItem(MF_STRING, 25, "显示");
 	_dateMenu.CheckMenuItem(25, properties.showdateOverCover);
@@ -3609,15 +3611,19 @@ function draw_settings_menu(x,y,right_align,sort_group){
 			brw.repaint();
 			break;
 		case (idx == 100):
-			brw.toggle_grid_mode(false,false);
+			brw.toggle_grid_mode(false,false,false);
+			brw.repaint();
+			break;
+		case (idx == 103):
+			brw.toggle_grid_mode(false,false,true);
 			brw.repaint();
 			break;
 		case (idx == 101):
-			brw.toggle_grid_mode(true,false);
+			brw.toggle_grid_mode(true,false,false);
 			brw.repaint();
 			break;
 		case (idx == 102):
-			brw.toggle_grid_mode(false,true);
+			brw.toggle_grid_mode(false,true,false);
 			brw.repaint();
 			break;
 		case (idx == 300):
@@ -3816,18 +3822,38 @@ oBrowser = function(name) {
 			g_headerbar.setSize(0,0,this.w,this.headerBarHeight);
 		}
 	}
-	this.toggle_grid_mode = function(circleMode, gridMode) {
+	this.toggle_grid_mode = function(circleMode, gridMode, roundedMode) {
 		circleMode = typeof circleMode !== 'undefined' ? circleMode : null;
 		gridMode = typeof gridMode !== 'undefined' ? gridMode : null;
+		roundedMode = typeof roundedMode !== 'undefined' ? roundedMode : null;
 
 		if(circleMode!==null){
 			properties.circleMode = circleMode;
 			window.SetProperty("封面·圆形封面", properties.circleMode);
+			if(circleMode){
+				properties.roundedMode = false;
+				window.SetProperty("封面·圆角封面", false);
+			}
+		}
+
+		if(roundedMode!==null){
+			properties.roundedMode = roundedMode;
+			window.SetProperty("封面·圆角封面", properties.roundedMode);
+			if(roundedMode){
+				properties.circleMode = false;
+				window.SetProperty("封面·圆形封面", false);
+			}
 		}
 
 		if(gridMode!==null){
 			properties.CoverGridNoText = gridMode;
 			window.SetProperty("封面·无留白无文字", properties.CoverGridNoText);
+			if(gridMode){
+				properties.circleMode = false;
+				properties.roundedMode = false;
+				window.SetProperty("封面·圆形封面", false);
+				window.SetProperty("封面·圆角封面", false);
+			}
 			this.on_init();
 			this.showheaderbar();
 
@@ -3843,12 +3869,14 @@ oBrowser = function(name) {
 	}
 
 	this.switch_display_mode = function() {
-		if(!properties.CoverGridNoText && !properties.circleMode){
-			this.toggle_grid_mode(true,null);
+		if(properties.CoverGridNoText){
+			this.toggle_grid_mode(null,false,null);
 		} else if(properties.circleMode){
-			this.toggle_grid_mode(false,true);
-		} else if(properties.CoverGridNoText){
-			this.toggle_grid_mode(null,false);
+			this.toggle_grid_mode(false,true,null);
+		} else if(properties.roundedMode){
+			this.toggle_grid_mode(true,null,null);
+		} else {
+			this.toggle_grid_mode(null,null,true);
 		}
 	}
 	this.on_font_changed = function(refreshDates) {
@@ -4415,32 +4443,48 @@ oBrowser = function(name) {
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
 	}
+    this.DefineRoundMask = function(size){
+		var Mimg = gdi.CreateImage(size, size);
+		gb = Mimg.GetGraphics();
+		gb.FillSolidRect(0, 0, size, size, GetGrey(255));
+		gb.SetSmoothingMode(2);
+		var r = Math.max(1, Math.round(size * 0.20));
+		fillRoundRectShape(gb, 0, 0, size, size, r, GetGrey(0));
+		Mimg.ReleaseGraphics(gb);
+		this.coverMask = Mimg;
+	}
 	this.FormatThumb = function(idx){
 		//cover x = ax, y = coverTop
 		if(this.groups[idx].thumb_created) return;
 		var cover =  this.groups[idx].cover_img_thumb;
-		if(!this.groups[idx].mask_applied && (properties.circleMode && !properties.CoverGridNoText)){
-			if(!this.coverMask) this.DefineCircleMask(this.coverRealWith);
+		var _thumbShape = (properties.circleMode && !properties.CoverGridNoText) ? 1 : (properties.roundedMode && !properties.CoverGridNoText) ? 2 : 0;
+		if(!this.groups[idx].mask_applied && _thumbShape!==0){
+			if(!this.coverMask){
+				if(_thumbShape===1) this.DefineCircleMask(this.coverRealWith);
+				else this.DefineRoundMask(this.coverRealWith);
+			}
 			width = cover.Width;
 			height = cover.Height;
 			coverMask = this.coverMask.Resize(width, height, 7);
 			cover.ApplyMask(coverMask);
 			this.groups[idx].mask_applied = true;
-		}								
+		}
 		var Thumb = gdi.CreateImage(this.coverRealWith+28, this.coverRealWith+28);
 		gb = Thumb.GetGraphics();
 			if(properties.showCoverShadow && properties.CoverShadowOpacity>0) {
-				if(!this.cover_shadow || this.cover_shadow==null) this.cover_shadow = createCoverShadowStack(this.coverRealWith, this.coverRealWith, colors.cover_shadow,10, (properties.circleMode && !properties.CoverGridNoText));		
+				if(!this.cover_shadow || this.cover_shadow==null) this.cover_shadow = createCoverShadowStack(this.coverRealWith, this.coverRealWith, colors.cover_shadow,10, (properties.circleMode && !properties.CoverGridNoText)?1:((properties.roundedMode && !properties.CoverGridNoText)?2:0));
 				gb.DrawImage(this.cover_shadow, 0, 0, this.coverRealWith+20, this.coverRealWith+20, 0, 0, this.cover_shadow.Width, this.cover_shadow.Height);
 			}
 			if(properties.CoverGridNoText)
 				gb.DrawImage(cover, 8, 8, this.coverRealWith, this.coverRealWith, 1, 1, cover.Width-2, cover.Height-2);			
 			else {
 				gb.DrawImage(cover, 8, 8, this.coverRealWith, this.coverRealWith, 0, 0, cover.Width, cover.Height);	
-				if(!properties.circleMode)
-					gb.DrawRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_rectline);
+				if(properties.circleMode)
+					gb.DrawEllipse(9, 9, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_rectline);
+				else if(properties.roundedMode)
+					gb.DrawRoundRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_rectline);
 				else
-					gb.DrawEllipse(9, 9, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_rectline);		
+					gb.DrawRect(8, 8, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_rectline);
 			}	
 
 			//date drawing black
@@ -4647,12 +4691,12 @@ oBrowser = function(name) {
 						}
 
 						if((!properties.expandInPlace || this.groups_draw.length==1) && ((i == this.activeIndex && this.activeRow>-1) || i==this.album_Rclicked_index)) {
-							if(!(properties.circleMode && !properties.CoverGridNoText)){
+							if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText)){
 								gr.FillGradRect(ax, coverTop, this.coverRealWith, this.coverRealWith, 91, colors.covergrad_hoverOverlay, GetGrey(0,0), 0);
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							} else {
 								gr.SetSmoothingMode(2);
-								gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);
+								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith, this.coverRealWith, Math.max(1,Math.round(this.coverRealWith*0.20)), colors.cover_ellipse_hover);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith, this.coverRealWith, colors.cover_ellipse_hover);}
 								gr.SetSmoothingMode(0);
 								gr.DrawImage(cover.btn_play, ax + awhalf-20, coverTop+awhalf-20, 41, 41, 0, 0, 41, 41);
 							}
@@ -4664,11 +4708,11 @@ oBrowser = function(name) {
 							if(!(g_cursor.getActiveZone()=="cover"+i)){
 								g_cursor.setCursor(IDC_HAND,"cover"+i);
 							}
-							if(!(properties.circleMode && !properties.CoverGridNoText)){
+							if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText)){
 								gr.FillGradRect(ax, coverTop, this.coverRealWith, this.coverRealWith, 91, colors.covergrad_hoverOverlay, GetGrey(0,0), 0);
 							} else {
 								gr.SetSmoothingMode(2);
-								gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);
+								if(properties.roundedMode && !properties.CoverGridNoText){fillRoundRectShape(gr, ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round((this.coverRealWith-1)*0.20)), colors.cover_hoverOverlay);}else{gr.FillEllipse(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, colors.cover_hoverOverlay);}
 								gr.SetSmoothingMode(0);
 							}
 
@@ -4690,15 +4734,15 @@ oBrowser = function(name) {
 
 					} else if (this.groups[loop_id].cover_img_thumb=="no_cover") {
 						gr.DrawImage(globalProperties.nocover_img, ax, coverTop, this.coverRealWith, this.coverRealWith, 0, 0, globalProperties.nocover_img.Width, globalProperties.nocover_img.Height);
-						if(!(properties.circleMode && !properties.CoverGridNoText))
+						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					} else {
-						if(!(properties.circleMode && !properties.CoverGridNoText))
+						if(!(properties.circleMode && !properties.CoverGridNoText) && !(properties.roundedMode && !properties.CoverGridNoText))
 							gr.DrawRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, 1.0, colors.cover_nocover_rectline);
 						else
-							gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);
+							if(properties.roundedMode && !properties.CoverGridNoText){gr.DrawRoundRect(ax, coverTop, this.coverRealWith-1, this.coverRealWith-1, Math.max(1,Math.round(this.coverRealWith*0.20)), Math.max(1,Math.round(this.coverRealWith*0.20)), 1.0, colors.cover_nocover_rectline);}else{gr.DrawEllipse(ax+1, coverTop+1, this.coverRealWith-2, this.coverRealWith-2, 1.0, colors.cover_nocover_rectline);}
 					}
 
 					// text
@@ -5697,13 +5741,31 @@ function ClearCoversTimers(){
 	get_albums_timer = [];
 };
 
-function createCoverShadowStack(cover_width, cover_height, color, radius, circleMode){
+function fillRoundRectShape(gb, x, y, w, h, rad, color){
+	rad = Math.max(0, Math.min(rad, w/2, h/2));
+	if(rad <= 0){ gb.FillSolidRect(x, y, w, h, color); return; }
+	gb.FillSolidRect(x+rad, y, w-rad*2, h, color);
+	gb.FillSolidRect(x, y+rad, w, h-rad*2, color);
+	gb.FillEllipse(x, y, rad*2, rad*2, color);
+	gb.FillEllipse(x+w-rad*2, y, rad*2, rad*2, color);
+	gb.FillEllipse(x, y+h-rad*2, rad*2, rad*2, color);
+	gb.FillEllipse(x+w-rad*2, y+h-rad*2, rad*2, rad*2, color);
+}
+
+function createCoverShadowStack(cover_width, cover_height, color, radius, shape){
 	var shadow = gdi.CreateImage(cover_width, cover_height);
     var gb = shadow.GetGraphics();
 	var radius = Math.floor(Math.min(cover_width/2,cover_height/2,radius));
+	if(shape === true) shape = 1;
 
-	if(circleMode) gb.FillEllipse(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
-    else gb.FillSolidRect(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
+	if(shape === 1){
+		gb.FillEllipse(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
+	} else if(shape === 2){
+		var rr = Math.max(1, Math.round(cover_width * 0.20));
+		fillRoundRectShape(gb, radius, radius, cover_width-radius*2, cover_height-radius*2, rr, color);
+	} else {
+		gb.FillSolidRect(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
+	}
 
 	shadow.ReleaseGraphics(gb);
 	shadow.StackBlur(radius);
