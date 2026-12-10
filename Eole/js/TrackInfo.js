@@ -805,18 +805,6 @@ oCover = function() {
 		Mimg.ReleaseGraphics(gb);
 		this.coverMask = Mimg;
 	}
-	this.createCoverShadow = function(cover_width, cover_height, color, radius, circleMode){
-		var shadow = gdi.CreateImage(cover_width, cover_height);
-		var gb = shadow.GetGraphics();
-		var radius = Math.floor(Math.min(cover_width/2,cover_height/2,radius));
-
-		if(circleMode) gb.FillEllipse(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
-		else gb.FillSolidRect(radius, radius, cover_width-radius*2, cover_height-radius*2, color);
-
-		shadow.ReleaseGraphics(gb);
-		shadow.StackBlur(radius+30);
-		return shadow;
-	};
 	this.draw = function(gr, x, y) {
 		this.x = Math.round(ww/2-this.w_resized/2);
 		if(trackinfostext_state.isActive())
