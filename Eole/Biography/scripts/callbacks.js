@@ -1,4 +1,4 @@
-﻿var show_lyrics_btns = window.GetProperty("show lyrics btns", false);
+﻿﻿var show_lyrics_btns = window.GetProperty("show lyrics btns", false);
 var ww = 0,
 	wh = 0;
 
@@ -508,11 +508,32 @@ function on_notify_data(name, info) {
 	}
 }
 
+function bioDrawBottomFade(gr) {
+	try {
+		var dark = null;
+		if (typeof eoleDarkState === 'boolean') {
+			dark = eoleDarkState;
+		} else {
+			try {
+				var bg = (ui && ui.col && ui.col.bg != null) ? ui.col.bg : 0xff000000;
+				if (bg === 0) bg = 0xff000000;
+				dark = !ui.isLightCol(bg);
+			} catch (eBg) { dark = true; }
+		}
+		var w = window.Width, h = window.Height;
+		var fadeH = 39;
+		if (fadeH > h) fadeH = h;
+		var bottom = dark ? 0x46000000 : 0x0A000000;
+		gr.FillGradRect(0, h - fadeH, w, fadeH, 90, 0x00000000, bottom, 1);
+	} catch (eFade) {}
+}
+
 function on_paint(gr) {
 	if (ui.pss.checkOnSize) on_size();
 	ui.draw(gr);
 	if (!ppt.panelActive) {
 		panel.draw(gr);
+		bioDrawBottomFade(gr);
 		return;
 	}
 	img.draw(gr);
@@ -524,6 +545,7 @@ function on_paint(gr) {
 	resize.drawEd(gr);
 	ui.lines(gr);
 	if(show_lyrics_btns) btns_manager.draw(gr);		
+	bioDrawBottomFade(gr);
 }
 
 function on_playback_dynamic_info_track() {
