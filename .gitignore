@@ -1,5 +1,4 @@
 # Inno Setup 编译产物
-# 安装包只保留一份，放在 D:\福巴\foobar2000 汉化版\
 release/
 
 # Lxbox 桥接运行时状态（node 路径 / 端口 / key），不入库、不打包
