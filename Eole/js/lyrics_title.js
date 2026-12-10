@@ -322,22 +322,20 @@ function on_mouse_rbtn_up(x, y){
 	_menu.AppendMenuItem(MF_STRING, 99, "强制深色模式");
 	_menu.CheckMenuItem(99,properties.stick2darklayout);
 
-	if(utils.IsKeyPressed(VK_SHIFT)) {
-		_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
-		_menu.AppendMenuItem(MF_STRING, 101, "配置...");
-		_menu.AppendMenuItem(MF_STRING, 102, "重新加载");
-		_menu.AppendMenuItem(MF_STRING, 103, "重新应用 ESLyric 样式");
-		_menu.AppendMenuItem(MF_STRING, 106, "歌词背景类型：" + (properties.esl_bg_type < 0 ? "保持现状" : properties.esl_bg_type) + "（点击切换）");
-		_menu.AppendMenuItem(MF_STRING, 107, "清除歌词背景图片");
-		_menu.AppendMenuItem(MF_STRING, 108, "高亮行加粗：" + (properties.esl_highlight_bold ? "开" : "关") + "（点击切换）");
-		_menu.AppendMenuItem(MF_STRING, 109, "频谱：" + (properties.spec_show ? "开" : "关") + "（点击切换，改完建议重载布局）");
-		_menu.AppendMenuItem(MF_STRING, 110, "频谱柱色跟随封面："
-			+ (!properties.spec_cover_colour ? "关"
-				: (spec_cover.scheme ? "开（" + (spec_cover.route || "已拾到") + "）"
-					: "开（未提取到，同进度条）"))
-			+ "（点击切换）");
-		_menu.AppendMenuItem(MF_STRING, 111, "频谱重新拾取封面色（当前：" + ((spec_cover && spec_cover.colour) ? "已拾到" : "未拾到，用主题色") + "）");
-	}
+	_menu.AppendMenuItem(MF_STRING, 100, "属性 ");
+	_menu.AppendMenuItem(MF_STRING, 101, "配置...");
+	_menu.AppendMenuItem(MF_STRING, 102, "重新加载");
+	_menu.AppendMenuItem(MF_STRING, 103, "重新应用 ESLyric 样式");
+	_menu.AppendMenuItem(MF_STRING, 106, "歌词背景类型：" + (properties.esl_bg_type < 0 ? "保持现状" : properties.esl_bg_type) + "（点击切换）");
+	_menu.AppendMenuItem(MF_STRING, 107, "清除歌词背景图片");
+	_menu.AppendMenuItem(MF_STRING, 108, "高亮行加粗：" + (properties.esl_highlight_bold ? "开" : "关") + "（点击切换）");
+	_menu.AppendMenuItem(MF_STRING, 109, "频谱：" + (properties.spec_show ? "开" : "关") + "（点击切换，改完建议重载布局）");
+	_menu.AppendMenuItem(MF_STRING, 110, "频谱柱色跟随封面："
+		+ (!properties.spec_cover_colour ? "关"
+			: (spec_cover.scheme ? "开（" + (spec_cover.route || "已拾到") + "）"
+				: "开（未提取到，同进度条）"))
+		+ "（点击切换）");
+	_menu.AppendMenuItem(MF_STRING, 111, "频谱重新拾取封面色（当前：" + ((spec_cover && spec_cover.colour) ? "已拾到" : "未拾到，用主题色") + "）");
 	idx = _menu.TrackPopupMenu(x,y);
 	switch(true) {
 		case (idx == 99):
