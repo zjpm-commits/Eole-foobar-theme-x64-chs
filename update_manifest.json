@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.09-1224",
-  "generated": "2026-12-09T04:24:32Z",
+  "version": "2026.12.10-1921",
+  "generated": "2026-12-10T11:21:13Z",
   "base": [
     "https://raw.githubusercontent.com/zjpm-commits/Eole-foobar-theme-x64-chs/main/",
     "https://cdn.jsdelivr.net/gh/zjpm-commits/Eole-foobar-theme-x64-chs@main/"
@@ -86,9 +86,9 @@
     },
     {
       "path": "Eole/Biography/scripts/callbacks.js",
-      "mtime": 1796542922,
-      "md5": "51d7f86036f4d2f8f31a331f021aeba7",
-      "md5lf": "d112294b4d33a576222e2f08fb516056"
+      "mtime": 1796892820,
+      "md5": "a350528b3337e58ea6415493b949aef1",
+      "md5lf": "e9aefb2d4d37cafa25bb990f37767f34"
     },
     {
       "path": "Eole/Biography/scripts/eole.js",
@@ -314,15 +314,15 @@
     },
     {
       "path": "Eole/js/Eole_layout.js",
-      "mtime": 1796788986,
-      "md5": "601caa68c3eab56b4479772876eec2b7",
-      "md5lf": "8b03b45ef2ca7ab3b130ccb312752bf6"
+      "mtime": 1796893972,
+      "md5": "209e53a0869868ddc847ef26400f06ff",
+      "md5lf": "e873955c3940717f8d94add34b68afcc"
     },
     {
       "path": "Eole/js/graphicbrowser.js",
-      "mtime": 1796788986,
-      "md5": "c29652047884aa4cbd8e21513b1327c3",
-      "md5lf": "63f6d7e7d01bfcdb4a3bcd3b273499ee"
+      "mtime": 1796901012,
+      "md5": "99b3f0578b6deb78df2eb7cdbfbe1bf1",
+      "md5lf": "0c308c8ac661f6ce6acaea62059f3e28"
     },
     {
       "path": "Eole/js/inputbox.js",
@@ -337,10 +337,16 @@
       "md5lf": "bdefebb8d5ee8193dd1787f3b20a4b33"
     },
     {
+      "path": "Eole/js/lyrics_spec.js",
+      "mtime": 1796896316,
+      "md5": "27fbd9b6067a6d273bb8498d884734c0",
+      "md5lf": "27fbd9b6067a6d273bb8498d884734c0"
+    },
+    {
       "path": "Eole/js/lyrics_title.js",
-      "mtime": 1796788986,
-      "md5": "c33913888f9f22a8ab66f91a1603dcba",
-      "md5lf": "ecd9e1b1b5f68e12ae74d884838fc9f5"
+      "mtime": 1796893972,
+      "md5": "f1f3212c971f61e45729079887326342",
+      "md5lf": "c8a55e539333b1a734e84cd1addceb09"
     },
     {
       "path": "Eole/js/milkdrop_panel.js",
@@ -404,13 +410,13 @@
     },
     {
       "path": "Eole/js/TrackInfo.js",
-      "mtime": 1796788986,
-      "md5": "d4872df56f94ffffb492dfe9d7e07bd7",
-      "md5lf": "69a45ddee71ca00b77db3063a3e4d1b2"
+      "mtime": 1796901019,
+      "md5": "d764a1742fd99076a5a92812e090bc90",
+      "md5lf": "bf11feed994d6103311ad8151eeab09d"
     },
     {
       "path": "Lxbox/main.js",
-      "mtime": 1796778017,
+      "mtime": 1796901627,
       "md5": "82398c80b9997af1053b9b901bcd6157",
       "md5lf": "82398c80b9997af1053b9b901bcd6157"
     },
